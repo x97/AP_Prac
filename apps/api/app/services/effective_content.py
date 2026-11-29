@@ -124,37 +124,107 @@ def _apply_papers(conn: sqlite3.Connection, records: Iterable[Any], now: str) ->
         _upsert_entity(conn, "papers", "paper_id", data, row.origin, now)
 
 
+def _apply_options(
+    conn: sqlite3.Connection,
+    question_id: str,
+    options: list[Any],
+    origin: str,
+    now: str,
+) -> None:
+    """Update options in place so option-level assets keep their FK targets.
+
+    The previous delete-and-reinsert approach failed when an option had an
+    image asset: ``assets`` references ``options(question_id, option_label)``,
+    so deleting the option row violated the foreign key. Updating by label
+    preserves the images; only options removed from the question are deleted,
+    together with their option-level assets.
+    """
+    desired: dict[str, dict[str, Any]] = {}
+    for sort_order, option in enumerate(options, start=1):
+        if not isinstance(option, dict):
+            continue
+        label = str(option.get("label") or "").strip().upper()
+        if not label:
+            continue
+        desired[label] = {
+            "content": str(option.get("content") or ""),
+            "sort_order": int(option.get("sort_order") or sort_order),
+            "is_correct": 1 if option.get("is_correct") else 0,
+            "explanation": option.get("explanation"),
+            "ai_explanation": option.get("ai_explanation"),
+        }
+
+    existing_labels = {
+        str(row[0])
+        for row in conn.execute(
+            "SELECT label FROM options WHERE question_id=?", (question_id,)
+        )
+    }
+    removed = sorted(existing_labels - set(desired))
+    if removed:
+        placeholders = ",".join("?" for _ in removed)
+        conn.execute(
+            f"DELETE FROM assets WHERE question_id=? "
+            f"AND option_label IN ({placeholders})",
+            (question_id, *removed),
+        )
+        conn.execute(
+            f"DELETE FROM options WHERE question_id=? "
+            f"AND label IN ({placeholders})",
+            (question_id, *removed),
+        )
+
+    for label, payload in desired.items():
+        updated = conn.execute(
+            """
+            UPDATE options
+            SET content=?, sort_order=?, is_correct=?, explanation=?,
+                ai_explanation=?, admin_origin=?, admin_updated_at=?
+            WHERE question_id=? AND label=?
+            """,
+            (
+                payload["content"],
+                payload["sort_order"],
+                payload["is_correct"],
+                payload["explanation"],
+                payload["ai_explanation"],
+                origin,
+                now,
+                question_id,
+                label,
+            ),
+        ).rowcount
+        if not updated:
+            _insert(
+                conn,
+                "options",
+                {
+                    "question_id": question_id,
+                    "label": label,
+                    **payload,
+                    "admin_origin": origin,
+                    "admin_updated_at": now,
+                },
+            )
+
+
 def _apply_questions(conn: sqlite3.Connection, records: Iterable[Any], now: str) -> None:
     for row in records:
         if row.origin == admin_overlay.ORIGIN_DELETED:
             question_id = str((row.data or {}).get("question_id") or row.entity_id)
+            # Delete children before the question; assets reference both the
+            # question and its option labels.
+            conn.execute("DELETE FROM assets WHERE question_id=?", (question_id,))
+            conn.execute("DELETE FROM options WHERE question_id=?", (question_id,))
             conn.execute("DELETE FROM questions WHERE question_id=?", (question_id,))
             continue
         data = dict(row.data or {})
         question_id = str(data.get("question_id") or row.entity_id)
         data["question_id"] = question_id
         _upsert_entity(conn, "questions", "question_id", data, row.origin, now)
-        options = data.get("options") or []
+        options = data.get("options")
         if isinstance(options, list):
-            conn.execute("DELETE FROM options WHERE question_id=?", (question_id,))
-            for sort_order, option in enumerate(options, start=1):
-                if not isinstance(option, dict):
-                    continue
-                _insert(
-                    conn,
-                    "options",
-                    {
-                        "question_id": question_id,
-                        "label": str(option.get("label") or "").strip().upper(),
-                        "content": str(option.get("content") or ""),
-                        "sort_order": int(option.get("sort_order") or sort_order),
-                        "is_correct": 1 if option.get("is_correct") else 0,
-                        "explanation": option.get("explanation"),
-                        "ai_explanation": option.get("ai_explanation"),
-                        "admin_origin": row.origin,
-                        "admin_updated_at": now,
-                    },
-                )
+            _apply_options(conn, question_id, options, row.origin, now)
         cols = set(_body(conn, "question_display"))
         if cols:
             existing_display = conn.execute(
