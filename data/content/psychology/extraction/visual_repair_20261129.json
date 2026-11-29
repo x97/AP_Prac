@@ -1,0 +1,982 @@
+{
+  "generated_at": "2026-11-29T21:50:00+08:00",
+  "subject_id": "psychology",
+  "items": [
+    {
+      "question_id": "psychology-barrons-2027-pt1-mcq-037",
+      "pdf": "assets/psychology/books/AP Psychology Premium, 2027 - Allyson J. Weseley & Robert McEntarffer.pdf",
+      "page": 446,
+      "question_page": 446,
+      "kind": "table",
+      "bbox": [
+        77.47,
+        185.01,
+        534.52,
+        292.19
+      ],
+      "description": "Table for psychology-barrons-2027-pt1-mcq-037",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-barrons-2027-pt1-mcq-038",
+      "pdf": "assets/psychology/books/AP Psychology Premium, 2027 - Allyson J. Weseley & Robert McEntarffer.pdf",
+      "page": 446,
+      "question_page": 446,
+      "kind": "table",
+      "bbox": [
+        77.47,
+        185.01,
+        534.52,
+        292.19
+      ],
+      "description": "Table for psychology-barrons-2027-pt1-mcq-038",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u1-0090",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 29,
+      "question_page": 29,
+      "kind": "table",
+      "bbox": [
+        151.98,
+        431.42,
+        487.02,
+        663.22
+      ],
+      "description": "Table for psychology-cb26-u1-0090",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u1-0104",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 34,
+      "question_page": 34,
+      "kind": "table",
+      "bbox": [
+        70.03,
+        385.71,
+        380.04,
+        491.21
+      ],
+      "description": "Table for psychology-cb26-u1-0104",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u1-0178",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 60,
+      "question_page": 60,
+      "kind": "table",
+      "bbox": [
+        148.57,
+        359.23,
+        490.93,
+        443.68
+      ],
+      "description": "Table for psychology-cb26-u1-0178",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u1-0190",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 64,
+      "question_page": 64,
+      "kind": "table",
+      "bbox": [
+        61.16,
+        471.7,
+        575.85,
+        613.35
+      ],
+      "description": "Table for psychology-cb26-u1-0190",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u1-0196",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 66,
+      "question_page": 66,
+      "kind": "table",
+      "bbox": [
+        118.37,
+        402.04,
+        521.13,
+        549.64
+      ],
+      "description": "Table for psychology-cb26-u1-0196",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u1-0275",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 93,
+      "question_page": 93,
+      "kind": "table",
+      "bbox": [
+        70.03,
+        217.64,
+        213.81,
+        302.09
+      ],
+      "description": "Table for psychology-cb26-u1-0275",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0025",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 109,
+      "question_page": 109,
+      "kind": "table",
+      "bbox": [
+        233.76,
+        408.42,
+        405.24,
+        661.28
+      ],
+      "description": "Table for psychology-cb26-u2-0025",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0117",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 143,
+      "question_page": 143,
+      "kind": "table",
+      "bbox": [
+        154.69,
+        326.09,
+        484.8,
+        515.79
+      ],
+      "description": "Table for psychology-cb26-u2-0117",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0174",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 163,
+      "question_page": 163,
+      "kind": "table",
+      "bbox": [
+        158.99,
+        549.59,
+        480.5,
+        612.99
+      ],
+      "description": "Table for psychology-cb26-u2-0174",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0185",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 168,
+      "question_page": 168,
+      "kind": "table",
+      "bbox": [
+        83.77,
+        315.6,
+        554.93,
+        547.4
+      ],
+      "description": "Table for psychology-cb26-u2-0185",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0227",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 185,
+      "question_page": 185,
+      "kind": "table",
+      "bbox": [
+        133.03,
+        348.24,
+        506.47,
+        474.79
+      ],
+      "description": "Table for psychology-cb26-u2-0227",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0234",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 188,
+      "question_page": 188,
+      "kind": "table",
+      "bbox": [
+        100.22,
+        425.71,
+        539.13,
+        489.11
+      ],
+      "description": "Table for psychology-cb26-u2-0234",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0239",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 190,
+      "question_page": 190,
+      "kind": "table",
+      "bbox": [
+        194.07,
+        546.8,
+        445.43,
+        673.35
+      ],
+      "description": "Table for psychology-cb26-u2-0239",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u3-0127",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 275,
+      "question_page": 275,
+      "kind": "table",
+      "bbox": [
+        186.49,
+        385.71,
+        453.01,
+        617.51
+      ],
+      "description": "Table for psychology-cb26-u3-0127",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u3-0250",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 314,
+      "question_page": 314,
+      "kind": "table",
+      "bbox": [
+        61.16,
+        433.2,
+        575.83,
+        645.55
+      ],
+      "description": "Table for psychology-cb26-u3-0250",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u3-0254",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 316,
+      "question_page": 316,
+      "kind": "table",
+      "bbox": [
+        187.11,
+        212.56,
+        452.39,
+        339.11
+      ],
+      "description": "Table for psychology-cb26-u3-0254",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u3-0265",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 321,
+      "question_page": 321,
+      "kind": "table",
+      "bbox": [
+        73.59,
+        120.65,
+        564.06,
+        226.15
+      ],
+      "description": "Table for psychology-cb26-u3-0265",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u3-0287",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 329,
+      "question_page": 329,
+      "kind": "table",
+      "bbox": [
+        208.17,
+        171.89,
+        431.33,
+        298.44
+      ],
+      "description": "Table for psychology-cb26-u3-0287",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u4-0017",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 356,
+      "question_page": 356,
+      "kind": "table",
+      "bbox": [
+        230.83,
+        530.7,
+        408.17,
+        657.25
+      ],
+      "description": "Table for psychology-cb26-u4-0017",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u4-0032",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 362,
+      "question_page": 362,
+      "kind": "table",
+      "bbox": [
+        117.67,
+        348.75,
+        521.33,
+        580.55
+      ],
+      "description": "Table for psychology-cb26-u4-0032",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u4-0091",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 384,
+      "question_page": 384,
+      "kind": "table",
+      "bbox": [
+        85.55,
+        305.18,
+        552.94,
+        368.58
+      ],
+      "description": "Table for psychology-cb26-u4-0091",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u4-0164",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 408,
+      "question_page": 408,
+      "kind": "table",
+      "bbox": [
+        186.76,
+        384.77,
+        452.74,
+        532.37
+      ],
+      "description": "Table for psychology-cb26-u4-0164",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u4-0227",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 427,
+      "question_page": 427,
+      "kind": "table",
+      "bbox": [
+        158.27,
+        457.05,
+        481.23,
+        625.7
+      ],
+      "description": "Table for psychology-cb26-u4-0227",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u4-0236",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 430,
+      "question_page": 430,
+      "kind": "table",
+      "bbox": [
+        191.98,
+        576.64,
+        447.52,
+        682.14
+      ],
+      "description": "Table for psychology-cb26-u4-0236",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u5-0003",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 481,
+      "question_page": 481,
+      "kind": "table",
+      "bbox": [
+        61.02,
+        405.25,
+        575.8,
+        651.35
+      ],
+      "description": "Table for psychology-cb26-u5-0003",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u5-0076",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 511,
+      "question_page": 511,
+      "kind": "table",
+      "bbox": [
+        164.15,
+        98.85,
+        474.85,
+        204.35
+      ],
+      "description": "Table for psychology-cb26-u5-0076",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u5-0077",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 511,
+      "question_page": 511,
+      "kind": "table",
+      "bbox": [
+        61.5,
+        515.36,
+        575.83,
+        700.71
+      ],
+      "description": "Table for psychology-cb26-u5-0077",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u5-0098",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 518,
+      "question_page": 518,
+      "kind": "table",
+      "bbox": [
+        61.5,
+        416.24,
+        575.86,
+        550.34
+      ],
+      "description": "Table for psychology-cb26-u5-0098",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u5-0106",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 521,
+      "question_page": 521,
+      "kind": "table",
+      "bbox": [
+        163.57,
+        557.09,
+        475.94,
+        641.54
+      ],
+      "description": "Table for psychology-cb26-u5-0106",
+      "source": "table_match"
+    },
+    {
+      "question_id": "psychology-cb26-u1-0222",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 74,
+      "question_page": 74,
+      "kind": "table",
+      "bbox": [
+        36.2,
+        476.6,
+        575.8,
+        652.8
+      ],
+      "description": "Perceived quality of chocolate bar by participant",
+      "source": "manual_table"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0053",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 120,
+      "question_page": 120,
+      "kind": "table",
+      "bbox": [
+        227.7,
+        393.8,
+        384.3,
+        562.4
+      ],
+      "description": "Data Set A and Data Set B",
+      "source": "manual_table"
+    },
+    {
+      "question_id": "psychology-cb26-u3-0175",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 290,
+      "question_page": 290,
+      "kind": "table",
+      "bbox": [
+        190,
+        345,
+        420,
+        610
+      ],
+      "description": "Authoritative Parenting Style Assessment Scores",
+      "source": "manual_table"
+    },
+    {
+      "question_id": "psychology-cb26-u1-0177",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 59,
+      "question_page": 59,
+      "kind": "figure",
+      "bbox": [
+        207.2,
+        109.1,
+        432.2,
+        258.9
+      ],
+      "description": "Figure for psychology-cb26-u1-0177",
+      "source": "figure_match"
+    },
+    {
+      "question_id": "psychology-cb26-u1-0255",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 86,
+      "question_page": 86,
+      "kind": "figure",
+      "bbox": [
+        174.4,
+        213.7,
+        437.6,
+        364.4
+      ],
+      "description": "Figure for psychology-cb26-u1-0255",
+      "source": "figure_match"
+    },
+    {
+      "question_id": "psychology-cb26-u1-0256",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 86,
+      "question_page": 86,
+      "kind": "figure",
+      "bbox": [
+        174.4,
+        213.7,
+        437.6,
+        364.4
+      ],
+      "description": "Figure for psychology-cb26-u1-0256",
+      "source": "figure_match"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0039",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 115,
+      "question_page": 115,
+      "kind": "figure",
+      "bbox": [
+        234.8,
+        354.5,
+        404.2,
+        522.5
+      ],
+      "description": "Figure for psychology-cb26-u2-0039",
+      "source": "figure_match"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0068",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 125,
+      "question_page": 125,
+      "kind": "figure",
+      "bbox": [
+        63.0,
+        437.9,
+        204.0,
+        578.1
+      ],
+      "description": "Figure for psychology-cb26-u2-0068",
+      "source": "figure_match"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0116",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 142,
+      "question_page": 142,
+      "kind": "figure",
+      "bbox": [
+        127.5,
+        379.3,
+        484.5,
+        571.3
+      ],
+      "description": "Figure for psychology-cb26-u2-0116",
+      "source": "figure_match"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0295",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 212,
+      "question_page": 212,
+      "kind": "figure",
+      "bbox": [
+        63.5,
+        406.1,
+        266.0,
+        561.1
+      ],
+      "description": "Figure for psychology-cb26-u2-0295",
+      "source": "figure_match"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0334",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 225,
+      "question_page": 225,
+      "kind": "table",
+      "bbox": [
+        36.0,
+        176.3,
+        285.8,
+        406.1
+      ],
+      "description": "Table for psychology-cb26-u2-0334",
+      "source": "figure_match"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0336",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 226,
+      "question_page": 226,
+      "kind": "figure",
+      "bbox": [
+        36.0,
+        218.4,
+        218.2,
+        349.1
+      ],
+      "description": "Figure for psychology-cb26-u2-0336",
+      "source": "figure_match"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0337",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 226,
+      "question_page": 226,
+      "kind": "figure",
+      "bbox": [
+        36.0,
+        218.4,
+        218.2,
+        349.1
+      ],
+      "description": "Figure for psychology-cb26-u2-0337",
+      "source": "figure_match"
+    },
+    {
+      "question_id": "psychology-cb26-u3-0119",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 272,
+      "question_page": 272,
+      "kind": "figure",
+      "bbox": [
+        154.5,
+        240.2,
+        457.5,
+        448.7
+      ],
+      "description": "Figure for psychology-cb26-u3-0119",
+      "source": "figure_match"
+    },
+    {
+      "question_id": "psychology-cb26-u3-0321",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 339,
+      "question_page": 339,
+      "kind": "figure",
+      "bbox": [
+        174.8,
+        111.4,
+        437.2,
+        304.9
+      ],
+      "description": "Figure for psychology-cb26-u3-0321",
+      "source": "figure_match"
+    },
+    {
+      "question_id": "psychology-cb26-u4-0078",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 378,
+      "question_page": 378,
+      "kind": "figure",
+      "bbox": [
+        156.8,
+        196.5,
+        455.2,
+        399.0
+      ],
+      "description": "Figure for psychology-cb26-u4-0078",
+      "source": "figure_match"
+    },
+    {
+      "question_id": "psychology-cb26-u4-0193",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 418,
+      "question_page": 418,
+      "kind": "figure",
+      "bbox": [
+        113.2,
+        311.8,
+        375.7,
+        461.8
+      ],
+      "description": "Figure for psychology-cb26-u4-0193",
+      "source": "figure_match"
+    },
+    {
+      "question_id": "psychology-cb26-u4-0214",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 423,
+      "question_page": 423,
+      "kind": "figure",
+      "bbox": [
+        63.5,
+        412.8,
+        236.0,
+        582.0
+      ],
+      "description": "Figure for psychology-cb26-u4-0214",
+      "source": "figure_match"
+    },
+    {
+      "question_id": "psychology-cb26-u5-0023",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 490,
+      "question_page": 490,
+      "kind": "figure",
+      "bbox": [
+        127.5,
+        192.1,
+        484.5,
+        414.1
+      ],
+      "description": "Figure for psychology-cb26-u5-0023",
+      "source": "figure_match"
+    },
+    {
+      "question_id": "psychology-cb26-u4-0069",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 374,
+      "question_page": 375,
+      "kind": "figure",
+      "bbox": [
+        153.8,
+        348.6,
+        458.2,
+        650.1
+      ],
+      "description": "Histograms: number of descriptors for own team and conference opponents",
+      "source": "cross_page"
+    },
+    {
+      "question_id": "psychology-cb26-u4-0070",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 374,
+      "question_page": 375,
+      "kind": "figure",
+      "bbox": [
+        153.8,
+        348.6,
+        458.2,
+        650.1
+      ],
+      "description": "Histograms: number of descriptors for own team and conference opponents",
+      "source": "cross_page"
+    },
+    {
+      "question_id": "psychology-cb26-u4-0071",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 374,
+      "question_page": 375,
+      "kind": "figure",
+      "bbox": [
+        153.8,
+        348.6,
+        458.2,
+        650.1
+      ],
+      "description": "Histograms: number of descriptors for own team and conference opponents",
+      "source": "cross_page"
+    },
+    {
+      "question_id": "psychology-cb26-u5-0005",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 482,
+      "question_page": 483,
+      "kind": "figure",
+      "bbox": [
+        135,
+        529.5,
+        477,
+        711
+      ],
+      "description": "Scatterplot: challenging childhood experiences vs mental health and developmental issues",
+      "source": "cross_page"
+    },
+    {
+      "question_id": "psychology-cb26-u5-0007",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 482,
+      "question_page": 483,
+      "kind": "figure",
+      "bbox": [
+        135,
+        529.5,
+        477,
+        711
+      ],
+      "description": "Scatterplot: challenging childhood experiences vs mental health and developmental issues",
+      "source": "cross_page"
+    },
+    {
+      "question_id": "psychology-cb26-u3-0120",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 272,
+      "question_page": 273,
+      "kind": "figure",
+      "bbox": [
+        154.5,
+        240.2,
+        457.5,
+        448.7
+      ],
+      "description": "Grammatical proficiency by age of second-language acquisition (shared with Q119)",
+      "source": "shared_stimulus"
+    },
+    {
+      "question_id": "psychology-cb26-u3-0121",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 272,
+      "question_page": 273,
+      "kind": "figure",
+      "bbox": [
+        154.5,
+        240.2,
+        457.5,
+        448.7
+      ],
+      "description": "Grammatical proficiency by age of second-language acquisition (shared with Q119)",
+      "source": "shared_stimulus"
+    },
+    {
+      "question_id": "psychology-cb26-u4-0194",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 418,
+      "question_page": 419,
+      "kind": "figure",
+      "bbox": [
+        113.2,
+        311.8,
+        375.7,
+        461.8
+      ],
+      "description": "Exam score distribution (shared with Q193)",
+      "source": "shared_stimulus"
+    },
+    {
+      "question_id": "psychology-cb26-u3-0202",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 300,
+      "question_page": 301,
+      "kind": "figure",
+      "bbox": [
+        30.0,
+        440.0,
+        590.0,
+        735.0
+      ],
+      "description": "Counterconditioning and anxiety graph with the Dr. Abrams study description",
+      "source": "shared_stimulus"
+    },
+    {
+      "question_id": "psychology-cb26-u3-0203",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 300,
+      "question_page": 301,
+      "kind": "figure",
+      "bbox": [
+        30.0,
+        440.0,
+        590.0,
+        735.0
+      ],
+      "description": "Counterconditioning and anxiety graph with the Dr. Abrams study description",
+      "source": "shared_stimulus"
+    },
+    {
+      "question_id": "psychology-cb26-u3-0204",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 300,
+      "question_page": 301,
+      "kind": "figure",
+      "bbox": [
+        30.0,
+        440.0,
+        590.0,
+        735.0
+      ],
+      "description": "Counterconditioning and anxiety graph with the Dr. Abrams study description",
+      "source": "shared_stimulus"
+    },
+    {
+      "question_id": "psychology-cb26-u5-0308",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 583,
+      "question_page": 584,
+      "kind": "figure",
+      "bbox": [
+        30.0,
+        400.0,
+        590.0,
+        715.0
+      ],
+      "description": "Exposure-to-spiders graph with the Dr. Nielsen study description",
+      "source": "shared_stimulus"
+    },
+    {
+      "question_id": "psychology-cb26-u5-0309",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 583,
+      "question_page": 584,
+      "kind": "figure",
+      "bbox": [
+        30.0,
+        400.0,
+        590.0,
+        715.0
+      ],
+      "description": "Exposure-to-spiders graph with the Dr. Nielsen study description",
+      "source": "shared_stimulus"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0343",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 226,
+      "question_page": 228,
+      "kind": "figure",
+      "bbox": [
+        36.0,
+        218.4,
+        218.2,
+        349.1
+      ],
+      "description": "Scatterplot of scores on the new and original tests (shared with Q336/Q337)",
+      "source": "shared_stimulus"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0335",
+      "pdf": "assets/psychology/papers/cb/26026_CB题库.pdf",
+      "page": 225,
+      "question_page": 225,
+      "kind": "table",
+      "bbox": [
+        36.0,
+        176.3,
+        285.8,
+        406.1
+      ],
+      "description": "Television hours and GPA table (shared with Q334); replaces the unrelated p226 scatterplot",
+      "source": "shared_stimulus",
+      "replace_existing": true
+    }
+  ]
+}
