@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, BookOpen, Check, Loader2, Pencil, Plus, Search, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Search, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -9,7 +9,27 @@ import { AdminModal } from "@/components/AdminModal";
 import { StarRating } from "@/components/StarRating";
 import { useAdmin, useAdminSubject } from "@/components/AdminShell";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api";
-import type { Concept, QuestionConceptLink, QuestionDetail } from "@/lib/types";
+import {
+  buildQuestionDetailHref,
+  buildReturnHref,
+  parseQuestionOrigin,
+  questionsIdsPath,
+  readCachedQuestionIds,
+  writeCachedQuestionIds,
+  type QuestionOrigin,
+} from "@/lib/question-nav";
+import {
+  getCachedQuestion,
+  loadQuestion,
+  prefetchQuestion,
+  setCachedQuestion,
+} from "@/lib/question-detail-cache";
+import type {
+  Concept,
+  PaperDetail,
+  QuestionConceptLink,
+  QuestionDetail,
+} from "@/lib/types";
 
 function assetUrl(asset: { path: string; url?: string | null }) {
   return asset.url || `/${asset.path}`;
@@ -58,15 +78,55 @@ export default function QuestionDetailPage() {
   const [newConcept, setNewConcept] = useState({ name: "", definition: "", unit: "", topic: "" });
   const [creatingConcept, setCreatingConcept] = useState(false);
   const [conceptError, setConceptError] = useState<string | null>(null);
+  const [origin, setOrigin] = useState<QuestionOrigin | null>(null);
+  const [originReady, setOriginReady] = useState(false);
+  const [navIds, setNavIds] = useState<string[]>([]);
+  const [navLoading, setNavLoading] = useState(false);
+  const [navError, setNavError] = useState<string | null>(null);
+  const [noteEditing, setNoteEditing] = useState(false);
+  const [noteDraft, setNoteDraft] = useState("");
+  const [noteSaving, setNoteSaving] = useState(false);
+  const [noteError, setNoteError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setOrigin(parseQuestionOrigin(window.location.search, subjectId));
+    setOriginReady(true);
+  }, [params.questionId, subjectId]);
 
   useEffect(() => {
     let alive = true;
-    apiGet<QuestionDetail>(
-      `/content/questions/${params.questionId}?subject=${encodeURIComponent(subjectId)}`,
-    )
+    setError(null);
+    setEditOpen(false);
+    setNoteEditing(false);
+    setNoteError(null);
+    const cached = getCachedQuestion(params.questionId, subjectId);
+    if (cached) {
+      setQuestion(cached);
+      setNoteDraft(cached.admin_note || "");
+      setForm({
+        stem: cached.stem,
+        context: cached.context || "",
+        answer_text: cached.answer_text || "",
+        answer_source: cached.answer_source || "",
+        answer_confidence: cached.answer_confidence || "",
+        options: cached.options.map((option) => ({
+          label: option.label,
+          content: option.content,
+          is_correct: option.is_correct === 1,
+          explanation: option.explanation || "",
+          ai_explanation: option.ai_explanation || "",
+        })),
+      });
+      return () => {
+        alive = false;
+      };
+    }
+    setQuestion(null);
+    loadQuestion(params.questionId, subjectId)
       .then((value) => {
         if (!alive) return;
         setQuestion(value);
+        setNoteDraft(value.admin_note || "");
         setForm({
           stem: value.stem,
           context: value.context || "",
@@ -87,6 +147,84 @@ export default function QuestionDetailPage() {
       alive = false;
     };
   }, [params.questionId, subjectId]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [params.questionId]);
+
+  const navIndex = navIds.indexOf(params.questionId);
+
+  useEffect(() => {
+    if (!originReady) return;
+    if (!origin) {
+      setNavIds([]);
+      setNavLoading(false);
+      setNavError(null);
+      return;
+    }
+    let alive = true;
+    setNavLoading(true);
+    setNavError(null);
+    const cached = readCachedQuestionIds(origin);
+    if (cached?.includes(params.questionId)) {
+      setNavIds(cached);
+      setNavLoading(false);
+      return () => {
+        alive = false;
+      };
+    }
+    const currentOrigin = origin;
+    async function loadIds() {
+      let ids: string[] = [];
+      if (currentOrigin.from === "questions") {
+        const result = await apiGet<{ question_ids: string[] }>(
+          questionsIdsPath(currentOrigin),
+        );
+        ids = result.question_ids;
+      } else {
+        const paper = await apiGet<PaperDetail>(
+          `/content/papers/${encodeURIComponent(currentOrigin.paperId)}?subject=${encodeURIComponent(subjectId)}`,
+        );
+        const questions =
+          currentOrigin.paperSection === "all"
+            ? paper.questions
+            : paper.questions.filter(
+                (item) => item.section === currentOrigin.paperSection,
+              );
+        ids = questions.map((item) => item.question_id);
+      }
+      if (!alive) return;
+      writeCachedQuestionIds(currentOrigin, ids);
+      setNavIds(ids);
+      setNavLoading(false);
+    }
+    loadIds().catch((e: Error) => {
+      if (!alive) return;
+      setNavError(e.message);
+      setNavIds([]);
+      setNavLoading(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [originReady, origin, params.questionId, subjectId]);
+
+  useEffect(() => {
+    if (origin || !question) return;
+    setOrigin({
+      from: "paper",
+      subjectId,
+      paperId: question.paper_id,
+      paperSection: "all",
+    });
+  }, [origin, question, subjectId]);
+
+  useEffect(() => {
+    if (!origin || navIndex < 0) return;
+    for (const neighbor of [navIds[navIndex - 1], navIds[navIndex + 1]]) {
+      if (neighbor) prefetchQuestion(neighbor, subjectId);
+    }
+  }, [origin, navIds, navIndex, subjectId]);
 
   async function saveQuestion(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -118,6 +256,7 @@ export default function QuestionDetailPage() {
         `/content/questions/${params.questionId}?subject=${encodeURIComponent(subjectId)}`,
       );
       setQuestion(refreshed);
+      setCachedQuestion(refreshed, subjectId);
       setEditOpen(false);
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : "保存失败");
@@ -137,11 +276,32 @@ export default function QuestionDetailPage() {
         `/content/questions/${question.question_id}/stars?subject=${encodeURIComponent(subjectId)}`,
         { stars: next },
       );
+      setCachedQuestion({ ...question, stars: next }, subjectId);
     } catch (e) {
       setQuestion((prev) => (prev ? { ...prev, stars: previous } : prev));
       setStarError(e instanceof Error ? e.message : "星级保存失败");
     } finally {
       setStarSaving(false);
+    }
+  }
+
+  async function saveNote() {
+    if (!question || noteSaving) return;
+    setNoteSaving(true);
+    setNoteError(null);
+    try {
+      const result = await apiPatch<{ admin_note: string | null }>(
+        `/content/questions/${question.question_id}/note?subject=${encodeURIComponent(subjectId)}`,
+        { note: noteDraft.trim() || null },
+      );
+      const updated = { ...question, admin_note: result.admin_note };
+      setQuestion(updated);
+      setCachedQuestion(updated, subjectId);
+      setNoteEditing(false);
+    } catch (e) {
+      setNoteError(e instanceof Error ? e.message : "备注保存失败");
+    } finally {
+      setNoteSaving(false);
     }
   }
 
@@ -282,12 +442,62 @@ export default function QuestionDetailPage() {
   const questionImages = question.assets.filter((asset) => !asset.option_label);
   const optionImages = (label: string) =>
     question.assets.filter((asset) => asset.option_label === label);
+  const returnHref = origin
+    ? buildReturnHref(origin)
+    : `/content/papers/${question.paper_id}`;
+  const returnLabel = origin?.from === "questions" ? "返回题目列表" : "返回试卷";
+  const previousId = navIndex > 0 ? navIds[navIndex - 1] : null;
+  const nextId =
+    navIndex >= 0 && navIndex < navIds.length - 1
+      ? navIds[navIndex + 1]
+      : null;
 
   return (
     <div className="mx-auto max-w-5xl">
-      <Link href={`/content/papers/${question.paper_id}`} className="a-btn a-btn-sm mb-4">
-        <ArrowLeft size={14} /> 返回试卷
-      </Link>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <Link href={returnHref} className="a-btn a-btn-sm">
+          <ArrowLeft size={14} /> {returnLabel}
+        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {origin && navIds.length > 0 && navIndex >= 0 && (
+            <span className="text-[11px] text-[var(--muted)]">
+              第 {navIndex + 1} / {navIds.length} 题
+            </span>
+          )}
+          {navLoading && (
+            <Loader2 size={14} className="animate-spin text-[var(--faint)]" />
+          )}
+          {origin && previousId ? (
+            <Link
+              href={buildQuestionDetailHref(previousId, origin)}
+              className="a-btn a-btn-sm"
+            >
+              <ChevronLeft size={14} /> 上一题
+            </Link>
+          ) : (
+            <span className="a-btn a-btn-sm cursor-not-allowed opacity-40">
+              <ChevronLeft size={14} /> 上一题
+            </span>
+          )}
+          {origin && nextId ? (
+            <Link
+              href={buildQuestionDetailHref(nextId, origin)}
+              className="a-btn a-btn-sm"
+            >
+              下一题 <ChevronRight size={14} />
+            </Link>
+          ) : (
+            <span className="a-btn a-btn-sm cursor-not-allowed opacity-40">
+              下一题 <ChevronRight size={14} />
+            </span>
+          )}
+        </div>
+      </div>
+      {navError && (
+        <div className="mb-4 rounded-xl border border-[#f6d5d2] bg-[var(--danger-soft)] px-3 py-2 text-[12px] text-[var(--danger)]">
+          题目导航加载失败：{navError}
+        </div>
+      )}
 
       <div className="a-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -332,6 +542,92 @@ export default function QuestionDetailPage() {
             星级保存失败：{starError}
           </div>
         )}
+
+        <div className="mt-4 rounded-xl border border-[#f4dfc4] bg-[var(--accent-soft)] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-[10.5px] uppercase tracking-[0.12em] text-[var(--accent)]">
+              管理员备注
+            </div>
+            {canEdit && !noteEditing && (
+              <button
+                type="button"
+                className="a-btn a-btn-sm"
+                onClick={() => {
+                  setNoteDraft(question.admin_note || "");
+                  setNoteError(null);
+                  setNoteEditing(true);
+                }}
+              >
+                <Pencil size={12} /> {question.admin_note ? "编辑备注" : "添加备注"}
+              </button>
+            )}
+          </div>
+          {noteEditing ? (
+            <div className="mt-2">
+              <textarea
+                className="a-input min-h-[110px] resize-y leading-6"
+                value={noteDraft}
+                maxLength={2000}
+                autoFocus
+                placeholder="例如：答案已核对 / 题干表述待确认 / 需要补充解析…"
+                onChange={(event) => setNoteDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (
+                    (event.metaKey || event.ctrlKey) &&
+                    event.key === "Enter"
+                  ) {
+                    event.preventDefault();
+                    void saveNote();
+                  }
+                }}
+              />
+              {noteError && (
+                <div className="mt-2 rounded-lg border border-[#f6d5d2] bg-[var(--danger-soft)] px-3 py-2 text-[12px] text-[var(--danger)]">
+                  {noteError}
+                </div>
+              )}
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[10.5px] text-[var(--faint)]">
+                  {noteDraft.length}/2000 · 仅管理员可见
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    className="a-btn a-btn-sm"
+                    disabled={noteSaving}
+                    onClick={() => {
+                      setNoteEditing(false);
+                      setNoteError(null);
+                    }}
+                  >
+                    取消
+                  </button>
+                  <button
+                    type="button"
+                    className="a-btn a-btn-sm a-btn-primary"
+                    disabled={noteSaving}
+                    onClick={() => void saveNote()}
+                  >
+                    {noteSaving ? (
+                      <Loader2 size={13} className="animate-spin" />
+                    ) : (
+                      <Pencil size={13} />
+                    )}
+                    {noteSaving ? "保存中…" : "保存备注"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : question.admin_note ? (
+            <div className="mt-1 whitespace-pre-wrap text-[12.5px] leading-6 text-[var(--ink)]">
+              {question.admin_note}
+            </div>
+          ) : (
+            <div className="mt-1 text-[12px] text-[var(--muted)]">
+              暂无备注{canEdit ? "，点击右上角添加。" : "。"}
+            </div>
+          )}
+        </div>
 
         <AdminModal
           open={editOpen && form !== null}

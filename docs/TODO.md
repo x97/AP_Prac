@@ -1,6 +1,6 @@
 # TODO / 未完成事项
 
-> 更新时间：2026-10-30  
+> 更新时间：2026-11-30  
 > 当前策略：Phase 1 —— 本地是权威内容源，服务器只消费 Release。  
 > 原则：不要同时启用本地和服务器内容写入。
 
@@ -216,6 +216,48 @@ Admin 内容读取已切到 active Release；写接口（默认关闭）仍写�
 ---
 
 ## 4. P1：Admin 后台
+
+### 4.1 题目备注与上一题/下一题（仅 Admin）✅ 2026-11-30
+
+目标：管理员从题目列表或试卷进入题目详情时，能看到备注，并按进入前的筛选顺序连续浏览，不丢失筛选上下文。
+
+- [x] 试卷详情页的题目列表显示题目备注（列表）
+  - `QuestionSummary` 增加 `admin_note`，或由试卷接口返回 question_id → note 映射
+  - 列表展示备注摘要/图标，完整备注在详情页查看
+- [x] 题目详情页显示题目备注（详情）
+  - 复用 `question_admin_notes` / `GET /content/questions/{id}` 的 `admin_note`
+  - 位置放在星级附近；有权限时可进入编辑/复用现有备注接口
+- [x] 题目详情页顶部增加「上一题 / 下一题」
+  - 第一题禁用上一题；最后一题禁用下一题
+  - 跨分页时仍按完整筛选结果继续，不停在每页边界
+- [x] 从题目列表进入详情时，下一题跟随当前筛选
+  - 需要携带/恢复：`source`、`unit`、`topic`、`section`、`q`、页码或 offset
+  - 示例：筛选 Unit 1 某章节 → 打开第一题 → 下一题是该章节筛选结果中的第二题
+- [x] 从试卷进入详情时，下一题跟随试卷当前 section/筛选
+  - 需要携带：`paper_id`、当前 section、当前题目在该试卷列表中的顺序
+- [x] 保留返回路径和筛选状态
+  - 详情页「返回」回到原列表并恢复筛选、页码、滚动位置
+  - 浏览器后退不丢失筛选
+- [x] 列表一次性请求/缓存筛选后的顺序，避免每次上一题/下一题都请求列表
+  - 优先复用 `GET /content/questions/ids` 或列表接口一次取得的 ID 顺序
+  - 详情页按 ID 顺序计算 prev/next
+  - 可预取相邻 1–2 题的详情；至少保证切题不重新请求列表
+- [x] URL/状态设计保证刷新、直接打开、后退可用
+  - 推荐在详情 URL 保存来源与筛选参数，或保存可恢复的 nav context
+- [x] 边界与错误状态
+  - 筛选结果为空、题目被删除、列表跨页、筛选条件变化时给出明确提示
+  - 备注为空时显示「暂无备注」
+- [x] 本次只改 Admin 界面与 Admin API，不改学生端 Web
+
+实现位置参考：
+
+- `apps/admin/src/app/(admin)/content/questions/page.tsx`（筛选、列表、备注）
+- `apps/admin/src/app/(admin)/content/questions/[questionId]/page.tsx`（详情、prev/next、备注）
+- `apps/admin/src/app/(admin)/content/papers/[paperId]/page.tsx`（试卷题目列表、备注）
+- `apps/api/app/services/admin_content.py`（试卷题目摘要、question detail 的 admin_note）
+- `apps/api/app/api/v1/admin.py`（列表/详情/ids/note 接口）
+
+### 4.2 其他 Admin 事项
 
 - [ ] 题目报错列表页面（目前 Dashboard 只有计数）
 - [ ] 报错处理状态：open / in_progress / resolved / ignored

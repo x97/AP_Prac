@@ -6,6 +6,14 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { apiGet, apiPatch, apiPost } from "@/lib/api";
+import {
+  buildQuestionDetailHref,
+  buildReturnHref,
+  rememberAdminScroll,
+  restoreAdminScroll,
+  writeCachedQuestionIds,
+  type QuestionOrigin,
+} from "@/lib/question-nav";
 import { AdminModal } from "@/components/AdminModal";
 import { StarRating } from "@/components/StarRating";
 import { useAdmin, useAdminSubject } from "@/components/AdminShell";
@@ -38,6 +46,7 @@ export default function PaperDetailPage() {
   const admin = useAdmin();
   const { subjectId, subject } = useAdminSubject();
   const canEdit = Boolean(admin?.can_edit_content);
+  const [urlReady, setUrlReady] = useState(false);
   const [paper, setPaper] = useState<PaperDetail | null>(null);
   const [section, setSection] = useState<"all" | "MCQ" | "FRQ">("all");
   const [error, setError] = useState<string | null>(null);
@@ -76,6 +85,47 @@ export default function PaperDetailPage() {
       alive = false;
     };
   }, [params.paperId, subjectId]);
+
+  useEffect(() => {
+    const search = new URLSearchParams(window.location.search);
+    const nextSection = search.get("section");
+    if (nextSection === "MCQ" || nextSection === "FRQ") {
+      setSection(nextSection);
+    }
+    setUrlReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!urlReady) return;
+    const search = new URLSearchParams();
+    if (section !== "all") search.set("section", section);
+    const query = search.toString();
+    const next = `/content/papers/${encodeURIComponent(params.paperId)}${
+      query ? `?${query}` : ""
+    }`;
+    if (`${window.location.pathname}${window.location.search}` !== next) {
+      router.replace(next, { scroll: false });
+    }
+  }, [urlReady, section, params.paperId, router]);
+
+  useEffect(() => {
+    if (!paper) return;
+    const filtered =
+      section === "all"
+        ? paper.questions
+        : paper.questions.filter((question) => question.section === section);
+    const origin: QuestionOrigin = {
+      from: "paper",
+      subjectId,
+      paperId: paper.paper_id,
+      paperSection: section,
+    };
+    writeCachedQuestionIds(
+      origin,
+      filtered.map((question) => question.question_id),
+    );
+    restoreAdminScroll(buildReturnHref(origin));
+  }, [paper, section, subjectId]);
 
   if (error) {
     return (
@@ -459,6 +509,8 @@ export default function PaperDetailPage() {
               key={question.question_id}
               question={question}
               subjectId={subjectId}
+              paperId={paper.paper_id}
+              paperSection={section}
               canEdit={canEdit}
               onStarsChange={saveStars}
             />
@@ -475,11 +527,15 @@ export default function PaperDetailPage() {
 function QuestionRow({
   question,
   subjectId,
+  paperId,
+  paperSection,
   canEdit,
   onStarsChange,
 }: {
   question: QuestionSummary;
   subjectId: string;
+  paperId: string;
+  paperSection: string;
   canEdit: boolean;
   onStarsChange: (questionId: string, stars: number | null) => Promise<void>;
 }) {
@@ -487,8 +543,23 @@ function QuestionRow({
   return (
     <div className="flex items-start gap-3 px-5 py-4 transition hover:bg-[var(--surface-2)]">
       <Link
-        href={`/content/questions/${question.question_id}?subject=${encodeURIComponent(subjectId)}`}
+        href={buildQuestionDetailHref(question.question_id, {
+          from: "paper",
+          subjectId,
+          paperId,
+          paperSection,
+        })}
         className="flex min-w-0 flex-1 items-start gap-3"
+        onClick={() =>
+          rememberAdminScroll(
+            buildReturnHref({
+              from: "paper",
+              subjectId,
+              paperId,
+              paperSection,
+            }),
+          )
+        }
       >
         <span className="a-badge shrink-0 font-mono">
           {question.section} {question.number}
@@ -506,6 +577,14 @@ function QuestionRow({
           )}
           {question.answer_source && <><span>·</span><span>{question.answer_source}</span></>}
           </div>
+          {question.admin_note && (
+            <div
+              className="mt-1.5 line-clamp-2 max-w-[520px] text-[11px] leading-5 text-[var(--accent)]"
+              title={question.admin_note}
+            >
+              备注：{question.admin_note}
+            </div>
+          )}
         </div>
       </Link>
       <div className="shrink-0 pt-0.5">

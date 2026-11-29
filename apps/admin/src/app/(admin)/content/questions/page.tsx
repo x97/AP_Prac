@@ -10,12 +10,23 @@ import {
   Search,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { AdminModal } from "@/components/AdminModal";
 import { StarRating } from "@/components/StarRating";
 import { useAdmin, useAdminSubject } from "@/components/AdminShell";
 import { apiGet, apiPatch } from "@/lib/api";
+import {
+  buildQuestionDetailHref,
+  buildReturnHref,
+  questionsIdsPath,
+  readCachedQuestionIds,
+  rememberAdminScroll,
+  restoreAdminScroll,
+  writeCachedQuestionIds,
+  type QuestionOrigin,
+} from "@/lib/question-nav";
 import type {
   AdminQuestionListItem,
   AdminQuestionListResponse,
@@ -52,12 +63,15 @@ function shortStem(value: string, length = 220) {
 }
 
 export default function QuestionsPage() {
+  const router = useRouter();
   const admin = useAdmin();
   const { subjectId, subject } = useAdminSubject();
   const canEdit = Boolean(admin?.can_edit_content);
 
+  const [urlReady, setUrlReady] = useState(false);
   const [source, setSource] = useState("all");
   const [unit, setUnit] = useState("");
+  const [topic, setTopic] = useState("");
   const [section, setSection] = useState("all");
   const [query, setQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
@@ -84,6 +98,28 @@ export default function QuestionsPage() {
   const [previewNoteError, setPreviewNoteError] = useState<string | null>(null);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const nextSource = params.get("source") || "all";
+    setSource(
+      SOURCE_OPTIONS.some((option) => option.value === nextSource)
+        ? nextSource
+        : "all",
+    );
+    setUnit(params.get("unit") || "");
+    setTopic(params.get("topic") || "");
+    const nextSection = params.get("section") || "all";
+    setSection(
+      ["all", "MCQ", "FRQ"].includes(nextSection) ? nextSection : "all",
+    );
+    const nextQuery = params.get("q") || "";
+    setQuery(nextQuery);
+    setAppliedQuery(nextQuery);
+    setOffset(Math.max(0, Number(params.get("offset") || 0) || 0));
+    setUrlReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!urlReady) return;
     let alive = true;
     setLoading(true);
     setError(null);
@@ -95,6 +131,7 @@ export default function QuestionsPage() {
     });
     if (section !== "all") params.set("section", section);
     if (source === "unit" && unit) params.set("unit", unit);
+    if (topic) params.set("topic", topic);
     if (appliedQuery) params.set("q", appliedQuery);
     apiGet<AdminQuestionListResponse>(`/content/questions?${params.toString()}`)
       .then((value) => {
@@ -108,7 +145,75 @@ export default function QuestionsPage() {
     return () => {
       alive = false;
     };
-  }, [subjectId, source, unit, section, appliedQuery, offset]);
+  }, [urlReady, subjectId, source, unit, topic, section, appliedQuery, offset]);
+
+  useEffect(() => {
+    if (!urlReady) return;
+    const params = new URLSearchParams();
+    params.set("subject", subjectId);
+    params.set("source", source);
+    if (source === "unit" && unit) params.set("unit", unit);
+    if (topic) params.set("topic", topic);
+    if (section !== "all") params.set("section", section);
+    if (appliedQuery) params.set("q", appliedQuery);
+    if (offset > 0) params.set("offset", String(offset));
+    const next = `/content/questions?${params.toString()}`;
+    if (`${window.location.pathname}${window.location.search}` !== next) {
+      router.replace(next, { scroll: false });
+    }
+  }, [
+    urlReady,
+    subjectId,
+    source,
+    unit,
+    topic,
+    section,
+    appliedQuery,
+    offset,
+    router,
+  ]);
+
+  const listOrigin: QuestionOrigin = {
+    from: "questions",
+    subjectId,
+    source,
+    unit: source === "unit" ? unit : "",
+    topic,
+    section,
+    q: appliedQuery,
+    offset,
+  };
+
+  useEffect(() => {
+    if (!urlReady) return;
+    let alive = true;
+    const origin: QuestionOrigin = {
+      from: "questions",
+      subjectId,
+      source,
+      unit: source === "unit" ? unit : "",
+      topic,
+      section,
+      q: appliedQuery,
+      offset: 0,
+    };
+    if (readCachedQuestionIds(origin)) return;
+    apiGet<{ question_ids: string[] }>(questionsIdsPath(origin))
+      .then((value) => {
+        if (alive) writeCachedQuestionIds(origin, value.question_ids);
+      })
+      .catch(() => {
+        // The detail page can still fetch the ordered ids on demand.
+      });
+    return () => {
+      alive = false;
+    };
+  }, [urlReady, subjectId, source, unit, topic, section, appliedQuery]);
+
+  useEffect(() => {
+    if (!urlReady || loading) return;
+    restoreAdminScroll(buildReturnHref(listOrigin));
+  }, [urlReady, loading, questions.length, listOrigin]);
 
   useEffect(() => {
     if (!previewId) return;
@@ -368,6 +473,11 @@ export default function QuestionsPage() {
                   <QuestionListRow
                     key={question.question_id}
                     question={question}
+                    detailHref={buildQuestionDetailHref(
+                      question.question_id,
+                      listOrigin,
+                    )}
+                    returnHref={buildReturnHref(listOrigin)}
                     canEdit={canEdit}
                     onStarsChange={saveStars}
                     onEditNote={openNoteEditor}
@@ -642,8 +752,11 @@ export default function QuestionsPage() {
                 {preview.correct_answer || "—"}
               </div>
               <Link
-                href={`/content/questions/${preview.question_id}?subject=${encodeURIComponent(subjectId)}`}
+                href={buildQuestionDetailHref(preview.question_id, listOrigin)}
                 className="a-btn a-btn-sm a-btn-primary"
+                onClick={() =>
+                  rememberAdminScroll(buildReturnHref(listOrigin))
+                }
               >
                 <ExternalLink size={13} /> 打开完整详情
               </Link>
@@ -723,12 +836,16 @@ export default function QuestionsPage() {
 
 function QuestionListRow({
   question,
+  detailHref,
+  returnHref,
   canEdit,
   onStarsChange,
   onEditNote,
   onPreview,
 }: {
   question: AdminQuestionListItem;
+  detailHref: string;
+  returnHref: string;
   canEdit: boolean;
   onStarsChange: (questionId: string, stars: number | null) => Promise<void>;
   onEditNote: (question: AdminQuestionListItem) => void;
@@ -837,13 +954,22 @@ function QuestionListRow({
         )}
       </td>
       <td className="text-right">
-        <button
-          type="button"
-          className="a-btn a-btn-sm"
-          onClick={() => onPreview(question.question_id)}
-        >
-          查看
-        </button>
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            className="a-btn a-btn-sm"
+            onClick={() => onPreview(question.question_id)}
+          >
+            预览
+          </button>
+          <Link
+            href={detailHref}
+            className="a-btn a-btn-sm"
+            onClick={() => rememberAdminScroll(returnHref)}
+          >
+            详情
+          </Link>
+        </div>
       </td>
     </tr>
   );

@@ -649,7 +649,9 @@ def test_admin_auth_and_read_views(client):
 
     paper_detail = client.get("/api/v1/admin/content/papers/psychology-ap-2025")
     assert paper_detail.status_code == 200, paper_detail.text
-    assert len(paper_detail.json()["questions"]) == 79
+    paper_questions = paper_detail.json()["questions"]
+    assert len(paper_questions) == 79
+    assert "admin_note" in paper_questions[0]
 
     bundle = next(
         item
@@ -665,10 +667,11 @@ def test_admin_auth_and_read_views(client):
     bundle_questions = bundle_detail.json()["questions"]
     assert len(bundle_questions) == 345
     assert any(item.get("source_paper_id") for item in bundle_questions)
+    assert "admin_note" in bundle_questions[0]
     practice = bundle_detail.json()["practice"]
     assert practice["mapped"] == 345
-    assert practice["usable"] == 342
-    assert practice["excluded"] == 3
+    assert practice["usable"] == 345
+    assert practice["excluded"] == 0
 
     subject_list = client.get("/api/v1/admin/subjects?include_disabled=true")
     assert subject_list.status_code == 200, subject_list.text

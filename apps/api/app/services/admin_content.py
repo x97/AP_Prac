@@ -495,13 +495,13 @@ def list_all_question_ids(
     paper_id: Optional[str] = None,
     section: Optional[str] = None,
     q: Optional[str] = None,
-    max_ids: int = 2000,
+    max_ids: int = 5000,
     db_path: Optional[Path] = None,
     knowledge_db_path: Optional[Path] = None,
     subject_id: str = SUBJECT_ID,
 ) -> dict[str, Any]:
     """Return all matching question ids for the picker's select-all action."""
-    max_ids = max(1, min(int(max_ids), 2000))
+    max_ids = max(1, min(int(max_ids), 5000))
     ids: list[str] = []
     total = 0
     offset = 0

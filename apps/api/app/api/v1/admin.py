@@ -873,7 +873,7 @@ def admin_question_ids(
     paper_id: Optional[str] = None,
     section: Optional[str] = None,
     q: Optional[str] = None,
-    max: int = Query(default=2000, ge=1, le=2000),
+    max: int = Query(default=5000, ge=1, le=5000),
     subject: Optional[str] = None,
     db: Session = Depends(get_db),
     admin: AdminUser = Depends(get_current_admin),
