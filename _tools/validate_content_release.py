@@ -164,7 +164,12 @@ def validate(release: Path) -> Report:
         SELECT q.question_id,
                COUNT(o.label) n_opts,
                SUM(CASE WHEN o.is_correct=1 THEN 1 ELSE 0 END) n_correct,
-               SUM(CASE WHEN o.content IS NULL OR trim(o.content)='' THEN 1 ELSE 0 END) n_empty
+               SUM(CASE WHEN (o.content IS NULL OR trim(o.content)='')
+                         AND NOT EXISTS (
+                           SELECT 1 FROM assets a
+                           WHERE a.question_id=o.question_id AND a.option_label=o.label
+                         )
+                        THEN 1 ELSE 0 END) n_empty
         FROM questions q LEFT JOIN options o ON o.question_id=q.question_id
         WHERE q.question_id IN ({included_mcq})
         GROUP BY q.question_id
