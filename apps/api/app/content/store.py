@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
-from app.core.assets import sign_asset_url
+from app.core.assets import public_asset_url
 from app.core.config import Settings
 
 UNIT_TITLES_EN = {
@@ -1431,14 +1431,10 @@ class ContentStore:
 
     # ------------------------------------------------------------------ assets
     def asset_url(self, path: str) -> str:
-        base = (self.settings.asset_base_url or "/assets").rstrip("/")
-        if path.startswith("assets/"):
-            path = path[len("assets/") :]
-        if base in ("", "/assets") and self.settings.asset_signing_required:
-            return sign_asset_url(
-                path,
-                "/assets",
-                self.settings.resolved_asset_signing_key,
-                self.settings.asset_url_ttl_seconds,
-            )
-        return f"{base}/{path.lstrip('/')}"
+        return public_asset_url(
+            path,
+            base_url=self.settings.asset_base_url,
+            signing_required=self.settings.asset_signing_required,
+            secret=self.settings.resolved_asset_signing_key,
+            ttl_seconds=self.settings.asset_url_ttl_seconds,
+        )

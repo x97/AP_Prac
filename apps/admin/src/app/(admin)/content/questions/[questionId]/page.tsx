@@ -11,6 +11,10 @@ import { useAdmin, useAdminSubject } from "@/components/AdminShell";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api";
 import type { Concept, QuestionConceptLink, QuestionDetail } from "@/lib/types";
 
+function assetUrl(asset: { path: string; url?: string | null }) {
+  return asset.url || `/${asset.path}`;
+}
+
 type EditOption = {
   label: string;
   content: string;
@@ -275,6 +279,9 @@ export default function QuestionDetailPage() {
       : question.admin_origin === "admin_edited"
         ? "Admin 修改"
         : null;
+  const questionImages = question.assets.filter((asset) => !asset.option_label);
+  const optionImages = (label: string) =>
+    question.assets.filter((asset) => asset.option_label === label);
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -334,6 +341,28 @@ export default function QuestionDetailPage() {
         >
           {form && (
             <form className="space-y-4" onSubmit={saveQuestion}>
+              {questionImages.length > 0 && (
+                <div>
+                  <div className="mb-2 text-[12px] font-medium">题目图片</div>
+                  <div className="flex flex-wrap gap-2">
+                    {questionImages.map((asset) => (
+                      <a
+                        key={asset.asset_id}
+                        href={assetUrl(asset)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block"
+                      >
+                        <img
+                          src={assetUrl(asset)}
+                          alt="题目图片"
+                          className="max-h-[260px] max-w-full rounded-xl border border-[var(--line)] bg-white"
+                        />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
               <label className="block text-[12px] font-medium">
                 Stem 题干
                 <textarea
@@ -360,48 +389,77 @@ export default function QuestionDetailPage() {
                 <div>
                   <div className="mb-2 text-[12px] font-medium">选项与解析</div>
                   <div className="space-y-3">
-                    {form.options.map((option, index) => (
-                      <div key={option.label} className="rounded-xl border border-[var(--line)] p-3">
-                        <div className="flex items-center gap-3">
-                          <label className="flex items-center gap-1.5 text-[11.5px] font-medium">
-                            <input
-                              type="radio"
-                              name="correct-option"
-                              checked={option.is_correct}
-                              onChange={() => setCorrect(index)}
-                            />
-                            正确项
-                          </label>
-                          <span className="font-mono text-[11px] text-[var(--faint)]">
-                            {option.label}
-                          </span>
+                    {form.options.map((option, index) => {
+                      const images = optionImages(option.label);
+                      return (
+                        <div key={option.label} className="rounded-xl border border-[var(--line)] p-3">
+                          <div className="flex flex-wrap items-center gap-3">
+                            <label className="flex items-center gap-1.5 text-[11.5px] font-medium">
+                              <input
+                                type="radio"
+                                name="correct-option"
+                                checked={option.is_correct}
+                                onChange={() => setCorrect(index)}
+                              />
+                              正确项
+                            </label>
+                            <span className="font-mono text-[11px] text-[var(--faint)]">
+                              {option.label}
+                            </span>
+                            {images.length > 0 && (
+                              <span className="a-badge a-badge-warn">图片选项</span>
+                            )}
+                          </div>
+                          {images.length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              {images.map((asset) => (
+                                <a
+                                  key={asset.asset_id}
+                                  href={assetUrl(asset)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="block"
+                                >
+                                  <img
+                                    src={assetUrl(asset)}
+                                    alt={`选项 ${option.label} 图片`}
+                                    className="max-h-[220px] max-w-full rounded-lg border border-[var(--line)] bg-white"
+                                  />
+                                </a>
+                              ))}
+                            </div>
+                          )}
+                          <textarea
+                            className="a-input mt-2 min-h-[70px] resize-y leading-5"
+                            value={option.content}
+                            onChange={(event) =>
+                              updateOption(index, { content: event.target.value })
+                            }
+                            placeholder={
+                              images.length > 0
+                                ? "选项文字（图片选项可以留空，图片会保留）"
+                                : "选项内容"
+                            }
+                          />
+                          <textarea
+                            className="a-input mt-2 min-h-[60px] resize-y leading-5"
+                            value={option.explanation}
+                            onChange={(event) =>
+                              updateOption(index, { explanation: event.target.value })
+                            }
+                            placeholder="原书解析"
+                          />
+                          <textarea
+                            className="a-input mt-2 min-h-[60px] resize-y leading-5"
+                            value={option.ai_explanation}
+                            onChange={(event) =>
+                              updateOption(index, { ai_explanation: event.target.value })
+                            }
+                            placeholder="AI 解析"
+                          />
                         </div>
-                        <textarea
-                          className="a-input mt-2 min-h-[70px] resize-y leading-5"
-                          value={option.content}
-                          onChange={(event) =>
-                            updateOption(index, { content: event.target.value })
-                          }
-                          placeholder="选项内容"
-                        />
-                        <textarea
-                          className="a-input mt-2 min-h-[60px] resize-y leading-5"
-                          value={option.explanation}
-                          onChange={(event) =>
-                            updateOption(index, { explanation: event.target.value })
-                          }
-                          placeholder="原书解析"
-                        />
-                        <textarea
-                          className="a-input mt-2 min-h-[60px] resize-y leading-5"
-                          value={option.ai_explanation}
-                          onChange={(event) =>
-                            updateOption(index, { ai_explanation: event.target.value })
-                          }
-                          placeholder="AI 解析"
-                        />
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -471,13 +529,13 @@ export default function QuestionDetailPage() {
         {question.assets.filter((asset) => !asset.option_label).map((asset) => (
           <a
             key={asset.asset_id}
-            href={`/${asset.path}`}
+            href={assetUrl(asset)}
             target="_blank"
             rel="noreferrer"
             className="mt-4 block"
           >
             <img
-              src={`/${asset.path}`}
+              src={assetUrl(asset)}
               alt="题目图片"
               className="max-h-[420px] max-w-full rounded-xl border border-[var(--line)] bg-white"
             />
@@ -488,7 +546,9 @@ export default function QuestionDetailPage() {
 
         {question.options.length > 0 && (
           <div className="mt-5 space-y-2">
-            {question.options.map((option) => (
+            {question.options.map((option) => {
+              const images = optionImages(option.label);
+              return (
               <div
                 key={option.label}
                 className={[
@@ -503,6 +563,25 @@ export default function QuestionDetailPage() {
                     {option.label}
                   </span>
                   <div className="min-w-0 flex-1">
+                    {images.length > 0 && (
+                      <div className="mb-2 flex flex-wrap gap-2">
+                        {images.map((asset) => (
+                          <a
+                            key={asset.asset_id}
+                            href={assetUrl(asset)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="block"
+                          >
+                            <img
+                              src={assetUrl(asset)}
+                              alt={`选项 ${option.label} 图片`}
+                              className="max-h-[220px] max-w-full rounded-lg border border-[var(--line)] bg-white"
+                            />
+                          </a>
+                        ))}
+                      </div>
+                    )}
                     <div className="whitespace-pre-wrap text-[13.5px] leading-6">
                       {option.content}
                     </div>
@@ -522,7 +601,8 @@ export default function QuestionDetailPage() {
                   )}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
 

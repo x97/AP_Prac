@@ -6,6 +6,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
+from app.core.assets import public_asset_url
 from app.core.config import REPO_ROOT, get_settings
 from app.core.errors import AppError
 
@@ -231,6 +232,15 @@ def get_question(
         """,
         (question_id,),
     )
+    settings = get_settings()
+    for asset in question["assets"]:
+        asset["url"] = public_asset_url(
+            str(asset["path"]),
+            base_url=settings.asset_base_url,
+            signing_required=settings.asset_signing_required,
+            secret=settings.resolved_asset_signing_key,
+            ttl_seconds=settings.asset_url_ttl_seconds,
+        )
     question["concepts"] = get_question_concepts(
         question_id, db_path=db_path, subject_id=subject_id
     )

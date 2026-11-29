@@ -33,6 +33,26 @@ def sign_asset_url(path: str, base_url: str, secret: str, ttl_seconds: int) -> s
     return f"{base}/{quote(path, safe='/')}?exp={expires}&sig={signature}"
 
 
+def public_asset_url(
+    path: str,
+    *,
+    base_url: str,
+    signing_required: bool,
+    secret: str,
+    ttl_seconds: int,
+) -> str:
+    """Build the URL a browser should use for a content asset.
+
+    Local/same-origin deployments sign ``/assets/...`` URLs; CDN deployments
+    use the CDN base directly.
+    """
+    base = (base_url or "/assets").rstrip("/")
+    normalized = normalize_asset_path(path)
+    if base in ("", "/assets") and signing_required:
+        return sign_asset_url(normalized, "/assets", secret, ttl_seconds)
+    return f"{base}/{normalized.lstrip('/')}"
+
+
 def verify_asset_request(request: Request, path: str, secret: str) -> bool:
     expires_raw = request.query_params.get("exp", "")
     signature = request.query_params.get("sig", "")

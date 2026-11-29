@@ -8,6 +8,10 @@ import { StarRating } from "@/components/StarRating";
 import { apiGet } from "@/lib/api";
 import type { QuestionDetail } from "@/lib/types";
 
+function assetUrl(asset: { path: string; url?: string | null }) {
+  return asset.url || `/${asset.path}`;
+}
+
 export function QuestionPreview({
   questionId,
   subjectId,
@@ -72,7 +76,7 @@ export function QuestionPreview({
             .map((asset) => (
               <img
                 key={asset.asset_id}
-                src={`/${asset.path}`}
+                src={assetUrl(asset)}
                 alt="题目图片"
                 className="max-h-[360px] max-w-full rounded-xl border border-[var(--line)] bg-white"
               />
@@ -80,7 +84,11 @@ export function QuestionPreview({
           <div className="whitespace-pre-wrap text-[14px] leading-7">{data.stem}</div>
           {data.options.length > 0 && (
             <div className="space-y-2">
-              {data.options.map((option) => (
+              {data.options.map((option) => {
+                const images = data.assets.filter(
+                  (asset) => asset.option_label === option.label,
+                );
+                return (
                 <div
                   key={option.label}
                   className={[
@@ -95,6 +103,25 @@ export function QuestionPreview({
                       {option.label}
                     </span>
                     <div className="min-w-0 flex-1">
+                      {images.length > 0 && (
+                        <div className="mb-2 flex flex-wrap gap-2">
+                          {images.map((asset) => (
+                            <a
+                              key={asset.asset_id}
+                              href={assetUrl(asset)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="block"
+                            >
+                              <img
+                                src={assetUrl(asset)}
+                                alt={`选项 ${option.label} 图片`}
+                                className="max-h-[220px] max-w-full rounded-lg border border-[var(--line)] bg-white"
+                              />
+                            </a>
+                          ))}
+                        </div>
+                      )}
                       <div className="whitespace-pre-wrap text-[13px] leading-6">
                         {option.content}
                       </div>
@@ -111,7 +138,8 @@ export function QuestionPreview({
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
           {data.answer_text && (

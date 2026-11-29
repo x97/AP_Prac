@@ -252,6 +252,7 @@ export type QuestionAsset = {
   option_label: string | null;
   kind: string;
   path: string;
+  url?: string | null;
   page: number | null;
   bbox: string | null;
 };

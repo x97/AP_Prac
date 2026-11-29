@@ -43,6 +43,10 @@ const PAPER_TYPE_LABEL: Record<string, string> = {
   bundle: "题包",
 };
 
+function assetUrl(asset: { path: string; url?: string | null }) {
+  return asset.url || `/${asset.path}`;
+}
+
 function shortStem(value: string, length = 220) {
   return value.length > length ? `${value.slice(0, length)}…` : value;
 }
@@ -553,7 +557,7 @@ export default function QuestionsPage() {
               .map((asset) => (
                 <img
                   key={asset.asset_id}
-                  src={`/${asset.path}`}
+                  src={assetUrl(asset)}
                   alt="题目图片"
                   className="max-h-[360px] max-w-full rounded-xl border border-[var(--line)] bg-white"
                 />
@@ -563,38 +567,62 @@ export default function QuestionsPage() {
             </div>
             {preview.options.length > 0 && (
               <div className="space-y-2">
-                {preview.options.map((option) => (
-                  <div
-                    key={option.label}
-                    className={[
-                      "rounded-xl border px-4 py-3",
-                      option.is_correct === 1
-                        ? "border-[#bfe8d1] bg-[var(--success-soft)]"
-                        : "border-[var(--line)]",
-                    ].join(" ")}
-                  >
-                    <div className="flex items-start gap-3">
-                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-[var(--line)] bg-white font-mono text-[11px] font-semibold">
-                        {option.label}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="whitespace-pre-wrap text-[13px] leading-6">
-                          {option.content}
+                {preview.options.map((option) => {
+                  const images = preview.assets.filter(
+                    (asset) => asset.option_label === option.label,
+                  );
+                  return (
+                    <div
+                      key={option.label}
+                      className={[
+                        "rounded-xl border px-4 py-3",
+                        option.is_correct === 1
+                          ? "border-[#bfe8d1] bg-[var(--success-soft)]"
+                          : "border-[var(--line)]",
+                      ].join(" ")}
+                    >
+                      <div className="flex items-start gap-3">
+                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-[var(--line)] bg-white font-mono text-[11px] font-semibold">
+                          {option.label}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          {images.length > 0 && (
+                            <div className="mb-2 flex flex-wrap gap-2">
+                              {images.map((asset) => (
+                                <a
+                                  key={asset.asset_id}
+                                  href={assetUrl(asset)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="block"
+                                >
+                                  <img
+                                    src={assetUrl(asset)}
+                                    alt={`选项 ${option.label} 图片`}
+                                    className="max-h-[220px] max-w-full rounded-lg border border-[var(--line)] bg-white"
+                                  />
+                                </a>
+                              ))}
+                            </div>
+                          )}
+                          <div className="whitespace-pre-wrap text-[13px] leading-6">
+                            {option.content}
+                          </div>
+                          {option.explanation && (
+                            <div className="mt-2 whitespace-pre-wrap text-[11.5px] leading-5 text-[var(--muted)]">
+                              {option.explanation}
+                            </div>
+                          )}
+                          {option.ai_explanation && (
+                            <div className="mt-2 whitespace-pre-wrap text-[11.5px] leading-5 text-[var(--muted)]">
+                              AI：{option.ai_explanation}
+                            </div>
+                          )}
                         </div>
-                        {option.explanation && (
-                          <div className="mt-2 whitespace-pre-wrap text-[11.5px] leading-5 text-[var(--muted)]">
-                            {option.explanation}
-                          </div>
-                        )}
-                        {option.ai_explanation && (
-                          <div className="mt-2 whitespace-pre-wrap text-[11.5px] leading-5 text-[var(--muted)]">
-                            AI：{option.ai_explanation}
-                          </div>
-                        )}
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
             {preview.answer_text && (
