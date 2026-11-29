@@ -3841,42 +3841,63 @@ textarea {
   flex-shrink: 0;
 }
 
-.study-empty-hero {
-  margin: 10px auto 0;
-  max-width: 760px;
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  background: var(--surface);
-  padding: 44px 28px;
-  text-align: center;
-  box-shadow: var(--shadow);
+.study-calendar-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
-.study-empty-illustration {
+.study-guide-panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 18px;
+}
+
+.study-guide-icon {
   display: grid;
-  width: 76px;
-  height: 76px;
-  margin: 0 auto 16px;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 10px;
   place-items: center;
-  border-radius: 22px;
+  border-radius: 12px;
   background: var(--primary-soft);
   color: var(--primary);
 }
 
-.study-empty-points {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 18px;
-  margin-top: 18px;
+.study-guide-panel h2 {
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.study-guide-panel p {
+  margin-top: 6px;
   font-size: 12px;
+  line-height: 1.7;
   color: var(--muted);
 }
 
-.study-empty-points span {
+.study-guide-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.study-guide-points span {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
+}
+
+.study-guide-panel .btn {
+  width: 100%;
+  margin-top: 14px;
+  justify-content: center;
 }
 
 @media (max-width: 1100px) {

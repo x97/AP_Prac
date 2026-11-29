@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { DayDetailPanel } from "@/components/study-calendar/DayDetailPanel";
 import { CalendarMonthGrid } from "@/components/study-calendar/CalendarMonthGrid";
 import { StudyBacklogPanel } from "@/components/study-calendar/StudyBacklogPanel";
-import { StudyCalendarEmptyState } from "@/components/study-calendar/StudyCalendarEmptyState";
+import { StudyCalendarGuidePanel } from "@/components/study-calendar/StudyCalendarGuidePanel";
 import { TeacherContactModal } from "@/components/TeacherContactModal";
 import { apiGet, apiPost, ApiError } from "@/lib/api";
 import {
@@ -115,6 +115,15 @@ export function StudyCalendar() {
     return values;
   }, [cells, data, daysByDate]);
 
+  const hasCurrentOrFuturePlan = Boolean(
+    data?.plans.some(
+      (plan) =>
+        plan.status === "active" &&
+        plan.end_date >= (data?.today || today),
+    ),
+  );
+  const showPlanGuide = Boolean(data) && !hasCurrentOrFuturePlan;
+
   function selectDate(dateKey: string, inMonth: boolean) {
     if (!inMonth) setMonth(monthOf(dateKey));
     setSelected(dateKey);
@@ -150,15 +159,6 @@ export function StudyCalendar() {
       <div className="grid place-items-center py-24">
         <Loader2 size={24} className="animate-spin text-[var(--primary)]" />
       </div>
-    );
-  }
-
-  if (data && !data.has_ever_plan) {
-    return (
-      <>
-        <StudyCalendarEmptyState onContact={() => setContactOpen(true)} />
-        <TeacherContactModal open={contactOpen} onClose={() => setContactOpen(false)} />
-      </>
     );
   }
 
@@ -229,29 +229,39 @@ export function StudyCalendar() {
           </div>
         </section>
 
-        {panelMode === "backlog" ? (
-          <StudyBacklogPanel
-            tasks={data?.backlog || []}
-            today={data?.today || today}
-            startingId={startingId}
-            onStart={startTask}
-            onSelectDate={(date) => {
-              setMonth(monthOf(date));
-              setSelected(date);
-              setPanelMode("date");
-            }}
-          />
-        ) : (
-          <DayDetailPanel
-            date={selected}
-            data={dayData}
-            loading={dayLoading}
-            error={dayError}
-            startingId={startingId}
-            onStart={startTask}
-            onBacklog={() => setPanelMode("backlog")}
-          />
-        )}
+        <div className="study-calendar-side">
+          {showPlanGuide && (
+            <StudyCalendarGuidePanel
+              hasHistory={Boolean(data?.has_ever_plan)}
+              onContact={() => setContactOpen(true)}
+            />
+          )}
+          {panelMode === "backlog" ? (
+            showPlanGuide && (data?.backlog.length ?? 0) === 0 ? null : (
+              <StudyBacklogPanel
+                tasks={data?.backlog || []}
+                today={data?.today || today}
+                startingId={startingId}
+                onStart={startTask}
+                onSelectDate={(date) => {
+                  setMonth(monthOf(date));
+                  setSelected(date);
+                  setPanelMode("date");
+                }}
+              />
+            )
+          ) : (
+            <DayDetailPanel
+              date={selected}
+              data={dayData}
+              loading={dayLoading}
+              error={dayError}
+              startingId={startingId}
+              onStart={startTask}
+              onBacklog={() => setPanelMode("backlog")}
+            />
+          )}
+        </div>
       </div>
 
       <TeacherContactModal open={contactOpen} onClose={() => setContactOpen(false)} />
