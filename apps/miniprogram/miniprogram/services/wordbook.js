@@ -63,6 +63,9 @@ function remove(conceptId) {
 }
 
 function migrateGuest() {
+  // Guest entries are treated as a local outbox. The account's existing
+  // entries win when both sides contain the same concept; guest-only entries
+  // are merged in without deleting account data.
   const app = getApp();
   const user = app && app.globalData ? app.globalData.user : null;
   if (!user || !user.id) return;
@@ -77,9 +80,12 @@ function migrateGuest() {
   if (!Array.isArray(guest) || !guest.length) return;
   const existing = Array.isArray(current) ? current : [];
   const seen = new Set(existing.map((item) => item && item.concept_id));
-  const merged = existing.concat(
-    guest.filter((item) => item && item.concept_id && !seen.has(item.concept_id)),
+  const additions = guest.filter(
+    (item) => item && item.concept_id && !seen.has(item.concept_id),
   );
+  const merged = existing
+    .concat(additions)
+    .sort((a, b) => Number(b.added_at || 0) - Number(a.added_at || 0));
   try {
     wx.setStorageSync(`ap_wordbook:${user.id}`, merged);
     wx.removeStorageSync("ap_wordbook:guest");
