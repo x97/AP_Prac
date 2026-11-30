@@ -9,6 +9,15 @@ App({
   },
 
   onLaunch() {
+    // Since base library 2.3.0 the per-instance obeyMuteSwitch flag is ignored;
+    // this global option keeps pronunciation audio audible on iOS even when the
+    // hardware silent switch is on.
+    if (typeof wx.setInnerAudioOption === "function") {
+      wx.setInnerAudioOption({
+        obeyMuteSwitch: false,
+        fail() {},
+      });
+    }
     const token = wx.getStorageSync("ap_token");
     if (token) this.globalData.token = token;
     const user = wx.getStorageSync("ap_user");

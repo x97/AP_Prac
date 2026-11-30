@@ -272,6 +272,12 @@ Page({
     }
 
     this.destroyAudio();
+    if (typeof wx.setInnerAudioOption === "function") {
+      wx.setInnerAudioOption({
+        obeyMuteSwitch: false,
+        fail() {},
+      });
+    }
     const audio = wx.createInnerAudioContext();
     this.audio = audio;
     audio.obeyMuteSwitch = false;
@@ -282,7 +288,7 @@ Page({
     audio.onError(() => {
       this.setData({ audioPlaying: false });
       wx.showToast({
-        title: "音频加载失败，请确认本机 API 已启动",
+        title: "音频加载失败，请检查网络后重试",
         icon: "none",
       });
     });
