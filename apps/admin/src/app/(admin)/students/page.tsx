@@ -152,10 +152,18 @@ export default function StudentsPage() {
                         href={`/students/${student.id}`}
                         className="font-medium hover:text-[var(--primary)]"
                       >
-                        {student.nickname || student.email_masked || student.phone_masked}
+                        {student.nickname ||
+                          student.email_masked ||
+                          student.phone_masked ||
+                          (student.wechat_unbound ? "微信用户" : "未命名学生")}
                       </Link>
-                      <div className="mt-0.5 font-mono text-[10.5px] text-[var(--faint)]">
-                        {student.email_masked || student.phone_masked || "—"}
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[10.5px] text-[var(--faint)]">
+                        <span>{student.email_masked || student.phone_masked || "—"}</span>
+                        {student.wechat_unbound && (
+                          <span className="a-badge a-badge-warn font-sans">
+                            微信账户 · 未绑定
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="text-[12px] text-[var(--muted)]">

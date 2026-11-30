@@ -146,14 +146,24 @@ export default function StudentDetailPage() {
             Student
           </div>
           <h1 className="mt-1 text-[27px] font-semibold tracking-[-0.03em]">
-            {student.nickname || student.email_masked || student.phone_masked}
+            {student.nickname ||
+              student.email_masked ||
+              student.phone_masked ||
+              (student.wechat_unbound ? "微信用户" : "未命名学生")}
           </h1>
           <p className="mt-1 font-mono text-[12px] text-[var(--muted)]">
-            {student.email_masked || student.phone_masked || "—"} · 注册于{" "}
-            {date(student.created_at)}
+            {student.email_masked ||
+              student.phone_masked ||
+              (student.wechat_unbound ? "未绑定邮箱" : "—")}{" "}
+            · 注册于 {date(student.created_at)}
           </p>
         </div>
-        <span className="a-badge">{student.status}</span>
+        <div className="flex items-center gap-2">
+          {student.wechat_unbound && (
+            <span className="a-badge a-badge-warn">微信账户 · 未绑定</span>
+          )}
+          <span className="a-badge">{student.status}</span>
+        </div>
       </div>
 
       <div className="mb-4 grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">

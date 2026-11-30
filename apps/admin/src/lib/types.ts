@@ -57,6 +57,8 @@ export type StudentListItem = {
   study_mode: string | null;
   exam_time: string | null;
   status: string;
+  wechat_account: boolean;
+  wechat_unbound: boolean;
   created_at: string;
   last_login_at: string | null;
   last_active_at: string | null;
@@ -92,6 +94,8 @@ export type StudentDetail = {
     teacher_note: string | null;
     profile_completed_at: string | null;
     status: string;
+    wechat_account: boolean;
+    wechat_unbound: boolean;
     created_at: string;
     last_login_at: string | null;
   };

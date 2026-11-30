@@ -81,6 +81,7 @@ from app.users.models import (
     ReleaseJob,
     StudyPlanAssignment,
     User,
+    UserIdentity,
     UserQuestionStat,
     WrongQuestion,
 )
@@ -156,7 +157,14 @@ def admin_dashboard(
 ):
     now = utcnow()
     week_ago = now - timedelta(days=7)
-    student_count = db.scalar(select(func.count()).select_from(User)) or 0
+    student_count = (
+        db.scalar(
+            select(func.count())
+            .select_from(User)
+            .where(User.status != "merged", User.merged_into_id.is_(None))
+        )
+        or 0
+    )
     active_students = (
         db.scalar(
             select(func.count(func.distinct(UserQuestionStat.user_id))).where(
@@ -430,8 +438,9 @@ def admin_students(
     db: Session = Depends(get_db),
     admin: AdminUser = Depends(get_current_admin),
 ):
-    stmt = select(User)
-    count_stmt = select(func.count()).select_from(User)
+    visible = (User.status != "merged", User.merged_into_id.is_(None))
+    stmt = select(User).where(*visible)
+    count_stmt = select(func.count()).select_from(User).where(*visible)
     if q:
         pattern = f"%{q.strip()}%"
         condition = or_(
@@ -444,6 +453,18 @@ def admin_students(
     total = db.scalar(count_stmt) or 0
     rows = list(db.scalars(stmt.order_by(User.created_at.desc()).limit(limit).offset(offset)))
     user_ids = [user.id for user in rows]
+    wechat_user_ids: set[str] = set()
+    if user_ids:
+        wechat_user_ids = set(
+            db.scalars(
+                select(UserIdentity.user_id)
+                .where(
+                    UserIdentity.user_id.in_(user_ids),
+                    UserIdentity.provider == "wechat_mini",
+                )
+                .distinct()
+            ).all()
+        )
     active_plan_counts: dict[str, int] = {}
     latest_plan_titles: dict[str, str] = {}
     if user_ids:
@@ -467,6 +488,7 @@ def admin_students(
             [value for value in (user.last_login_at, stat["last_answered_at"]) if value],
             default=None,
         )
+        is_wechat = user.id in wechat_user_ids
         items.append(
             {
                 "id": user.id,
@@ -481,6 +503,8 @@ def admin_students(
                 "study_mode": user.study_mode,
                 "exam_time": user.exam_time,
                 "status": user.status,
+                "wechat_account": is_wechat,
+                "wechat_unbound": is_wechat and not user.email,
                 "created_at": user.created_at,
                 "last_login_at": user.last_login_at,
                 "last_active_at": last_active,
@@ -517,6 +541,17 @@ def admin_student_detail(
     user = db.get(User, user_id)
     if not user:
         raise AppError(404, "STUDENT_NOT_FOUND", "学生不存在")
+    is_wechat = (
+        db.scalar(
+            select(UserIdentity.id)
+            .where(
+                UserIdentity.user_id == user.id,
+                UserIdentity.provider == "wechat_mini",
+            )
+            .limit(1)
+        )
+        is not None
+    )
 
     dashboard = progress.dashboard(db, store, user.id)
     sessions = []
@@ -593,6 +628,8 @@ def admin_student_detail(
             "teacher_note": user.teacher_note,
             "profile_completed_at": user.profile_completed_at,
             "status": user.status,
+            "wechat_account": is_wechat,
+            "wechat_unbound": is_wechat and not user.email,
             "created_at": user.created_at,
             "last_login_at": user.last_login_at,
         },

@@ -720,6 +720,98 @@ def test_admin_auth_and_read_views(client):
     assert client.get("/api/v1/admin/auth/me").status_code == 401
 
 
+def test_admin_students_hide_merged_wechat_and_flag_unbound(client):
+    import uuid as uuid_module
+
+    from app.core.db import SessionLocal
+    from app.core.security import hash_password
+    from app.services.account_merge import merge_users
+    from app.users.models import AdminUser, User, UserIdentity
+
+    suffix = uuid_module.uuid4().hex[:8]
+    with SessionLocal() as db:
+        admin = AdminUser(
+            username=f"students_admin_{suffix}",
+            email=f"students_admin_{suffix}@example.com",
+            password_hash=hash_password("StrongPass123!"),
+            role="super_admin",
+            status="active",
+        )
+        target = User(
+            email=f"main-{suffix}@example.com",
+            nickname=f"主账号 {suffix}",
+            status="active",
+        )
+        merged = User(nickname=f"已合并微信 {suffix}", status="active")
+        unbound = User(nickname=f"未绑定微信 {suffix}", status="active")
+        db.add_all([admin, target, merged, unbound])
+        db.flush()
+        app_id = f"test-app-{suffix}"
+        db.add_all(
+            [
+                UserIdentity(
+                    user_id=merged.id,
+                    provider="wechat_mini",
+                    app_id=app_id,
+                    provider_uid=f"openid-merged-{suffix}",
+                ),
+                UserIdentity(
+                    user_id=unbound.id,
+                    provider="wechat_mini",
+                    app_id=app_id,
+                    provider_uid=f"openid-unbound-{suffix}",
+                ),
+            ]
+        )
+        db.commit()
+        merge_users(db, merged, target)
+        db.commit()
+        target_id = target.id
+        merged_id = merged.id
+        unbound_id = unbound.id
+
+    login_response = client.post(
+        "/api/v1/admin/auth/login",
+        json={
+            "identifier": f"students_admin_{suffix}@example.com",
+            "password": "StrongPass123!",
+        },
+    )
+    assert login_response.status_code == 200, login_response.text
+
+    target_list = client.get(
+        "/api/v1/admin/students", params={"q": f"主账号 {suffix}"}
+    ).json()
+    assert target_list["total"] == 1
+    target_row = target_list["students"][0]
+    assert target_row["id"] == target_id
+    assert target_row["wechat_account"] is True
+    assert target_row["wechat_unbound"] is False
+
+    # The retired WeChat-only row is a tombstone and must not appear.
+    merged_list = client.get(
+        "/api/v1/admin/students", params={"q": f"已合并微信 {suffix}"}
+    ).json()
+    assert merged_list["total"] == 0
+    assert merged_list["students"] == []
+    assert merged_id not in {
+        item["id"] for item in client.get("/api/v1/admin/students").json()["students"]
+    }
+
+    unbound_list = client.get(
+        "/api/v1/admin/students", params={"q": f"未绑定微信 {suffix}"}
+    ).json()
+    assert unbound_list["total"] == 1
+    unbound_row = unbound_list["students"][0]
+    assert unbound_row["id"] == unbound_id
+    assert unbound_row["wechat_account"] is True
+    assert unbound_row["wechat_unbound"] is True
+
+    detail = client.get(f"/api/v1/admin/students/{unbound_id}")
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["student"]["wechat_unbound"] is True
+
+
 def test_admin_content_edits_and_creation_overlay(client):
     """Admin edits are app-side overlays, marked and materialized for reads."""
     import shutil

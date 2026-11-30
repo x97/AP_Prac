@@ -262,10 +262,18 @@ export function AssignPlanModal({
                           <span className="text-[12px]">
                             {student.nickname ||
                               student.email_masked ||
-                              student.phone_masked}
+                              student.phone_masked ||
+                              (student.wechat_unbound ? "微信用户" : "未命名学生")}
+                            {student.wechat_unbound && (
+                              <span className="a-badge a-badge-warn ml-1.5">
+                                微信账户 · 未绑定
+                              </span>
+                            )}
                           </span>
                           <span className="ml-auto text-[10.5px] text-[var(--faint)]">
-                            {student.email_masked || student.phone_masked}
+                            {student.email_masked ||
+                              student.phone_masked ||
+                              (student.wechat_unbound ? "未绑定邮箱" : "—")}
                           </span>
                         </label>
                       );
