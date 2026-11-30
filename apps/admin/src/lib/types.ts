@@ -255,6 +255,8 @@ export type QuestionAsset = {
   url?: string | null;
   page: number | null;
   bbox: string | null;
+  description?: string | null;
+  title?: string | null;
 };
 
 export type QuestionConceptLink = {

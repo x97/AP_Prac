@@ -823,19 +823,25 @@ export default function QuestionDetailPage() {
         )}
 
         {question.assets.filter((asset) => !asset.option_label).map((asset) => (
-          <a
-            key={asset.asset_id}
-            href={assetUrl(asset)}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-4 block"
-          >
-            <img
-              src={assetUrl(asset)}
-              alt="题目图片"
-              className="max-h-[420px] max-w-full rounded-xl border border-[var(--line)] bg-white"
-            />
-          </a>
+          <figure key={asset.asset_id} className="mt-4">
+            {asset.title && (
+              <figcaption className="mb-1 text-[11px] font-medium text-[var(--muted)]">
+                {asset.title}
+              </figcaption>
+            )}
+            <a
+              href={assetUrl(asset)}
+              target="_blank"
+              rel="noreferrer"
+              className="block"
+            >
+              <img
+                src={assetUrl(asset)}
+                alt={asset.description || asset.title || "题目图片"}
+                className="max-h-[420px] max-w-full rounded-xl border border-[var(--line)] bg-white"
+              />
+            </a>
+          </figure>
         ))}
 
         <div className="mt-5 whitespace-pre-wrap text-[15px] leading-7">{question.stem}</div>

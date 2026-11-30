@@ -762,6 +762,14 @@ def test_admin_content_edits_and_creation_overlay(client):
             f"/api/v1/admin/content/questions/{question['question_id']}"
         )
         assert detail.status_code == 200, detail.text
+        titled = client.get(
+            "/api/v1/admin/content/questions/psychology-cb26-u1-0095"
+        )
+        assert titled.status_code == 200, titled.text
+        assert any(
+            asset.get("title") == "Average Heart Rate Beats per Minute"
+            for asset in titled.json()["assets"]
+        )
         original_title = paper.json()["title"]
 
         # Star ratings are admin metadata stored in the app DB; both the

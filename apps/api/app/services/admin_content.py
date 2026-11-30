@@ -222,10 +222,20 @@ def get_question(
         """,
         (question_id,),
     )
+    asset_columns = {
+        row["name"] for row in _rows(exam_db, "PRAGMA table_info(assets)")
+    }
+    asset_extras = [
+        column
+        for column in ("description", "title")
+        if column in asset_columns
+    ]
+    asset_extra_sql = "".join(f", {column}" for column in asset_extras)
     question["assets"] = _rows(
         exam_db,
-        """
+        f"""
         SELECT asset_id, question_id, option_label, kind, path, page, bbox
+               {asset_extra_sql}
         FROM assets
         WHERE question_id=?
         ORDER BY kind, option_label, asset_id

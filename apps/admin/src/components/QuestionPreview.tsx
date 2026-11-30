@@ -74,12 +74,18 @@ export function QuestionPreview({
           {data.assets
             .filter((asset) => !asset.option_label)
             .map((asset) => (
-              <img
-                key={asset.asset_id}
-                src={assetUrl(asset)}
-                alt="题目图片"
-                className="max-h-[360px] max-w-full rounded-xl border border-[var(--line)] bg-white"
-              />
+              <figure key={asset.asset_id}>
+                {asset.title && (
+                  <figcaption className="mb-1 text-[11px] font-medium text-[var(--muted)]">
+                    {asset.title}
+                  </figcaption>
+                )}
+                <img
+                  src={assetUrl(asset)}
+                  alt={asset.description || asset.title || "题目图片"}
+                  className="max-h-[360px] max-w-full rounded-xl border border-[var(--line)] bg-white"
+                />
+              </figure>
             ))}
           <div className="whitespace-pre-wrap text-[14px] leading-7">{data.stem}</div>
           {data.options.length > 0 && (
