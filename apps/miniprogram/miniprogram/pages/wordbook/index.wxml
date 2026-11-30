@@ -10,15 +10,14 @@
       <view class="word-card-head">
         <view class="word-term">{{item.term}}</view>
       </view>
-      <view wx:if="{{item.definition}}" class="word-def">{{item.definition}}</view>
-
-      <view
-        wx:if="{{item.hasMore}}"
-        class="word-toggle"
-        data-id="{{item.concept_id}}"
-        catchtap="toggleExpand"
-      >
-        <text>{{item.expanded ? '收起' : '查看更多'}}</text>
+      <view wx:if="{{item.definition || item.hasMore}}" class="word-summary">
+        <view wx:if="{{item.definition}}" class="word-def">{{item.definition}}</view>
+        <text
+          wx:if="{{item.hasMore}}"
+          class="word-toggle"
+          data-id="{{item.concept_id}}"
+          catchtap="toggleExpand"
+        >{{item.expanded ? '收起' : '查看更多'}}</text>
       </view>
 
       <block wx:if="{{item.expanded}}">
