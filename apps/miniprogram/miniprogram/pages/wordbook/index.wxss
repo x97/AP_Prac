@@ -56,18 +56,12 @@
 .word-toggle {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   margin-top: 14rpx;
   padding: 8rpx 0 2rpx;
-  color: var(--primary);
+  color: var(--muted);
   font-size: 22rpx;
   line-height: 1.5;
-}
-
-.word-toggle-icon {
-  font-size: 26rpx;
-  font-weight: 600;
-  line-height: 1;
 }
 
 .word-source {

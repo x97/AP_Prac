@@ -18,8 +18,7 @@
         data-id="{{item.concept_id}}"
         catchtap="toggleExpand"
       >
-        <text>{{item.expanded ? '收起' : '展开长解释和来源'}}</text>
-        <text class="word-toggle-icon">{{item.expanded ? '−' : '+'}}</text>
+        <text>{{item.expanded ? '收起' : '查看更多'}}</text>
       </view>
 
       <block wx:if="{{item.expanded}}">
