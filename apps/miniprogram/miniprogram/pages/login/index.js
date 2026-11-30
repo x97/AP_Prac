@@ -22,6 +22,9 @@ Page({
     notice: "",
     devCode: "",
     offline: false,
+    entering: false,
+    enterStatus: "",
+    enterNote: "",
     submitLabel: SUBMIT_LABELS.email,
   },
 
@@ -86,8 +89,31 @@ Page({
   },
 
   enterApp() {
+    if (this.enterNavigating) return;
+    this.enterNavigating = true;
     app.globalData.loggedIn = true;
     wx.switchTab({ url: "/pages/cards/index" });
+  },
+
+  startEnterOverlay(status) {
+    if (this.data.entering) return;
+    this.enterStartedAt = Date.now();
+    this.setData({
+      entering: true,
+      enterStatus: status || "正在登录…",
+      enterNote: "",
+    });
+  },
+
+  stopEnterOverlay() {
+    this.setData({ entering: false, enterStatus: "", enterNote: "" });
+  },
+
+  finishEnterOverlay() {
+    this.setData({ enterStatus: "正在准备你的卡片" });
+    const elapsed = Date.now() - (this.enterStartedAt || Date.now());
+    const remaining = Math.max(0, 1000 - elapsed);
+    setTimeout(() => this.enterApp(), remaining);
   },
 
   fail(error) {
@@ -104,14 +130,18 @@ Page({
   },
 
   onWechatLogin() {
-    if (this.data.loggingIn) return;
+    if (this.data.loggingIn || this.data.entering) return;
     this.setData({ loggingIn: true, error: "", notice: "", offline: false });
+    this.startEnterOverlay("正在微信登录…");
     api.wechatLogin().then(
       () => {
         this.setData({ loggingIn: false });
-        this.enterApp();
+        this.finishEnterOverlay();
       },
-      (err) => this.fail(err),
+      (err) => {
+        this.stopEnterOverlay();
+        this.fail(err);
+      },
     );
   },
 
@@ -167,6 +197,10 @@ Page({
     }
 
     this.setData({ loggingIn: true, error: "", notice: "", offline: false });
+    const isReset = mode === "reset";
+    if (!isReset) {
+      this.startEnterOverlay(mode === "email" ? "正在登录…" : "正在注册…");
+    }
     let task;
     if (mode === "email") {
       task = api.emailLogin(email, password);
@@ -178,7 +212,7 @@ Page({
 
     task.then(
       (res) => {
-        if (mode === "reset") {
+        if (isReset) {
           this.setData({
             loggingIn: false,
             mode: "email",
@@ -192,18 +226,24 @@ Page({
         }
         // Link this WeChat to the email account so the next one-click login
         // resolves here instead of creating a separate virtual account.
+        this.setData({
+          loggingIn: false,
+          enterStatus: "正在准备你的卡片",
+        });
         api.autoBindWechat(password).then((bound) => {
-          this.setData({ loggingIn: false });
           if (bound && bound.status === "bound") {
-            wx.showToast({ title: "已关联当前微信", icon: "none" });
+            this.setData({ enterNote: "已关联当前微信" });
           } else if (bound && bound.status === "merged") {
-            wx.showToast({ title: "已合并微信账号", icon: "none" });
+            this.setData({ enterNote: "已合并微信账号" });
           }
-          this.enterApp();
+          this.finishEnterOverlay();
         });
         return res;
       },
-      (err) => this.fail(err),
+      (err) => {
+        if (!isReset) this.stopEnterOverlay();
+        this.fail(err);
+      },
     );
   },
 
