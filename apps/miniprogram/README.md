@@ -49,7 +49,14 @@ apps/miniprogram
 // 体验版/正式版 → https://api.psyprac.com
 ```
 
-开发者工具里要连生产 API 时，可临时把 `resolveApiBaseUrl()` 的返回改成 `https://api.psyprac.com`，并勾选「不校验合法域名」；真机请用下面的体验版流程。
+想在开发者工具里直接用**生产 API + 微信登录**测试时，把 `config.js` 顶部的：
+
+```js
+const API_BASE_URL_OVERRIDE = "";
+```
+
+改成 `"https://api.psyprac.com"`，重新编译即可；测试完改回空字符串恢复本地 API。这个模式会读写生产账号数据，请用测试微信/测试账号。
+
 
 ## 真机 / 体验版测试
 

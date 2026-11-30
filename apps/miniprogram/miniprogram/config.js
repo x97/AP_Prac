@@ -1,4 +1,10 @@
+// 本地开发默认连 http://127.0.0.1:8000。
+// 想在开发者工具里直接使用生产 API + 微信登录测试时，改成
+// "https://api.psyprac.com"；改回空字符串即恢复本地 API。
+const API_BASE_URL_OVERRIDE = "https://api.psyprac.com";
+
 function resolveApiBaseUrl() {
+  if (API_BASE_URL_OVERRIDE) return API_BASE_URL_OVERRIDE;
   try {
     const info = wx.getAccountInfoSync();
     const version = info && info.miniProgram && info.miniProgram.envVersion;
