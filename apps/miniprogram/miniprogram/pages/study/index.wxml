@@ -66,7 +66,7 @@
             <view class="card-head">
               <view class="card-origin">{{card.origin}}</view>
               <view class="card-meta">
-                <view wx:if="{{card.stars}}" class="card-stars">
+                <view wx:if="{{!custom}}" class="card-stars">
                   <text
                     wx:for="{{starSlots}}"
                     wx:key="*this"
