@@ -9,10 +9,24 @@
     <view wx:for="{{items}}" wx:key="concept_id" class="word-card card">
       <view class="word-card-head">
         <view class="word-term">{{item.term}}</view>
-        <view wx:if="{{item.origin}}" class="word-origin">{{item.origin}}</view>
       </view>
       <view wx:if="{{item.definition}}" class="word-def">{{item.definition}}</view>
-      <view wx:if="{{item.quote}}" class="word-quote">{{item.quote}}</view>
+
+      <view
+        wx:if="{{item.hasMore}}"
+        class="word-toggle"
+        data-id="{{item.concept_id}}"
+        catchtap="toggleExpand"
+      >
+        <text>{{item.expanded ? '收起' : '展开长解释和来源'}}</text>
+        <text class="word-toggle-icon">{{item.expanded ? '−' : '+'}}</text>
+      </view>
+
+      <block wx:if="{{item.expanded}}">
+        <view wx:if="{{item.showQuote}}" class="word-quote">{{item.quote}}</view>
+        <view wx:if="{{item.origin}}" class="word-source">来源 · {{item.origin}}</view>
+      </block>
+
       <view class="word-card-foot">
         <text class="word-date">加入于 {{item.addedLabel}}</text>
         <text
@@ -34,5 +48,10 @@
     <button class="btn btn-primary empty-btn" hover-class="btn-hover" bindtap="goCards">
       去背卡
     </button>
+  </view>
+
+  <view wx:if="{{items.length}}" class="word-loadmore">
+    <text wx:if="{{hasMore}}">继续下滑加载更多</text>
+    <text wx:else>已经到底了</text>
   </view>
 </view>

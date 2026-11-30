@@ -1,5 +1,7 @@
 const wordbook = require("../../services/wordbook");
 
+const PAGE_SIZE = 10;
+
 function formatDate(value) {
   if (!value) return "";
   const date = new Date(value);
@@ -14,6 +16,7 @@ Page({
   data: {
     items: [],
     count: 0,
+    hasMore: false,
   },
 
   onShow() {
@@ -27,12 +30,57 @@ Page({
     this.reload();
   },
 
+  onPullDownRefresh() {
+    this.reload();
+    wx.stopPullDownRefresh();
+  },
+
+  onReachBottom() {
+    this.loadMore();
+  },
+
+  allItems() {
+    if (!this.expanded) this.expanded = {};
+    return wordbook.list().map((item) => {
+      const definition = (item.definition || "").trim();
+      const quote = (item.quote || "").trim();
+      const showQuote = Boolean(quote && quote !== definition);
+      return {
+        ...item,
+        addedLabel: formatDate(item.added_at),
+        showQuote,
+        hasMore: Boolean(showQuote || item.origin),
+        expanded: Boolean(this.expanded[item.concept_id]),
+      };
+    });
+  },
+
+  renderLoaded() {
+    const all = this.allItems();
+    const loaded = Math.min(this.loadedCount || PAGE_SIZE, all.length);
+    this.setData({
+      items: all.slice(0, loaded),
+      count: all.length,
+      hasMore: loaded < all.length,
+    });
+  },
+
   reload() {
-    const items = wordbook.list().map((item) => ({
-      ...item,
-      addedLabel: formatDate(item.added_at),
-    }));
-    this.setData({ items, count: items.length });
+    this.loadedCount = PAGE_SIZE;
+    this.renderLoaded();
+  },
+
+  loadMore() {
+    if (!this.data.hasMore) return;
+    this.loadedCount = (this.loadedCount || PAGE_SIZE) + PAGE_SIZE;
+    this.renderLoaded();
+  },
+
+  toggleExpand(event) {
+    const id = event.currentTarget.dataset.id;
+    if (!this.expanded) this.expanded = {};
+    this.expanded[id] = !this.expanded[id];
+    this.renderLoaded();
   },
 
   remove(event) {
@@ -45,7 +93,8 @@ Page({
       success: (res) => {
         if (!res.confirm) return;
         wordbook.remove(id);
-        this.reload();
+        if (this.expanded) delete this.expanded[id];
+        this.renderLoaded();
         wx.showToast({ title: "已移除", icon: "none" });
       },
     });

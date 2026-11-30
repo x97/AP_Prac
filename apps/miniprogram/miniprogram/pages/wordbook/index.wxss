@@ -53,17 +53,28 @@
   overflow-wrap: break-word;
 }
 
-.word-origin {
-  flex: 0 1 auto;
-  max-width: 42%;
-  overflow: hidden;
-  padding-top: 4rpx;
+.word-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14rpx;
+  padding: 8rpx 0 2rpx;
+  color: var(--primary);
+  font-size: 22rpx;
+  line-height: 1.5;
+}
+
+.word-toggle-icon {
+  font-size: 26rpx;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.word-source {
+  margin-top: 12rpx;
   color: var(--muted);
-  font-size: 19rpx;
-  line-height: 1.4;
-  text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 21rpx;
+  line-height: 1.5;
 }
 
 .word-def {
@@ -139,4 +150,12 @@
 
 .empty-btn {
   margin-top: 28rpx;
+}
+
+.word-loadmore {
+  margin-top: 22rpx;
+  padding-bottom: 8rpx;
+  color: var(--faint);
+  font-size: 21rpx;
+  text-align: center;
 }

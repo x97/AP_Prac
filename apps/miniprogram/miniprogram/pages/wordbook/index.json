@@ -1,4 +1,5 @@
 {
   "navigationBarTitleText": "生词本",
-  "enablePullDownRefresh": false
+  "enablePullDownRefresh": true,
+  "onReachBottomDistance": 80
 }
