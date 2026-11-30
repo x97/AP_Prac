@@ -89,6 +89,19 @@
   animation: audio-pulse 1s ease-in-out infinite;
 }
 
+.notebook-btn {
+  border-radius: 50%;
+}
+
+.notebook-btn.is-saved {
+  background: var(--primary-soft);
+}
+
+.notebook-icon {
+  width: 38rpx;
+  height: 38rpx;
+}
+
 @keyframes audio-pulse {
   0%,
   100% {
@@ -343,6 +356,9 @@
 
 .action-again {
   color: var(--danger);
+  border: 3rpx solid var(--danger);
+  background: var(--surface);
+  font-weight: 650;
 }
 
 .study-actions .action-known {

@@ -2811,3 +2811,16 @@ def test_every_shipped_mindmap_is_admin_saveable(client):
                 )
                 checked += 1
     assert checked == 35
+
+
+def test_verification_email_contains_html_code_and_site():
+    from app.services.email import _html, _plain_text
+
+    html = _html("246810", "注册")
+    assert "<html" in html
+    assert "246810" in html
+    assert "https://www.psyprac.com" in html
+
+    text = _plain_text("246810", "注册")
+    assert "246810" in text
+    assert "https://www.psyprac.com" in text

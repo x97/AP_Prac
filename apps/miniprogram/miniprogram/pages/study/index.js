@@ -1,4 +1,5 @@
 const api = require("../../services/api");
+const wordbook = require("../../services/wordbook");
 
 const app = getApp();
 
@@ -29,13 +30,25 @@ Page({
     rating: "",
     pendingNext: false,
     audioPlaying: false,
+    custom: false,
+    inWordbook: false,
     starSlots: [1, 2, 3, 4, 5],
   },
 
-  onLoad() {
+  onLoad(options) {
+    this.custom = Boolean(options && options.mode === "custom");
     this.units = app.globalData.studyUnits || [];
     this.demoCards = [];
     this.demoIndex = 0;
+    this.setData({ custom: this.custom });
+    if (this.custom) {
+      if (!api.hasToken()) {
+        wx.reLaunch({ url: "/pages/login/index" });
+        return;
+      }
+      this.fetchNext();
+      return;
+    }
     if (app.globalData.studyOffline || !api.hasToken()) {
       this.startOffline();
       return;
@@ -55,15 +68,22 @@ Page({
     const opts = options || {};
     const silent = Boolean(opts.silent);
     if (!silent) this.setData({ loading: true, error: "" });
-    return api.getNext(this.units).then(
+    const loader = this.custom
+      ? api.getCustomNext()
+      : api.getNext(this.units);
+    return loader.then(
       (queue) => {
         const nextQueue = { ...EMPTY_QUEUE, ...queue };
         delete nextQueue.card;
+        const inWordbook = queue.card
+          ? wordbook.has(queue.card.concept_id)
+          : false;
         this.setData({
           loading: false,
           queue: nextQueue,
           error: "",
           pendingNext: false,
+          inWordbook,
         });
         if (queue.card) {
           this.stopAudio();
@@ -85,6 +105,14 @@ Page({
           return false;
         }
         const message = (err && err.message) || "加载卡片失败";
+        if (this.custom) {
+          this.setData({
+            loading: false,
+            error: message,
+            pendingNext: silent,
+          });
+          return false;
+        }
         if (!this.data.card && !silent && !this.data.done) {
           // First load failed: keep the old offline demo experience.
           this.startOffline();
@@ -102,6 +130,7 @@ Page({
   },
 
   startOffline() {
+    if (this.custom) return;
     let cards = app.globalData.studyDeck || [];
     if (!cards.length) cards = api.getDemoDeck(this.units).cards;
     this.demoCards = (cards || []).map(api.normalizeCard);
@@ -131,6 +160,7 @@ Page({
       pendingNext: false,
       rating: "",
       audioPlaying: false,
+      inWordbook: card ? wordbook.has(card.concept_id) : false,
     });
   },
 
@@ -154,7 +184,10 @@ Page({
       return;
     }
     this.setData({ rating, error: "", pendingNext: false });
-    api.reviewCard(this.data.card.concept_id, rating).then(
+    const saver = this.custom
+      ? api.reviewCustomCard(this.data.card.concept_id, rating)
+      : api.reviewCard(this.data.card.concept_id, rating);
+    saver.then(
       () => {
         this.bumpRating(rating);
         return this.fetchNext({ silent: true }).then(() => {
@@ -189,6 +222,7 @@ Page({
       loading: false,
       rating: "",
       pendingNext: false,
+      inWordbook: false,
     });
   },
 
@@ -213,6 +247,20 @@ Page({
       return;
     }
     this.fetchNext();
+  },
+
+  toggleWordbook() {
+    const card = this.data.card;
+    if (!card) return;
+    if (wordbook.has(card.concept_id)) {
+      wordbook.remove(card.concept_id);
+      this.setData({ inWordbook: false });
+      wx.showToast({ title: "已移出生词本", icon: "none" });
+      return;
+    }
+    wordbook.add(card);
+    this.setData({ inWordbook: true });
+    wx.showToast({ title: "已加入生词本", icon: "none" });
   },
 
   playAudio() {
@@ -255,6 +303,13 @@ Page({
   },
 
   backToCards() {
+    if (this.custom) {
+      wx.navigateBack({
+        delta: 1,
+        fail: () => wx.switchTab({ url: "/pages/me/index" }),
+      });
+      return;
+    }
     wx.navigateBack({
       delta: 1,
       fail: () => wx.switchTab({ url: "/pages/cards/index" }),

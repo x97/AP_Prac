@@ -342,6 +342,46 @@ function getUnfamiliar(limit, offset) {
   }));
 }
 
+function getMyCards() {
+  return request("/api/v1/flashcards/custom");
+}
+
+function createMyCard(payload) {
+  return request("/api/v1/flashcards/custom", {
+    method: "POST",
+    data: payload,
+  });
+}
+
+function updateMyCard(cardId, payload) {
+  return request(`/api/v1/flashcards/custom/${encodeURIComponent(cardId)}`, {
+    method: "PATCH",
+    data: payload,
+  });
+}
+
+function deleteMyCard(cardId) {
+  return request(`/api/v1/flashcards/custom/${encodeURIComponent(cardId)}`, {
+    method: "DELETE",
+  });
+}
+
+function getCustomNext() {
+  return request("/api/v1/flashcards/custom/next").then((data) => ({
+    ...data,
+    card: data.card
+      ? { ...normalizeCard(data.card), origin: "我的卡片", custom: true }
+      : null,
+  }));
+}
+
+function reviewCustomCard(cardId, rating) {
+  return request(
+    `/api/v1/flashcards/custom/${encodeURIComponent(cardId)}/review`,
+    { method: "POST", data: { rating } },
+  );
+}
+
 const DEMO_CARDS = [
   {
     concept_id: "demo-correlation",
@@ -435,6 +475,12 @@ module.exports = {
   getNext,
   reviewCard,
   getUnfamiliar,
+  getMyCards,
+  createMyCard,
+  updateMyCard,
+  deleteMyCard,
+  getCustomNext,
+  reviewCustomCard,
   getDemoDeck,
   normalizeCard,
   absoluteAssetUrl,

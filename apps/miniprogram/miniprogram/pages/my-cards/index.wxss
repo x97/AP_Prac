@@ -1,0 +1,172 @@
+.my-cards-page {
+  padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
+  background: var(--bg);
+}
+
+.my-cards-head {
+  margin-top: 8rpx;
+}
+
+.page-title {
+  margin-top: 8rpx;
+  font-family: "Times New Roman", "Songti SC", "STSong", Georgia, serif;
+  font-size: 52rpx;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.my-cards-sub {
+  margin-top: 10rpx;
+  color: var(--muted);
+  font-size: 22rpx;
+  line-height: 1.6;
+}
+
+.my-cards-actions {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 26rpx;
+}
+
+.my-cards-actions .btn {
+  flex: 1;
+  min-height: 80rpx;
+  font-size: 26rpx;
+}
+
+.my-cards-note {
+  margin-top: 18rpx;
+  padding: 16rpx 20rpx;
+  border: 1rpx solid #f0d8a8;
+  border-radius: 14rpx;
+  background: #fff8e8;
+  color: #8a5a00;
+  font-size: 21rpx;
+  line-height: 1.6;
+}
+
+.my-cards-error {
+  margin-top: 18rpx;
+  padding: 16rpx 20rpx;
+  border-radius: 14rpx;
+  background: #fdeceb;
+  color: var(--danger);
+  font-size: 22rpx;
+  line-height: 1.6;
+}
+
+.my-cards-loading {
+  margin-top: 36rpx;
+  color: var(--muted);
+  font-size: 24rpx;
+  text-align: center;
+}
+
+.my-cards-empty {
+  margin-top: 30rpx;
+  padding: 56rpx 36rpx;
+  text-align: center;
+}
+
+.empty-title {
+  font-size: 30rpx;
+  font-weight: 650;
+}
+
+.empty-sub {
+  margin-top: 10rpx;
+  color: var(--muted);
+  font-size: 23rpx;
+  line-height: 1.6;
+}
+
+.empty-btn {
+  margin-top: 28rpx;
+}
+
+.my-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18rpx;
+  margin-top: 26rpx;
+}
+
+.my-card {
+  padding: 24rpx 26rpx;
+}
+
+.my-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14rpx;
+}
+
+.my-card-term {
+  min-width: 0;
+  font-family: "Times New Roman", "Songti SC", "STSong", Georgia, serif;
+  font-size: 34rpx;
+  font-weight: 600;
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.my-card-status {
+  flex: 0 0 auto;
+  padding: 5rpx 12rpx;
+  border-radius: 999rpx;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 18rpx;
+  line-height: 1.4;
+}
+
+.my-card-meaning {
+  margin-top: 12rpx;
+  font-size: 25rpx;
+  line-height: 1.65;
+}
+
+.my-card-detail {
+  display: -webkit-box;
+  margin-top: 8rpx;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 22rpx;
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.my-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  margin-top: 16rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx solid var(--line);
+}
+
+.my-card-meta {
+  color: var(--faint);
+  font-size: 19rpx;
+  line-height: 1.5;
+}
+
+.my-card-tools {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8rpx;
+}
+
+.my-card-action {
+  padding: 6rpx 10rpx;
+  color: var(--primary);
+  font-size: 21rpx;
+}
+
+.my-card-action.is-danger {
+  color: var(--danger);
+}

@@ -3,13 +3,14 @@ const api = require("../../services/api");
 Page({
   data: {
     unfamiliarLabel: "—",
+    myCardsLabel: "—",
     syncLabel: "—",
     emailLabel: "未绑定",
   },
 
   onShow() {
     if (typeof this.getTabBar === "function" && this.getTabBar()) {
-      this.getTabBar().setData({ selected: 1 });
+      this.getTabBar().setData({ selected: 2 });
     }
     if (!getApp().globalData.loggedIn) {
       wx.reLaunch({ url: "/pages/login/index" });
@@ -18,6 +19,7 @@ Page({
     this.setData({ syncLabel: api.hasToken() ? "已开启" : "本地预览" });
     this.loadProfile();
     this.loadUnfamiliarCount();
+    this.loadMyCardsCount();
   },
 
   loadProfile() {
@@ -70,6 +72,31 @@ Page({
 
   onUnfamiliar() {
     wx.navigateTo({ url: "/pages/unfamiliar/index" });
+  },
+
+  loadMyCardsCount() {
+    if (!api.hasToken()) {
+      this.setData({ myCardsLabel: "—" });
+      return;
+    }
+    this.setData({ myCardsLabel: "…" });
+    api.getMyCards().then(
+      (data) => {
+        this.setData({ myCardsLabel: `${Number(data.total || 0)} 张` });
+      },
+      (err) => {
+        if (err && err.authRequired) {
+          api.clearSession();
+          wx.reLaunch({ url: "/pages/login/index" });
+          return;
+        }
+        this.setData({ myCardsLabel: "—" });
+      },
+    );
+  },
+
+  onMyCards() {
+    wx.navigateTo({ url: "/pages/my-cards/index" });
   },
 
   onAbout() {

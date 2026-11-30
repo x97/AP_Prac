@@ -12,6 +12,10 @@
     <view class="section-title">学习</view>
   </view>
   <view class="row-group card">
+    <view class="row" bindtap="onMyCards">
+      <view class="row-label">我的卡片</view>
+      <view class="row-value row-action">{{myCardsLabel}} ›</view>
+    </view>
     <view class="row" bindtap="onUnfamiliar">
       <view class="row-label">知识当前仍不熟悉</view>
       <view class="row-value row-action">{{unfamiliarLabel}} ›</view>

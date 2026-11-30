@@ -2,10 +2,13 @@
   "pages": [
     "pages/login/index",
     "pages/cards/index",
+    "pages/wordbook/index",
     "pages/study/index",
     "pages/me/index",
     "pages/bind-email/index",
-    "pages/unfamiliar/index"
+    "pages/unfamiliar/index",
+    "pages/my-cards/index",
+    "pages/my-cards/edit/index"
   ],
   "window": {
     "navigationBarBackgroundColor": "#F7F6F2",
@@ -24,6 +27,10 @@
       {
         "pagePath": "pages/cards/index",
         "text": "卡片"
+      },
+      {
+        "pagePath": "pages/wordbook/index",
+        "text": "生词本"
       },
       {
         "pagePath": "pages/me/index",

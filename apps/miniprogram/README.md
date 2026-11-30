@@ -4,21 +4,25 @@
 
 ## 现在能看什么
 
-- 极简登录页：只有一个按钮；点击后用开发短信接口自动换取 Bearer Token（API 不可达时进入本地预览）
+- 登录页：邮箱登录/注册/找回密码为主，微信一键登录作为「快捷登录（可选）」放在下方
+- 底部 Tab：**卡片 / 生词本 / 我的**
 - 记忆卡片首页：右上角下拉选择背诵范围，默认全部单元；卡片展示概念总数，来自 `/flashcards/preview`
-- 翻卡学习页：术语、IPA、单元名下一行右侧「星级重要度 + 蓝色喇叭」、认识了 / 还不熟；连续模式，每次评分写 `/flashcards/{concept_id}/review`
-- 我的页面：账号状态、关于与版本，以及「知识当前仍不熟悉」入口
+- 翻卡学习页：术语、IPA、单元名下一行右侧「星级重要度 + 蓝色喇叭 + 笔记本」、认识了 / 还不熟；还不熟按钮使用大红边框
+- 生词本：背卡时点笔记本图标收藏单词；本地按账号保存，支持移除
+- 我的页面：账号状态、我的卡片、知识当前仍不熟悉、关于与版本
+- 我的卡片：新建/编辑/删除个人卡片，并进入「我的卡片」连续背诵（使用 `/flashcards/custom` 接口）
 - 仍不熟悉列表：列出最近一次评分为「还不熟」、之后没有再点「认识了」的词条
 
 当前数据模式：
 
-- 开发期自动登录：固定测试手机号 + 后端 dev OTP（优先使用 `/auth/sms/send` 返回的 `debug_code`），换取 Bearer Token 并存入 `ap_token`
+- 登录：邮箱密码/验证码，或微信一键登录；微信登录通过 `POST /api/v1/auth/wechat/login`
 - 学习页使用登录后的 `GET /api/v1/flashcards/next?client=miniprogram`：到期优先、新卡不限、Leitner 间隔
+- 我的卡片使用 `/api/v1/flashcards/custom`、`/custom/next`、`/custom/{id}/review`
+- 生词本目前保存在小程序本地存储（按用户 ID 区分），换设备不会同步
 - 「我的 → 知识当前仍不熟悉」读取 `flashcard_reviews.last_rating = 'again'`，只展示当前状态，不保留历史
 - 卡片首页仍用公开预览接口做范围统计与教材展示，支持 `units=methods,1,2` 多选
 - Web 端每日新卡上限默认 60 张（账号级、多单元共享）；小程序端通过 `client=miniprogram` 跳过该上限，可以一直背
 - API 连不上时自动显示本地示例卡片，此时评分不落库
-- 微信一键登录通过 `POST /api/v1/auth/wechat/login` 实现；生产 API 已配置 AppID/Secret，真机/体验版可直接用微信登录
 
 ## 本机运行
 
@@ -88,18 +92,23 @@ const API_BASE_URL_OVERRIDE = "";
 
 ```text
 miniprogram/
-  pages/login/       极简登录（开发期自动换取 Token）
-  pages/cards/       卡片首页 + Unit 范围选择
-  pages/study/       连续翻卡学习（next + review）
-  pages/me/          我的 + 不熟入口
-  pages/unfamiliar/  知识当前仍不熟悉列表
-  custom-tab-bar/    自定义底部导航（大号字体）
-  services/api.js    鉴权、卡片、评分、不熟列表
-  config.js          品牌、API 地址、开发登录配置
+  pages/login/         邮箱登录 + 微信快捷登录
+  pages/cards/         卡片首页 + Unit 范围选择
+  pages/wordbook/      生词本（本地存储）
+  pages/study/         连续翻卡学习（官方卡片 / 我的卡片共用）
+  pages/me/            我的 + 我的卡片 + 不熟入口
+  pages/my-cards/      我的卡片列表 + 新建/编辑
+  pages/unfamiliar/    知识当前仍不熟悉列表
+  custom-tab-bar/      自定义底部导航（卡片 / 生词本 / 我的）
+  services/api.js      鉴权、卡片、评分、我的卡片、不熟列表
+  services/wordbook.js 生词本本地存储
+  assets/icons/        笔记本图标（SVG 源文件 + PNG）
+  config.js            品牌、API 地址
 ```
 
 ## 下一步
 
-1. 域名备案 / 微信登录配置完成后，把 `loginDev()` 替换为 `POST /api/v1/auth/wechat/login`
-2. 音频域名和 API 域名备案/白名单配置
-3. 如需按单元筛选「仍不熟悉」列表，再给 `/flashcards/unfamiliar` 增加 `units` 参数
+1. 生词本改为后端接口，实现跨设备同步
+2. 如需按单元筛选「仍不熟悉」列表，再给 `/flashcards/unfamiliar` 增加 `units` 参数
+3. 小程序备案通过后提交审核并发布正式版
+

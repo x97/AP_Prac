@@ -1,0 +1,54 @@
+<view class="page card-edit-page">
+  <view class="eyebrow">MY CARDS</view>
+  <view class="edit-title">{{cardId ? '编辑卡片' : '新建卡片'}}</view>
+
+  <view class="edit-form card card-pad">
+    <view class="edit-label">术语 / 卡片名</view>
+    <input
+      class="edit-input"
+      value="{{term}}"
+      data-field="term"
+      bindinput="onInput"
+      maxlength="200"
+      placeholder="例如：Spacing effect"
+      placeholder-class="edit-placeholder"
+    />
+
+    <view class="edit-label">简短含义</view>
+    <textarea
+      class="edit-textarea"
+      value="{{shortMeaning}}"
+      data-field="shortMeaning"
+      bindinput="onInput"
+      maxlength="500"
+      placeholder="一句容易回忆的清晰解释。"
+      placeholder-class="edit-placeholder"
+    ></textarea>
+
+    <view class="edit-label">详细解释（可选）</view>
+    <textarea
+      class="edit-textarea edit-textarea-tall"
+      value="{{detailMeaning}}"
+      data-field="detailMeaning"
+      bindinput="onInput"
+      maxlength="5000"
+      placeholder="例子、语境或完整解释。"
+      placeholder-class="edit-placeholder"
+    ></textarea>
+
+    <view wx:if="{{error}}" class="edit-error">{{error}}</view>
+
+    <view class="edit-actions">
+      <button class="btn" hover-class="btn-hover" bindtap="cancel" disabled="{{saving}}">
+        取消
+      </button>
+      <button
+        class="btn btn-primary"
+        hover-class="btn-hover"
+        bindtap="save"
+        loading="{{saving}}"
+        disabled="{{saving}}"
+      >保存</button>
+    </view>
+  </view>
+</view>

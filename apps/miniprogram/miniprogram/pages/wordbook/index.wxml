@@ -1,0 +1,38 @@
+<view class="page wordbook-page">
+  <view class="wordbook-head">
+    <view class="eyebrow">WORDBOOK</view>
+    <view class="page-title">生词本</view>
+    <view class="wordbook-sub">{{count}} 个词 · 背卡时点笔记本图标加入</view>
+  </view>
+
+  <view wx:if="{{items.length}}" class="word-list">
+    <view wx:for="{{items}}" wx:key="concept_id" class="word-card card">
+      <view class="word-card-head">
+        <view class="word-term">{{item.term}}</view>
+        <view wx:if="{{item.origin}}" class="word-origin">{{item.origin}}</view>
+      </view>
+      <view wx:if="{{item.definition}}" class="word-def">{{item.definition}}</view>
+      <view wx:if="{{item.quote}}" class="word-quote">{{item.quote}}</view>
+      <view class="word-card-foot">
+        <text class="word-date">加入于 {{item.addedLabel}}</text>
+        <text
+          class="word-remove"
+          data-id="{{item.concept_id}}"
+          data-term="{{item.term}}"
+          catchtap="remove"
+        >移除</text>
+      </view>
+    </view>
+  </view>
+
+  <view wx:else class="wordbook-empty card">
+    <view class="empty-glyph">
+      <image class="empty-icon" src="/assets/icons/notebook.png" mode="aspectFit" />
+    </view>
+    <view class="empty-title">生词本还是空的</view>
+    <view class="empty-sub">背卡时点击喇叭旁边的笔记本图标，就能把单词收进来。</view>
+    <button class="btn btn-primary empty-btn" hover-class="btn-hover" bindtap="goCards">
+      去背卡
+    </button>
+  </view>
+</view>

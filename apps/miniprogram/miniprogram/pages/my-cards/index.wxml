@@ -1,0 +1,55 @@
+<view class="page my-cards-page">
+  <view class="my-cards-head">
+    <view class="eyebrow">MY CARDS</view>
+    <view class="page-title">我的卡片</view>
+    <view class="my-cards-sub">{{total}} / {{limit}} 张 · 只有你自己能看到</view>
+  </view>
+
+  <view class="my-cards-actions">
+    <button
+      class="btn btn-primary"
+      hover-class="btn-hover"
+      bindtap="openNew"
+      disabled="{{atLimit || loading}}"
+    >新建卡片</button>
+    <button
+      class="btn"
+      hover-class="btn-hover"
+      bindtap="startStudy"
+      disabled="{{total === 0 || loading}}"
+    >开始背诵</button>
+  </view>
+
+  <view wx:if="{{atLimit}}" class="my-cards-note">
+    已达到 {{limit}} 张上限。删除一张卡片后才能继续新建。
+  </view>
+  <view wx:if="{{error}}" class="my-cards-error">{{error}}</view>
+
+  <view wx:if="{{loading && !cards.length}}" class="my-cards-loading">加载中…</view>
+
+  <view wx:elif="{{total === 0}}" class="my-cards-empty card">
+    <view class="empty-title">还没有个人卡片</view>
+    <view class="empty-sub">添加术语、简短含义，以及可选的详细解释，就可以开始背诵。</view>
+    <button class="btn btn-primary empty-btn" hover-class="btn-hover" bindtap="openNew">
+      创建第一张卡片
+    </button>
+  </view>
+
+  <view wx:else class="my-card-list">
+    <view wx:for="{{cards}}" wx:key="id" class="my-card card">
+      <view class="my-card-head">
+        <view class="my-card-term">{{item.term}}</view>
+        <view class="my-card-status">{{item.statusLabel}}</view>
+      </view>
+      <view class="my-card-meaning">{{item.short_meaning}}</view>
+      <view wx:if="{{item.detail_meaning}}" class="my-card-detail">{{item.detail_meaning}}</view>
+      <view class="my-card-foot">
+        <view class="my-card-meta">{{item.metaLabel}}</view>
+        <view class="my-card-tools">
+          <view class="my-card-action" data-id="{{item.id}}" catchtap="openEdit">编辑</view>
+          <view class="my-card-action is-danger" data-id="{{item.id}}" catchtap="remove">删除</view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

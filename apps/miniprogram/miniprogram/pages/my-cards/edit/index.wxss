@@ -1,0 +1,78 @@
+.card-edit-page {
+  background: var(--bg);
+}
+
+.edit-title {
+  margin-top: 8rpx;
+  font-family: "Times New Roman", "Songti SC", "STSong", Georgia, serif;
+  font-size: 52rpx;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.edit-form {
+  margin-top: 28rpx;
+}
+
+.edit-label {
+  margin: 24rpx 0 10rpx;
+  color: var(--ink);
+  font-size: 23rpx;
+  font-weight: 650;
+}
+
+.edit-label:first-child {
+  margin-top: 0;
+}
+
+.edit-input,
+.edit-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 20rpx 22rpx;
+  border: 1rpx solid var(--line);
+  border-radius: 16rpx;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 26rpx;
+  line-height: 1.6;
+}
+
+.edit-input {
+  height: 88rpx;
+}
+
+.edit-textarea {
+  height: 170rpx;
+}
+
+.edit-textarea-tall {
+  height: 300rpx;
+}
+
+.edit-placeholder {
+  color: var(--faint);
+}
+
+.edit-error {
+  margin-top: 18rpx;
+  padding: 14rpx 18rpx;
+  border-radius: 12rpx;
+  background: #fdeceb;
+  color: var(--danger);
+  font-size: 22rpx;
+  line-height: 1.6;
+}
+
+.edit-actions {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 30rpx;
+}
+
+.edit-actions .btn {
+  flex: 1;
+  min-height: 84rpx;
+  font-size: 26rpx;
+}
