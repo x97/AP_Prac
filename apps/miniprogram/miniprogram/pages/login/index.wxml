@@ -69,12 +69,6 @@
     <view wx:if="{{notice}}" class="login-notice">{{notice}}</view>
     <view wx:if="{{error}}" class="login-error">{{error}}</view>
 
-    <view wx:if="{{mode === 'email'}}" class="login-links">
-      <text class="login-link" data-mode="register" bindtap="switchMode">注册账号</text>
-      <text class="login-link" data-mode="reset" bindtap="switchMode">找回密码</text>
-      <text class="login-link" bindtap="onHelp">使用帮助</text>
-    </view>
-
     <button
       class="btn login-submit"
       hover-class="btn-hover"
@@ -84,6 +78,12 @@
     >
       {{submitLabel}}
     </button>
+
+    <view wx:if="{{mode === 'email'}}" class="login-links">
+      <text class="login-link" data-mode="register" bindtap="switchMode">注册账号</text>
+      <text class="login-link" data-mode="reset" bindtap="switchMode">找回密码</text>
+      <text class="login-link" bindtap="onHelp">使用帮助</text>
+    </view>
 
     <block wx:if="{{mode === 'email'}}">
       <view class="login-divider">

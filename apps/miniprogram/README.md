@@ -102,7 +102,7 @@ miniprogram/
   custom-tab-bar/      自定义底部导航（卡片 / 生词本 / 我的）
   services/api.js      鉴权、卡片、评分、我的卡片、不熟列表
   services/wordbook.js 生词本本地存储
-  assets/icons/        笔记本图标（SVG 源文件 + PNG）
+  assets/icons/        笔记本 SVG 图标（未加入灰色 / 已加入主题色）
   config.js            品牌、API 地址
 ```
 

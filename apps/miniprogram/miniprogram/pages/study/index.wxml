@@ -86,18 +86,19 @@
                     <view class="speaker-wave speaker-wave-2"></view>
                   </view>
                 </button>
-                <button
-                  class="audio-btn notebook-btn {{inWordbook ? 'is-saved' : ''}}"
+                <view
+                  class="audio-btn notebook-btn"
                   hover-class="btn-hover"
                   catchtap="toggleWordbook"
+                  aria-role="button"
                   aria-label="{{inWordbook ? '移出生词本' : '加入生词本'}}"
                 >
                   <image
                     class="notebook-icon"
-                    src="/assets/icons/notebook.png"
+                    src="{{inWordbook ? '/assets/icons/notebook-active.svg' : '/assets/icons/notebook.svg'}}"
                     mode="aspectFit"
                   />
-                </button>
+                </view>
               </view>
             </view>
             <view class="card-term">{{card.term}}</view>

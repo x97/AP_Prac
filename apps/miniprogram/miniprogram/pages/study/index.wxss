@@ -94,12 +94,9 @@
 }
 
 .notebook-btn {
+  border: 0;
   border-radius: 0;
-}
-
-.notebook-btn.is-saved {
-  border-radius: 50%;
-  background: var(--primary-soft);
+  background: transparent;
 }
 
 .notebook-icon {

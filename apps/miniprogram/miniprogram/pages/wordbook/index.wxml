@@ -27,7 +27,7 @@
 
   <view wx:else class="wordbook-empty card">
     <view class="empty-glyph">
-      <image class="empty-icon" src="/assets/icons/notebook.png" mode="aspectFit" />
+      <image class="empty-icon" src="/assets/icons/notebook.svg" mode="aspectFit" />
     </view>
     <view class="empty-title">生词本还是空的</view>
     <view class="empty-sub">背卡时点击喇叭旁边的笔记本图标，就能把单词收进来。</view>
