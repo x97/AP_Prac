@@ -64,7 +64,6 @@
         <view class="flashcard-inner">
           <view class="flashcard-face flashcard-front">
             <view class="card-head">
-              <view class="card-origin">{{card.origin}}</view>
               <view class="card-meta">
                 <view wx:if="{{!custom}}" class="card-stars">
                   <text
@@ -108,6 +107,7 @@
 
           <view class="flashcard-face flashcard-back">
             <view class="back-head">
+              <view wx:if="{{card.origin}}" class="back-origin">{{card.origin}}</view>
               <view class="back-term">{{card.term}}</view>
               <view wx:if="{{card.ipa}}" class="back-ipa">/{{card.ipa}}/</view>
             </view>
