@@ -100,6 +100,11 @@ export function ExamQuestionSplit({
           <div className="exam-question-assets">
             {stemAssets.map((asset) => (
               <figure key={asset.asset_id} className="exam-question-figure">
+                {asset.title && (
+                  <figcaption className="question-figure-title" lang="en">
+                    {asset.title}
+                  </figcaption>
+                )}
                 <button
                   type="button"
                   className="exam-question-asset"

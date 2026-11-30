@@ -1097,6 +1097,7 @@ class ContentStore:
             asset_description = (
                 "description" if "description" in asset_columns else "NULL AS description"
             )
+            asset_title = "title" if "title" in asset_columns else "NULL AS title"
             for chunk in _chunks(question_ids):
                 ph = _placeholders(chunk)
                 for row in conn.execute(
@@ -1126,7 +1127,7 @@ class ContentStore:
                 for row in conn.execute(
                     f"""
                     SELECT asset_id, question_id, option_label, kind, path, page, bbox,
-                           {asset_description}
+                           {asset_description}, {asset_title}
                     FROM assets
                     WHERE question_id IN ({ph})
                     ORDER BY question_id, kind, option_label, asset_id
@@ -1196,6 +1197,7 @@ class ContentStore:
                         "page": a["page"],
                         "bbox": a["bbox"],
                         "description": a.get("description"),
+                        "title": a.get("title"),
                     }
                     for a in assets
                 ],

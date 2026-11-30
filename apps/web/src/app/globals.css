@@ -1140,6 +1140,18 @@ textarea {
     line-height: 1.75;
   }
 
+  .question-figure {
+    margin: 0;
+  }
+
+  .question-figure-title {
+    margin-bottom: 6px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 550;
+    line-height: 1.45;
+  }
+
   .option {
     width: 100%;
     display: flex;

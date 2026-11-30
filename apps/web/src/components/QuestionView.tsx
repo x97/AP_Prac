@@ -95,14 +95,21 @@ export function QuestionView({
       {stemAssets.length > 0 && (
         <div className="mt-4 space-y-2">
           {stemAssets.map((asset) => (
-            <a key={asset.asset_id} href={asset.url} target="_blank" rel="noreferrer">
-              <img
-                src={asset.url}
-                alt="Question image"
-                className="max-w-full rounded-xl border border-[var(--line)] bg-white"
-                loading="lazy"
-              />
-            </a>
+            <figure key={asset.asset_id} className="question-figure">
+              {asset.title && (
+                <figcaption className="question-figure-title" lang="en">
+                  {asset.title}
+                </figcaption>
+              )}
+              <a href={asset.url} target="_blank" rel="noreferrer">
+                <img
+                  src={asset.url}
+                  alt={asset.description || asset.title || "Question image"}
+                  className="max-w-full rounded-xl border border-[var(--line)] bg-white"
+                  loading="lazy"
+                />
+              </a>
+            </figure>
           ))}
         </div>
       )}

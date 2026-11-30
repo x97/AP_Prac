@@ -1574,6 +1574,30 @@ def test_flashcard_search(client):
     assert wildcard.json()["cards"] == []
 
 
+def test_question_asset_titles_and_ownership(client):
+    login(client)
+
+    q95 = client.get("/api/v1/knowledge-graph/questions/psychology-cb26-u1-0095")
+    assert q95.status_code == 200, q95.text
+    data = q95.json()
+    assert "Average Heart Rate Beats per Minute" not in data["stem"]
+    assert any(
+        asset.get("title") == "Average Heart Rate Beats per Minute"
+        for asset in data["assets"]
+    )
+
+    q112 = client.get("/api/v1/knowledge-graph/questions/psychology-cb26-u1-0112")
+    assert q112.status_code == 200, q112.text
+    assert q112.json()["assets"] == []
+
+    q113 = client.get("/api/v1/knowledge-graph/questions/psychology-cb26-u1-0113")
+    assert q113.status_code == 200, q113.text
+    assert any(
+        "0113" in asset["asset_id"] for asset in q113.json()["assets"]
+    )
+    assert "illustration below" in q113.json()["context"]
+
+
 def test_miniprogram_next_has_no_daily_new_limit(client, monkeypatch):
     login(client)
     from app.core.config import get_settings

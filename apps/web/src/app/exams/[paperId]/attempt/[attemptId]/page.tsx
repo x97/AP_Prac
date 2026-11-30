@@ -778,13 +778,20 @@ export default function ExamAttemptPage() {
                   {current.assets
                     .filter((a) => !a.option_label)
                     .map((a) => (
-                      <a key={a.asset_id} href={a.url} target="_blank" rel="noreferrer">
-                        <img
-                          src={a.url}
-                          alt="FRQ material"
-                          className="max-w-full rounded-xl border border-[var(--line)] bg-white"
-                        />
-                      </a>
+                      <figure key={a.asset_id} className="question-figure">
+                        {a.title && (
+                          <figcaption className="question-figure-title" lang="en">
+                            {a.title}
+                          </figcaption>
+                        )}
+                        <a href={a.url} target="_blank" rel="noreferrer">
+                          <img
+                            src={a.url}
+                            alt={a.description || a.title || "FRQ material"}
+                            className="max-w-full rounded-xl border border-[var(--line)] bg-white"
+                          />
+                        </a>
+                      </figure>
                     ))}
                 </div>
               )}

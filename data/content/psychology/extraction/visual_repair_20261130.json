@@ -1,0 +1,508 @@
+{
+  "generated_at": "2026-11-30",
+  "purpose": "Repair CB 2026 visual ownership, image/table titles duplicated into stems, and next-question stimuli merged into the previous option.",
+  "asset_moves": [
+    {
+      "asset_id": "psychology-cb26-u1-fig-0112-p37",
+      "question_id": "psychology-cb26-u1-0112",
+      "new_asset_id": "psychology-cb26-u1-fig-0113-p37",
+      "new_question_id": "psychology-cb26-u1-0113",
+      "old_path": "assets/psychology/images/cb2026/u1-q0112-p37.png",
+      "new_path": "assets/psychology/images/cb2026/u1-q0113-p37.png"
+    }
+  ],
+  "asset_descriptions": [
+    {
+      "question_id": "psychology-cb26-u5-0029",
+      "path": "assets/psychology/images/cb2026/u5-q0029-p493.png",
+      "description": "*Original ACE Study had 17,337 participants. 69.9% reported experiencing at least one ACE. Expanded ACE Study had 1,784 participants. 83.2% reported experiencing at least one ACE."
+    }
+  ],
+  "stems": [
+    {
+      "question_id": "psychology-cb26-u1-0090",
+      "old_stem": "Dr. Handler conducted research to explore the extent to which hearing acuity changes with age. She tested the absolute threshold for hearing in 10 subjects of various ages. The results are presented in the table. Subject Age Highest frequency of sound detected 1 15 18,000 2 65 10,500 3 45 13,250 4 80 8,000 5 18 17,500 6 35 15,000 7 55 11,500 8 26 22,000 9 63 9,400 10 41 16,300 Which of the following is an appropriate conclusion based on the data presented in the table?",
+      "new_stem": "Dr. Handler conducted research to explore the extent to which hearing acuity changes with age. She tested the absolute threshold for hearing in 10 subjects of various ages. The results are presented in the table. Which of the following is an appropriate conclusion based on the data presented in the table?",
+      "asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u1-0095",
+      "old_stem": "Average Heart Rate Beats per Minute Researchers presented a picture of four stimuli to a group of college students and measured their heart rate by counting how many beats occurred in one minute. Which of the following brain structures would be most responsible for the emotional reaction as measured by heart rate after seeing the spider and the snake?",
+      "new_stem": "Researchers presented a picture of four stimuli to a group of college students and measured their heart rate by counting how many beats occurred in one minute. Which of the following brain structures would be most responsible for the emotional reaction as measured by heart rate after seeing the spider and the snake?",
+      "asset_title": "Average Heart Rate Beats per Minute"
+    },
+    {
+      "question_id": "psychology-cb26-u1-0104",
+      "old_stem": "Autonomic Nervous Part A Autonomic Nervous Part B Pupils are dilated Pupils contract Heartbeat Accelerates Heartbeat slows Digestion Stops Digestion continues Relaxes bladder Bladder Contracts Which branch of the autonomic nervous system is described by the functions listed in Part B of the table?",
+      "new_stem": "Which branch of the autonomic nervous system is described by the functions listed in Part B of the table?",
+      "asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u1-0178",
+      "old_stem": "In an experiment, participants sat at a computer and were told to focus on an X on the screen for 50 milliseconds. After this, a horizontal or vertical line was presented for 100 milliseconds. Participants were instructed to press a button every time a horizontal line appeared. Participants in the Reward condition received ten cents for each time they correctly pressed the button when the horizontal line appeared, while participants in the Punishment condition started the experiment with $10 and lost ten cents every time they incorrectly pressed the button when there was no horizontal line. The results are given in the table. Reward Condition Punishment Condition Hits 54 42 Misses 10 40 False Positives 36 18 Which of the following is the best conclusion based the data in the table?",
+      "new_stem": "In an experiment, participants sat at a computer and were told to focus on an X on the screen for 50 milliseconds. After this, a horizontal or vertical line was presented for 100 milliseconds. Participants were instructed to press a button every time a horizontal line appeared. Participants in the Reward condition received ten cents for each time they correctly pressed the button when the horizontal line appeared, while participants in the Punishment condition started the experiment with $10 and lost ten cents every time they incorrectly pressed the button when there was no horizontal line. The results are given in the table. Which of the following is the best conclusion based the data in the table?",
+      "asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u1-0196",
+      "old_stem": "The table shows players’ ratings of the level of pain they experienced while using their heads to make goals with a soccer ball. Measures were first taken during practice without an audience and later in front of a crowd during warmups prior to a game. Level of Pain Experiencing Using the Head to Make Goals In Practice No Audience Warming Up for Game with Crowd Player 1 7 3 Player 2 6 2 Player 3 7 5 Player 4 5 2 Player 5 4 3 Player 6 7 3 What is the average level of pain experienced by the players during practice without an audience?",
+      "new_stem": "The table shows players’ ratings of the level of pain they experienced while using their heads to make goals with a soccer ball. Measures were first taken during practice without an audience and later in front of a crowd during warmups prior to a game. What is the average level of pain experienced by the players during practice without an audience?",
+      "asset_title": "Level of Pain Experiencing Using the Head to Make Goals"
+    },
+    {
+      "question_id": "psychology-cb26-u1-0252",
+      "old_stem": "Taste and Smell Volunteers were asked to rate the taste of foods during allergy season on a scale of 1 to 10, with 1 meaning low intensity of flavor and 10 meaning high intensity of flavor. The researchers also asked participants to rate their level of nasal congestion on a scale of 1 to 10, with 1 meaning no nasal congestion and 10 meaning complete blockage of airways with congestion. Which of the following is an appropriate conclusion to draw from the data presented in the scatterplot?",
+      "new_stem": "Volunteers were asked to rate the taste of foods during allergy season on a scale of 1 to 10, with 1 meaning low intensity of flavor and 10 meaning high intensity of flavor. The researchers also asked participants to rate their level of nasal congestion on a scale of 1 to 10, with 1 meaning no nasal congestion and 10 meaning complete blockage of airways with congestion. Which of the following is an appropriate conclusion to draw from the data presented in the scatterplot?",
+      "asset_title": "Taste and Smell"
+    },
+    {
+      "question_id": "psychology-cb26-u1-0267",
+      "old_stem": "Number of Days Students Missed Classes A school collected data on student absences during stressful final exam periods when their sympathetic nervous systems would be activated. They graphed the data at the end of the academic term. Based on the graph, what is the most likely standard deviation for the number of days students missed classes?",
+      "new_stem": "A school collected data on student absences during stressful final exam periods when their sympathetic nervous systems would be activated. They graphed the data at the end of the academic term. Based on the graph, what is the most likely standard deviation for the number of days students missed classes?",
+      "asset_title": "Number of Days Students Missed Classes"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0084",
+      "old_stem": "Prototype of a Mammal Researchers repeatedly presented a picture of a goat along with other animals and asked participants to rank how closely the picture of the goat matched their prototype of a “mammal.” Participants used a scale of 1 to 5, with 1 meaning “not at all like my prototype of a mammal” to 5 meaning “exactly like my prototype of a mammal.” The graph depicts the rankings of each participant based on the number of exposures. What type of research has been conducted?",
+      "new_stem": "Researchers repeatedly presented a picture of a goat along with other animals and asked participants to rank how closely the picture of the goat matched their prototype of a “mammal.” Participants used a scale of 1 to 5, with 1 meaning “not at all like my prototype of a mammal” to 5 meaning “exactly like my prototype of a mammal.” The graph depicts the rankings of each participant based on the number of exposures. What type of research has been conducted?",
+      "asset_title": "Prototype of a Mammal"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0117",
+      "old_stem": "Time Frequency (Number of participants) 0 seconds - 1 minute 3 1.1 minutes - 2 minutes 12 2.1 minutes - 3 minutes 10 3.1 minutes - 4 minutes 8 4.1 minutes - 5 minutes 6 5.1 minutes - 6 minutes 2 6.1 minutes - 7 minutes 1 7.1 minutes - 8 minutes 1 Dr. Ronaldo wants to measure levels of creativity in the participants in his study. He presents an ambiguous object and records how long it takes for the participants to come up with at least six practical uses for each of the objects. The data in the graph represent the time and the number of participants who completed the six responses within that time range. Which of the following best represents the measures of central tendency in this data set?",
+      "new_stem": "Dr. Ronaldo wants to measure levels of creativity in the participants in his study. He presents an ambiguous object and records how long it takes for the participants to come up with at least six practical uses for each of the objects. The data in the graph represent the time and the number of participants who completed the six responses within that time range. Which of the following best represents the measures of central tendency in this data set?",
+      "asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u2-0174",
+      "old_stem": "Group Mean Standard Deviation Encoding Strategies Group 84.6 3.4 Continued Study Group 72.9 12.6 A high school instructor wanted to see if implementing encoding strategies would help students master concepts in AP Psychology. They conduct a double-blind study in which students are randomly assigned to either the encoding strategy group or the group that continued to study as they had before. The data for each group is presented in the table. Which of the following best represents the results of this investigation?",
+      "new_stem": "A high school instructor wanted to see if implementing encoding strategies would help students master concepts in AP Psychology. They conduct a double-blind study in which students are randomly assigned to either the encoding strategy group or the group that continued to study as they had before. The data for each group is presented in the table. Which of the following best represents the results of this investigation?",
+      "asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u2-0185",
+      "old_stem": "Participant Group A Scores Using Method of Loci Group B Scores Using Repetition A 18 5 B 15 8 C 20 8 D 16 4 E 12 12 F 16 3 G 18 8 H 20 6 I 15 4 J 10 10 Dr. Scott was interested in whether using mnemonics increases memory recall. He randomly assigned 20 college students in his anatomy class to two groups. Participants in Group A were given a list of 20 class concepts and 10 minutes to study them using the method of loci. Those in Group B were given the same list but were told to repeat each term 10 times as their study method. When each group finished the task, Dr. Scott administered a recall quiz. The scores for each group are presented in the table. What is the median score for Group A and Group B, respectively?",
+      "new_stem": "Dr. Scott was interested in whether using mnemonics increases memory recall. He randomly assigned 20 college students in his anatomy class to two groups. Participants in Group A were given a list of 20 class concepts and 10 minutes to study them using the method of loci. Those in Group B were given the same list but were told to repeat each term 10 times as their study method. When each group finished the task, Dr. Scott administered a recall quiz. The scores for each group are presented in the table. What is the median score for Group A and Group B, respectively?",
+      "asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u2-0195",
+      "old_stem": "Serial Position Effect Dr. Darcy was interested in whether the primacy or recency effect leads to better memory recall. He conducted a study to test the difference using two randomly assigned groups of participants and the results are presented in the graph. Which of the following statements is true based on this information?",
+      "new_stem": "Dr. Darcy was interested in whether the primacy or recency effect leads to better memory recall. He conducted a study to test the difference using two randomly assigned groups of participants and the results are presented in the graph. Which of the following statements is true based on this information?",
+      "asset_title": "Serial Position Effect"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0227",
+      "old_stem": "Participant # Score at home school Score at neighboring school 1 26 21 2 23 22 3 18 19 4 21 17 5 24 22 The data set represents the scores of students who took a standardized college placement exam at their own school and later took the same test at a neighboring school. Based on the data, which of the following conclusions can be made?",
+      "new_stem": "The data set represents the scores of students who took a standardized college placement exam at their own school and later took the same test at a neighboring school. Based on the data, which of the following conclusions can be made?",
+      "asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u2-0234",
+      "old_stem": "Mean Median Range Students who took the exam in the large lecture hall 88% 90 65-99 Students who took the exam in the smaller classroom 70% 79 58-90 Students in Dr. Milne’s Introduction to Psychology class met three times a week in a large, windowless lecture hall. Students had the option of taking their final comprehensive exam in the same lecture hall, or in smaller classroom on the other side of campus. The results from the final exam are depicted in the table. Which of the following memory processes could help explain the differences between these two groups?",
+      "new_stem": "Students in Dr. Milne’s Introduction to Psychology class met three times a week in a large, windowless lecture hall. Students had the option of taking their final comprehensive exam in the same lecture hall, or in smaller classroom on the other side of campus. The results from the final exam are depicted in the table. Which of the following memory processes could help explain the differences between these two groups?",
+      "asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u2-0247",
+      "old_stem": "Number of Words Recalled Accurately Dr. Storck randomly assigned a group of adults to two groups. Group A was asked to memorize a list of 20 words that are all names of food items. Group B was asked to memorize a list of 20 random words, none of which were names of food items. A week later, Dr. Storck asked the participants to memorize a new list of 20 words, all of which were the names of different food items. He recorded how many words each group recalled accurately. The data he collected are shown in the graph. Which of the following best represents Dr. Storck’s likely hypothesis?",
+      "new_stem": "Dr. Storck randomly assigned a group of adults to two groups. Group A was asked to memorize a list of 20 words that are all names of food items. Group B was asked to memorize a list of 20 random words, none of which were names of food items. A week later, Dr. Storck asked the participants to memorize a new list of 20 words, all of which were the names of different food items. He recorded how many words each group recalled accurately. The data he collected are shown in the graph. Which of the following best represents Dr. Storck’s likely hypothesis?",
+      "asset_title": "Number of Words Recalled Accurately"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0291",
+      "old_stem": "Change Trajectories The trend of IQ scores presented in the graph is most consistent with which of the following?",
+      "new_stem": "The trend of IQ scores presented in the graph is most consistent with which of the following?",
+      "asset_title": "Change Trajectories"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0302",
+      "old_stem": "INTELLIGENCE TEST SCORES BASED ON 1990 STANDARDS The data shown in the above graph depict which of the following?",
+      "new_stem": "The data shown in the above graph depict which of the following?",
+      "asset_title": "INTELLIGENCE TEST SCORES BASED ON 1990 STANDARDS"
+    },
+    {
+      "question_id": "psychology-cb26-u3-0035",
+      "old_stem": "Effect Size of Performance on Social Development Test A research study compares the performance of typically developing children and children with autism spectrum disorder (ASD) on a test of social development. All children are 4 years old, and researchers want to determine if they have a theory of mind. The effect size for the difference in performance between the two groups is presented in the graph. What does this effect size indicate about the difference in performance?",
+      "new_stem": "A research study compares the performance of typically developing children and children with autism spectrum disorder (ASD) on a test of social development. All children are 4 years old, and researchers want to determine if they have a theory of mind. The effect size for the difference in performance between the two groups is presented in the graph. What does this effect size indicate about the difference in performance?",
+      "asset_title": "Effect Size of Performance on Social Development Test"
+    },
+    {
+      "question_id": "psychology-cb26-u3-0061",
+      "old_stem": "Visual Cliff Study A researcher conducted a study with a group of babies that were between 6 and 9 months of age. The researcher, using the visual cliff apparatus, recorded the type of response the babies gave to the visual cliff. The results are depicted in the graph. Which of the following is a conclusion that the researcher can make regarding the babies’ responses to the visual cliff?",
+      "new_stem": "A researcher conducted a study with a group of babies that were between 6 and 9 months of age. The researcher, using the visual cliff apparatus, recorded the type of response the babies gave to the visual cliff. The results are depicted in the graph. Which of the following is a conclusion that the researcher can make regarding the babies’ responses to the visual cliff?",
+      "asset_title": "Visual Cliff Study"
+    },
+    {
+      "question_id": "psychology-cb26-u3-0127",
+      "old_stem": "Name of Child Number of Words in Vocabulary Allison 6 Perrin 10 Daria 24 Elliott 1 Gabriel 13 Shemar 19 Jason 12 Dagmar 10 Kristin 8 Maria 17 Researchers are interested in how language develops at different rates when children are learning to speak. Researchers interviewed parents about their 15-month-old child’s vocabulary ability. Researchers then proceeded to interact with each child to see how many words they could encourage the child to say in a 30-minute period. The results of the study are presented in the table. Using the data in the table above, what is the median number of words in a 15-month-old’s vocabulary?",
+      "new_stem": "Researchers are interested in how language develops at different rates when children are learning to speak. Researchers interviewed parents about their 15-month-old child’s vocabulary ability. Researchers then proceeded to interact with each child to see how many words they could encourage the child to say in a 30-minute period. The results of the study are presented in the table. Using the data in the table above, what is the median number of words in a 15-month-old’s vocabulary?",
+      "asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u3-0254",
+      "old_stem": "The table depicts the number of points a basketball player earns per game wearing certain colored socks. Game # Color of socks Number of points Game #1 Blue 8 Game #2 Green 13 Game #3 Green 14 Game #4 Blue 4 Game #5 Green 12 A player tracks the number of points he earns per game for five games wearing different colors of his team socks. After the data is gathered, he develops a superstition and always wears green socks. What is the mean number of points earned when wearing green socks?",
+      "new_stem": "The table depicts the number of points a basketball player earns per game wearing certain colored socks. A player tracks the number of points he earns per game for five games wearing different colors of his team socks. After the data is gathered, he develops a superstition and always wears green socks. What is the mean number of points earned when wearing green socks?",
+      "asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u3-0285",
+      "old_stem": "Partial Reinforcement Schedules Which of the following is an example of the schedule of reinforcement that has the slowest response rate as depicted in the graph?",
+      "new_stem": "Which of the following is an example of the schedule of reinforcement that has the slowest response rate as depicted in the graph?",
+      "asset_title": "Partial Reinforcement Schedules"
+    },
+    {
+      "question_id": "psychology-cb26-u3-0287",
+      "old_stem": "The table depicts the number of good behaviors that are reinforced for students in elementary classrooms. Group 1 is offered pizza or ice cream they can eat immediately when they demonstrate good behavior. Group 2 is offered a “good behavior ticket” for each good behavior that they can use to “purchase” pizza or ice cream at the end of the week. Classroom Group 1 Group 2 Classroom #1 14 8 Classroom #2 13 4 Classroom #3 15 9 Classroom #4 13 10 Classroom #5 14 5 Which type of reinforcement has a larger range according to the data depicted in the table?",
+      "new_stem": "The table depicts the number of good behaviors that are reinforced for students in elementary classrooms. Group 1 is offered pizza or ice cream they can eat immediately when they demonstrate good behavior. Group 2 is offered a “good behavior ticket” for each good behavior that they can use to “purchase” pizza or ice cream at the end of the week. Which type of reinforcement has a larger range according to the data depicted in the table?",
+      "asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u3-0324",
+      "old_stem": "Response to Car Accident Story In an experiment, participants were randomly assigned to play either a violent or nonviolent video game for 20 minutes. Afterward, they read a story about a car accident. The children were observed and their reactions to the story were documented. The researchers categorized the aggressive responses as verbal, cognitive, or emotional. According to the graphed results, which type of response was most frequently demonstrated by participants who played violent video games?",
+      "new_stem": "In an experiment, participants were randomly assigned to play either a violent or nonviolent video game for 20 minutes. Afterward, they read a story about a car accident. The children were observed and their reactions to the story were documented. The researchers categorized the aggressive responses as verbal, cognitive, or emotional. According to the graphed results, which type of response was most frequently demonstrated by participants who played violent video games?",
+      "asset_title": "Response to Car Accident Story"
+    },
+    {
+      "question_id": "psychology-cb26-u3-0341",
+      "old_stem": "Response to Car Accident Story In an experiment, participants were randomly assigned to play either a violent or nonviolent video game for 20 minutes. Afterward, they read a story about a car accident. The children were observed and reactions to the story were documented. The graph shows how many aggressive responses were made by each group. Which of the following theories is demonstrated by the results as depicted in the graph?",
+      "new_stem": "In an experiment, participants were randomly assigned to play either a violent or nonviolent video game for 20 minutes. Afterward, they read a story about a car accident. The children were observed and reactions to the story were documented. The graph shows how many aggressive responses were made by each group. Which of the following theories is demonstrated by the results as depicted in the graph?",
+      "asset_title": "Response to Car Accident Story"
+    },
+    {
+      "question_id": "psychology-cb26-u4-0017",
+      "old_stem": "Person ATOP Mean Score 1 4.3 2 4.4 3 1.6 4 3.8 5 5.0 Five students ranging in age from 19 to 24 took part in a survey at a nearby college. The students were asked to rate their overall attitudes toward older people (ATOP), on a scale of 1 to 5, where 1 indicates a negative attitude and 5 indicates a favorable attitude. These results are presented in the table. What is the range of the ATOP mean scores?",
+      "new_stem": "Five students ranging in age from 19 to 24 took part in a survey at a nearby college. The students were asked to rate their overall attitudes toward older people (ATOP), on a scale of 1 to 5, where 1 indicates a negative attitude and 5 indicates a favorable attitude. These results are presented in the table. What is the range of the ATOP mean scores?",
+      "asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u4-0032",
+      "old_stem": "Participant Survey Before Charity Work Survey After Charity Work A 1 3 B 3 3 C 2 4 D 2 5 E 4 5 F 1 2 G 3 4 H 3 5 I 2 4 J 5 5 Ten students participated in a survey about cognitive dissonance. They were asked about their views on homelessness. Then, they participated in some charity work for the unhoused people in their city. Afterwards, they took the same survey. The scores from the surveys are depicted in the table, with higher scores indicating positive views and low scores indicating negative views. What is the mean of the post-survey group?",
+      "new_stem": "Ten students participated in a survey about cognitive dissonance. They were asked about their views on homelessness. Then, they participated in some charity work for the unhoused people in their city. Afterwards, they took the same survey. The scores from the surveys are depicted in the table, with higher scores indicating positive views and low scores indicating negative views. What is the mean of the post-survey group?",
+      "asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u4-0091",
+      "old_stem": "In Dr. Hernandez’s study, participants read one of two versions of a story about a student who was preparing for a test. In the first version, the student studied for at least an hour each night for a week before the test. In the second version, the student crammed for an hour or two the night before. After reading the story, participants were given a list of vocabulary words and were told to study for as long as they needed to memorize at least 80% of them. They were then asked to rate on a scale of 1 to 10 how studious they were, with 1 meaning not studious at all and 10 meaning very studious. Dr. Hernandez tracked how long the participants took to study and their response to the questionnaire. The results are given in the table. Story Read Avg. Amount of Time Studied (in mins) Avg. Rating of Studiousness Study Each Night 40.3 3 Cramming 23.4 6.2 Assuming the results given in the table are statistically significant, what conclusion can Dr. Hernandez most accurately draw?",
+      "new_stem": "In Dr. Hernandez’s study, participants read one of two versions of a story about a student who was preparing for a test. In the first version, the student studied for at least an hour each night for a week before the test. In the second version, the student crammed for an hour or two the night before. After reading the story, participants were given a list of vocabulary words and were told to study for as long as they needed to memorize at least 80% of them. They were then asked to rate on a scale of 1 to 10 how studious they were, with 1 meaning not studious at all and 10 meaning very studious. Dr. Hernandez tracked how long the participants took to study and their response to the questionnaire. The results are given in the table. Assuming the results given in the table are statistically significant, what conclusion can Dr. Hernandez most accurately draw?",
+      "asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u4-0227",
+      "old_stem": "Participant Preferred $5 Today Preferred $15 Later A Y N B Y N C Y N D Y N E N Y F Y N G Y N After participants complete a survey, Dr. Wright examines people’s ability to delay gratification by paying them $5 today for their survey, or $15 a week later for completing the survey. The results are presented in the table. If Dr. Wright were a researcher working from the psychodynamic perspective, which of the following best describes how he would explain why the participants preferred $5 today?",
+      "new_stem": "After participants complete a survey, Dr. Wright examines people’s ability to delay gratification by paying them $5 today for their survey, or $15 a week later for completing the survey. The results are presented in the table. If Dr. Wright were a researcher working from the psychodynamic perspective, which of the following best describes how he would explain why the participants preferred $5 today?",
+      "asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u4-0236",
+      "old_stem": "Mean Standard deviation Freshmen 6 4.3 Sophomores 7 4.1 Juniors 8 3.6 Seniors 9 2.2 Each year Maslow High School administers a self-actualization scale to all their students. The table provides students’ scores on the scale. Based on the data, which of the following statements is true?",
+      "new_stem": "Each year Maslow High School administers a self-actualization scale to all their students. The table provides students’ scores on the scale. Based on the data, which of the following statements is true?",
+      "asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u4-0251",
+      "old_stem": "Dr. Sybert is trying to determine how the Big Five personality traits of agreeableness and extraversion are related to one another. Dr. Sybert had a group of participants complete a survey in which they rated their levels of agreeableness and extraversion on a scale of 1 to 6, and the resulting data were graphed into a scatterplot. Big Five Traits Based on the data presented in the graph, which of the following describes the type of correlation between the two variables?",
+      "new_stem": "Dr. Sybert is trying to determine how the Big Five personality traits of agreeableness and extraversion are related to one another. Dr. Sybert had a group of participants complete a survey in which they rated their levels of agreeableness and extraversion on a scale of 1 to 6, and the resulting data were graphed into a scatterplot. Based on the data presented in the graph, which of the following describes the type of correlation between the two variables?",
+      "asset_title": "Big Five Traits"
+    },
+    {
+      "question_id": "psychology-cb26-u4-0374",
+      "old_stem": "Recognized Emotional Expression Dr. Seymour wants to test her theory about the universality of emotional expressions. She shows her students various people’s faces and asks them to identify which of six emotional expressions is displayed. She records the accuracy of her students’ results in the graph. What of the following describes a theoretical perspective that best explains why there is a higher rate of accuracy for recognition of the emotional expressions of fear and anger?",
+      "new_stem": "Dr. Seymour wants to test her theory about the universality of emotional expressions. She shows her students various people’s faces and asks them to identify which of six emotional expressions is displayed. She records the accuracy of her students’ results in the graph. What of the following describes a theoretical perspective that best explains why there is a higher rate of accuracy for recognition of the emotional expressions of fear and anger?",
+      "asset_title": "Recognized Emotional Expression"
+    },
+    {
+      "question_id": "psychology-cb26-u5-0076",
+      "old_stem": "Number of reported illnesses Week 1 Week 2 Week 3 High stress group 13 18 28 Moderate stress group 7 10 15 Low stress group 4 4 5 Dr. Gooden studied the effects of stress over time on health outcomes using three groups of fifty participants. Which of the following is true based on the table?",
+      "new_stem": "Dr. Gooden studied the effects of stress over time on health outcomes using three groups of fifty participants. Which of the following is true based on the table?",
+      "asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u5-0106",
+      "old_stem": "Minutes of Gratitude Training Hours of Work Productivity 30 60 90 Men 2 3 4 Women 4 7 2 Based on the table, which of the following is correct?",
+      "new_stem": "Based on the table, which of the following is correct?",
+      "asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u5-0110",
+      "old_stem": "Percentage of Children Diagnosed with ADHD Which of the following is supported by the data in the provided map of ADHD diagnoses?",
+      "new_stem": "Which of the following is supported by the data in the provided map of ADHD diagnoses?",
+      "asset_title": "Percentage of Children Diagnosed with ADHD"
+    },
+    {
+      "question_id": "psychology-cb26-u5-0177",
+      "old_stem": "Prevalence of children aged 3–17 years ever diagnosed with selected disabilities, by year: United States, 2019–2021 Which of the following categories of psychological disorders is best described by the data in the graph?",
+      "new_stem": "Which of the following categories of psychological disorders is best described by the data in the graph?",
+      "asset_title": "Prevalence of children aged 3-17 years ever diagnosed with selected disabilities, by year: United States, 2019-2021"
+    },
+    {
+      "question_id": "psychology-cb26-u5-0310",
+      "old_stem": "What Treatments Work for Anxiety Based on the data presented in the graph, which of the following statements is accurate?",
+      "new_stem": "Based on the data presented in the graph, which of the following statements is accurate?",
+      "asset_title": "What Treatments Work for Anxiety"
+    },
+    {
+      "question_id": "psychology-cb26-u5-0311",
+      "old_stem": "Mental Health Services Received in Past Year Among U.S. Adults with Serious Mental Illness (2021) According to the data in the chart, what was the percentage of young adults aged 18–25 years with serious mental illness (SMI) who received mental health services in the past year?",
+      "new_stem": "According to the data in the chart, what was the percentage of young adults aged 18–25 years with serious mental illness (SMI) who received mental health services in the past year?",
+      "asset_title": "Mental Health Services Received in Past Year Among U.S. Adults with Serious Mental Illness (2021)"
+    },
+    {
+      "question_id": "psychology-cb26-u1-0190",
+      "old_stem": "Researchers asked subjects to complete various activities and documented the lobe of the cerebral cortex activated for each one. The results are stated in the table. Lobes of the Brain Lobe A responsibilities Lobe B responsibilities Lobe C responsibilities Lobe D responsibilities Reading a sentence aloud Retrieving a long- term memory Understanding words spoken into an earpiece Identifying shapes from a series of photos flashed in the visual fieldSolving a mathproblem Determining whetherwater was warm or cold Recognizing a face in a photograph Moving arms Which of the following is the lobe most likely represented by the activity in “Lobe C”?",
+      "new_stem": "Researchers asked subjects to complete various activities and documented the lobe of the cerebral cortex activated for each one. The results are stated in the table. Which of the following is the lobe most likely represented by the activity in “Lobe C”?",
+      "asset_title": "Lobes of the Brain"
+    },
+    {
+      "question_id": "psychology-cb26-u1-0247",
+      "old_stem": "Degree First Observed Movement Degree First Observed Color 23 degrees 51 degrees Researchers were interested in whether the rods or the cones in the retina were more sensitive to detecting the movement and the color of objects in the environment. Research participants were asked to stare at a focus point while the researcher, starting at 0º, moved a red-colored object slowly around the edge of the arc apparatus. The degree of the angle when the participants first observed movement and color were documented. The mean degrees for each are presented in the table. Which of the following conclusions is best supported by this data?",
+      "new_stem": "Researchers were interested in whether the rods or the cones in the retina were more sensitive to detecting the movement and the color of objects in the environment. Research participants were asked to stare at a focus point while the researcher, starting at 0º, moved a red-colored object slowly around the edge of the arc apparatus. The degree of the angle when the participants first observed movement and color were documented. The mean degrees for each are presented in the table. Which of the following conclusions is best supported by this data?",
+      "asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u1-0275",
+      "old_stem": "Changes in Physiology Pupils Increases Heart rate Increases Salivation Decreases Digestion Decreases The physiological changes in the table most clearly represent activation of which of the following?",
+      "new_stem": "The physiological changes in the table most clearly represent activation of which of the following?",
+      "asset_title": "Changes in Physiology"
+    },
+    {
+      "question_id": "psychology-cb26-u2-0239",
+      "old_stem": "Arizona Geography Map Scores (out of 10) With a Word Bank Without a Word Bank 8 4 9 6 10 5 9 6 8 3 Ten students were expected to learn about the geography of the major rivers, mountains, and cities of the US state of Arizona. Half of the students were given an unlabeled map and expected to fill in the information they learned from memory. The other half was given the same unlabeled map but had a word bank of terms to choose from. The students’ scores are represented in the table. What conclusion can you make based on the data?",
+      "new_stem": "Ten students were expected to learn about the geography of the major rivers, mountains, and cities of the US state of Arizona. Half of the students were given an unlabeled map and expected to fill in the information they learned from memory. The other half was given the same unlabeled map but had a word bank of terms to choose from. The students’ scores are represented in the table. What conclusion can you make based on the data?",
+      "asset_title": "Arizona Geography Map Scores (out of 10)"
+    },
+    {
+      "question_id": "psychology-cb26-u3-0250",
+      "old_stem": "Classroom Number of students who received agreen sticker on Monday Number of students who received agreen sticker on Friday Classroom #1 9 10 Classroom #2 10 13 Classroom #3 11 14 Classroom #4 10 12 Classroom #5 12 13 Elementary-school students were reinforced with stickers every Monday and Friday for turning in their homework on time. These stickers could later be used to purchase candy and toys from the school store. Using the data presented in the table, what is the mode for the students who received a sticker on Friday?",
+      "new_stem": "Elementary-school students were reinforced with stickers every Monday and Friday for turning in their homework on time. These stickers could later be used to purchase candy and toys from the school store. Using the data presented in the table, what is the mode for the students who received a sticker on Friday?",
+      "asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u3-0265",
+      "old_stem": "Dog Training Dog’s # at Kennel Average Number of Correct Behaviors During Training Session (out of 10) Dog #1 3 Dog #2 9 Dog #3 2 Dog #4 4 Based on the data presented in the table, which consequence was used by the training staff for dog #2?",
+      "new_stem": "Based on the data presented in the table, which consequence was used by the training staff for dog #2?",
+      "asset_title": "Dog Training"
+    },
+    {
+      "question_id": "psychology-cb26-u4-0164",
+      "old_stem": "Table 1 Standard Approach Donation Amount Donation 1 $15 Donation 2 $0 Donation 3 $150 Donation 4 $98 Donation 5 $25 Donation 6 $0 Table 2 Foot-in-the-door Approach Donation amount Donation 1 $43 Donation 2 $55 Donation 3 $30 Donation 4 $40 Donation 5 $55 Donation 6 $65 Based on the results in the tables, which of the following statements is accurate?",
+      "new_stem": "Based on the results in the tables, which of the following statements is accurate?",
+      "asset_title": "Donation Amounts by Approach"
+    },
+    {
+      "question_id": "psychology-cb26-u5-0003",
+      "old_stem": "A researcher is interested in the relationship between adverse childhood experiences (ACEs) and well-being as adults. She surveyed a group of 10 randomly selected adults about whether they had experienced adverse childhood experiences from a list. The participants were also asked to take a survey measuring their overall well-being. The data for the two surveys are presented in the table. Participant ID Number of Adverse Childhood Experiences (ACEs) Score on the Well-Being Scale (higher scores indicate higher well-being) A 2 8 B 5 4 C 8 3 D 1 9 E 0 8 F 6 5 G 9 4 H 5 6 I 5 8 J 7 2 What is the mode of the number of adverse childhood experiences (ACEs) for this study?",
+      "new_stem": "A researcher is interested in the relationship between adverse childhood experiences (ACEs) and well-being as adults. She surveyed a group of 10 randomly selected adults about whether they had experienced adverse childhood experiences from a list. The participants were also asked to take a survey measuring their overall well-being. The data for the two surveys are presented in the table. What is the mode of the number of adverse childhood experiences (ACEs) for this study?",
+      "asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u5-0029",
+      "old_stem": "Two separate studies aimed to explore the link between adverse childhood experiences (ACEs) and later-life health and social outcomes. The study participants completed a questionnaire on various ACEs, such as abuse and household dysfunction. The data from the two separate studies are depicted in the graph. Percent of ACEs reported in Two Separate Studies* *Original ACE Study had 17,337 participants. 69.9% reported experiencing at least one ACE. Expanded ACE Study had 1,784 participants. 83.2% reported experiencing at least one ACE. What was the impact of including community-level stressors in the expanded ACE study?",
+      "new_stem": "Two separate studies aimed to explore the link between adverse childhood experiences (ACEs) and later-life health and social outcomes. The study participants completed a questionnaire on various ACEs, such as abuse and household dysfunction. The data from the two separate studies are depicted in the graph. What was the impact of including community-level stressors in the expanded ACE study?",
+      "asset_title": "Percent of ACEs reported in Two Separate Studies*"
+    },
+    {
+      "question_id": "psychology-cb26-u5-0077",
+      "old_stem": "Stress vs. Anxiety Stress Both Stress and Anxiety Anxiety • Goes away once the situation is resolved. • Can be positive or negative. For example, it may inspire you to meet a deadline, or it may cause you to lose sleep. Both stress and anxiety can affect your mind and body. You may experience symptoms such as: • Excessive worry • Uneasiness • Tension • Headaches or body pain • High blood pressure • Loss of sleep • Usually involves a persistent feeling of apprehension or dread that doesn't go away and that interferes with how you live your life. • Is constant, even if there is no immediate threat. According to the information from the table, which statement accurately reflects the relationship between stress and anxiety?",
+      "new_stem": "According to the information from the table, which statement accurately reflects the relationship between stress and anxiety?",
+      "asset_title": "Stress vs. Anxiety"
+    },
+    {
+      "question_id": "psychology-cb26-u5-0098",
+      "old_stem": "Survey Pre-training Mean (Standard deviation inparentheses) Post-training Mean (Standard deviation inparentheses) Hope 42 (7.2) 58 (8.3) Life Satisfaction 19 (5.5) 24 (6.2) Depression 66 (4.6) 31 (2.8) Anxiety 63 (5.2) 32 (3.2) Note: High scores on Hope and Life Satisfaction indicate increase. Low scores on Depression and Anxiety indicate decrease. A university professor wanted to see if providing positive psychology training would affect students’ cognitions. The professor assessed the students’ cognitive perceptions in four specific areas. The results are listed in the table. Which statement accurately describes the variable with the largest spread of scores around the mean for the post- training set of scores?",
+      "new_stem": "A university professor wanted to see if providing positive psychology training would affect students’ cognitions. The professor assessed the students’ cognitive perceptions in four specific areas. The results are listed in the table. Which statement accurately describes the variable with the largest spread of scores around the mean for the post- training set of scores?",
+      "asset_title": null
+    }
+  ],
+  "options": [
+    {
+      "question_id": "psychology-cb26-u1-0098",
+      "label": "D",
+      "old_content": "hippocampus Below is a transcript of a case study about an individual named Arjun. Arjun was diagnosed with epilepsy and struggled with seizures regularly. After trying multiple unsuccessful treatments, his neurologist recommended surgery that severed the connections between the two hemispheres of the brain. Arjun agreed to the surgery. After surgery, Arjun experienced changes that were noticed during special testing in a laboratory setting by a researcher. In the laboratory, psychologists flashed different images or words to his left and right visual fields. Arjun could easily speak the names of items that were flashed to his right visual field. He could not easily speak the names of items that were flashed to this left visual field. Arjun was studied by a researcher for many years, and his experiences went unchanged. The researcher published the research with Arjun where he shared Arjun’s experience and his first and last name.",
+      "new_content": "hippocampus",
+      "next_question_id": "psychology-cb26-u1-0099",
+      "next_context": "Below is a transcript of a case study about an individual named Arjun. Arjun was diagnosed with epilepsy and struggled with seizures regularly. After trying multiple unsuccessful treatments, his neurologist recommended surgery that severed the connections between the two hemispheres of the brain. Arjun agreed to the surgery. After surgery, Arjun experienced changes that were noticed during special testing in a laboratory setting by a researcher. In the laboratory, psychologists flashed different images or words to his left and right visual fields. Arjun could easily speak the names of items that were flashed to his right visual field. He could not easily speak the names of items that were flashed to this left visual field. Arjun was studied by a researcher for many years, and his experiences went unchanged. The researcher published the research with Arjun where he shared Arjun’s experience and his first and last name.",
+      "next_asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u1-0112",
+      "label": "D",
+      "old_content": "The occipital lobe The following question(s) refer to the illustration below.",
+      "new_content": "The occipital lobe",
+      "next_question_id": "psychology-cb26-u1-0113",
+      "next_context": "The following question(s) refer to the illustration below.",
+      "next_asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u1-0113",
+      "label": "D",
+      "old_content": "Emotional responses The following item refers to a snake frightening Ted. Ted is hiking along a mountain trail when he sees a large snake slithering across the path ahead of him.",
+      "new_content": "Emotional responses",
+      "next_question_id": "psychology-cb26-u1-0114",
+      "next_context": "The following item refers to a snake frightening Ted. Ted is hiking along a mountain trail when he sees a large snake slithering across the path ahead of him.",
+      "next_asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u1-0221",
+      "label": "D",
+      "old_content": "frequency A study was conducted to determine the power of a new chemical to increase the quality of olfactory sensations in humans. Participants were asked to rate the quality of a chocolate bar, before and after inhaling the chemical on a scale of 1 to 10, with 1 meaning low quality and 10 meaning high quality. Analysis of the data showed that the difference in perceived quality of the chocolate bar before and after exposure to the chemical was statistically significant. Perceived Quality of Chocolate Bar Participant # BEFORE EXPOSURE TO CHEMICAL AFTER EXPOSURE TO CHEMICAL DIFFERENCE (After – Before) 1 5 8 3 2 6 10 4 3 3 6 3 4 6 9 3 5 5 7 2 Mean Difference = 3 Standard Deviation = 0.71",
+      "new_content": "frequency",
+      "next_question_id": "psychology-cb26-u1-0222",
+      "next_context": "A study was conducted to determine the power of a new chemical to increase the quality of olfactory sensations in humans. Participants were asked to rate the quality of a chocolate bar, before and after inhaling the chemical on a scale of 1 to 10, with 1 meaning low quality and 10 meaning high quality. Analysis of the data showed that the difference in perceived quality of the chocolate bar before and after exposure to the chemical was statistically significant.",
+      "next_asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u1-0239",
+      "label": "D",
+      "old_content": "Experimental research Dr. Schmidt was interested in the relationship between sensation of a stimulus and the sensation of change in a stimulus. She tested this using sensation of weight. Participants were blindfolded and given two equal weights to hold one in each hand. With each trial, she added a slightly heavier weight to one hand than the other. The participant was asked to notify her if or when one felt heavier. She found that it was more difficult for the participants to determine the difference in the weights when the equal weights from the first trial were heavy.",
+      "new_content": "Experimental research",
+      "next_question_id": "psychology-cb26-u1-0240",
+      "next_context": "Dr. Schmidt was interested in the relationship between sensation of a stimulus and the sensation of change in a stimulus. She tested this using sensation of weight. Participants were blindfolded and given two equal weights to hold one in each hand. With each trial, she added a slightly heavier weight to one hand than the other. The participant was asked to notify her if or when one felt heavier. She found that it was more difficult for the participants to determine the difference in the weights when the equal weights from the first trial were heavy.",
+      "next_asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u2-0205",
+      "label": "D",
+      "old_content": "cerebellum Number of Correct Words Recalled Repeating Words 5 Times Creating an Analogy John V. 7 17 Inez S. 6 14 Manuel R. 4 16 Ayana 7 18 Malia 5 16 Mr. Flores is trying to convince his students that there are more effective ways to study. He has his students use two different strategies to remember a list of 20 random words over two consecutive weeks. During week one, the students repeat the words 5 times, and during week two, they create an analogy for each word based on its definition. The results of the study were posted on his classroom door as proof of how students should study.",
+      "new_content": "cerebellum",
+      "next_question_id": "psychology-cb26-u2-0206",
+      "next_context": "Number of Correct Words Recalled Repeating Words 5 Times Creating an Analogy John V. 7 17 Inez S. 6 14 Manuel R. 4 16 Ayana 7 18 Malia 5 16 Mr. Flores is trying to convince his students that there are more effective ways to study. He has his students use two different strategies to remember a list of 20 random words over two consecutive weeks. During week one, the students repeat the words 5 times, and during week two, they create an analogy for each word based on its definition. The results of the study were posted on his classroom door as proof of how students should study.",
+      "next_asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u2-0333",
+      "label": "D",
+      "old_content": "standardized The next questions are based on the following. Dr. Rolph believes that watching too much television leads to lower academic achievement. He surveyed his students and asked them how many hours of television they watched and what their grade point average was. The results are depicted in the table.",
+      "new_content": "standardized",
+      "next_question_id": "psychology-cb26-u2-0334",
+      "next_context": "Dr. Rolph believes that watching too much television leads to lower academic achievement. He surveyed his students and asked them how many hours of television they watched and what their grade point average was. The results are depicted in the table.",
+      "next_asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u2-0335",
+      "label": "D",
+      "old_content": "A correlation coefficient of 0.50. Question is based on the following. A group of psychologists wanted to develop an intelligence test that would be quicker to administer than the one they were using, which was a standardized test that required answering as many questions correctly as possible in a given time. The existing test was considered valid and reliable. In the psychologists’ new test, participants had to find an image hidden in a visual display as quickly as possible. The psychologists collected data to determine the relation between the number of items the participants answered correctly on the original standardized test and the time it took them to spot the hidden image on the new test. The graph below displays the results.",
+      "new_content": "A correlation coefficient of 0.50.",
+      "next_question_id": "psychology-cb26-u2-0336",
+      "next_context": "A group of psychologists wanted to develop an intelligence test that would be quicker to administer than the one they were using, which was a standardized test that required answering as many questions correctly as possible in a given time. The existing test was considered valid and reliable. In the psychologists’ new test, participants had to find an image hidden in a visual display as quickly as possible. The psychologists collected data to determine the relation between the number of items the participants answered correctly on the original standardized test and the time it took them to spot the hidden image on the new test. The graph below displays the results.",
+      "next_asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u3-0143",
+      "label": "D",
+      "old_content": "aggressive Health Condition 0 ACES 1-2 ACES 3-4 ACES 5+ ACES Arthritis 100% 130% 145% 168% Asthma 100% 117% 160% 175% Cancer 100% 108% 111% 167% Diabetes 100% 120% 132% 198% Heart Disease 100% 123% 205% 285% Kidney Disease 100% 101% 179% 263% Stroke 100% 121% 180% 291% Dr. Lloyd wanted to demonstrate the effects of adverse childhood experiences (ACEs) on later health outcomes for residents of a local retirement community. He surveyed each of the 205 residents about their childhood experiences. Later, he obtained permission from the residents to look at their health records from the physicians at the community medical center. He then calculated the odds (by percentage) of having certain health conditions. The results are presented in the table.",
+      "new_content": "aggressive",
+      "next_question_id": "psychology-cb26-u3-0144",
+      "next_context": "Health Condition 0 ACES 1-2 ACES 3-4 ACES 5+ ACES Arthritis 100% 130% 145% 168% Asthma 100% 117% 160% 175% Cancer 100% 108% 111% 167% Diabetes 100% 120% 132% 198% Heart Disease 100% 123% 205% 285% Kidney Disease 100% 101% 179% 263% Stroke 100% 121% 180% 291% Dr. Lloyd wanted to demonstrate the effects of adverse childhood experiences (ACEs) on later health outcomes for residents of a local retirement community. He surveyed each of the 205 residents about their childhood experiences. Later, he obtained permission from the residents to look at their health records from the physicians at the community medical center. He then calculated the odds (by percentage) of having certain health conditions. The results are presented in the table.",
+      "next_asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u3-0251",
+      "label": "D",
+      "old_content": "latent learning Question is based on the following. In a two-phase study, participants were randomly assigned to either group A or group B. All participants were subjected to a series of irritating air puffs directed at the face. In the first phase of the study, participants in group A pressed a button that stopped the air puffs. Participants in group B pressed a button that had no effect on the air puffs. In the second phase of the study, both groups had buttons that, if pressed, would stop the air puffs.",
+      "new_content": "latent learning",
+      "next_question_id": "psychology-cb26-u3-0252",
+      "next_context": "In a two-phase study, participants were randomly assigned to either group A or group B. All participants were subjected to a series of irritating air puffs directed at the face. In the first phase of the study, participants in group A pressed a button that stopped the air puffs. Participants in group B pressed a button that had no effect on the air puffs. In the second phase of the study, both groups had buttons that, if pressed, would stop the air puffs.",
+      "next_asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u3-0260",
+      "label": "D",
+      "old_content": "“I need to find a good tutor to help me learn Spanish; I can’t learn it on my own.” Number of students who put their phone in a locked bin during class Mean quiz score on 10-point quiz Week 1 8 4 Week 2 12 5 Week 3 10 5 Week 4 20 6 Week 5 25 7 Week 6 27 7 Week 7 30 7 Week 8 30 8 Mr. Theodore, a high school math teacher, believes that the use of cell phones in class causes distractions while learning. He conducted a study on his students. Over the course of eight weeks, he noted how many students put their devices in a locked bin each class period. At the end of each week, he gave the students a quiz on the class content to see if removal of the device increased focused learning. The results are presented in the table.",
+      "new_content": "“I need to find a good tutor to help me learn Spanish; I can’t learn it on my own.”",
+      "next_question_id": "psychology-cb26-u3-0261",
+      "next_context": "Number of students who put their phone in a locked bin during class Mean quiz score on 10-point quiz Week 1 8 4 Week 2 12 5 Week 3 10 5 Week 4 20 6 Week 5 25 7 Week 6 27 7 Week 7 30 7 Week 8 30 8 Mr. Theodore, a high school math teacher, believes that the use of cell phones in class causes distractions while learning. He conducted a study on his students. Over the course of eight weeks, he noted how many students put their devices in a locked bin each class period. At the end of each week, he gave the students a quiz on the class content to see if removal of the device increased focused learning. The results are presented in the table.",
+      "next_asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u3-0351",
+      "label": "D",
+      "old_content": "aversive conditioning The next questions refer to the situation described below. In an experiment designed to determine whether watching violent scenes on television increases the frequency of aggressive behavior in children, one group of subjects saw a nonviolent cartoon and another group saw a violent cartoon. In the play period that followed the viewing of the cartoons, researchers observed the two groups of children together and counted instances of aggressive behavior.",
+      "new_content": "aversive conditioning",
+      "next_question_id": "psychology-cb26-u3-0352",
+      "next_context": "In an experiment designed to determine whether watching violent scenes on television increases the frequency of aggressive behavior in children, one group of subjects saw a nonviolent cartoon and another group saw a violent cartoon. In the play period that followed the viewing of the cartoons, researchers observed the two groups of children together and counted instances of aggressive behavior.",
+      "next_asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u4-0013",
+      "label": "D",
+      "old_content": "Fundamental attribution error A researcher wants to see if one’s worldview affects judgments of a crime victim. To do so, she randomly assigns participants to one of three groups. The first group reads a news story about how scientific advances, such as artificial intelligence, are making the world more dangerous. The second group reads a news story about how those same scientific advances are making the world safer. The third group reads a news story about a sports event the previous evening. After reading one of these stories, all participants then read another news story about a man who had been mugged on his way home from work. Participants evaluated the man who was the victim of this crime on a 1 meaning “The man is a really careful person” to 7 meaning “The man is a really careless person.” There were 4 participants in each group. The table below shows the ratings for each participant in each group. Dangerous news story Safe news story Sports news story 7 2 4 6 3 5 2 2 2 5 1 1",
+      "new_content": "Fundamental attribution error",
+      "next_question_id": "psychology-cb26-u4-0014",
+      "next_context": "A researcher wants to see if one’s worldview affects judgments of a crime victim. To do so, she randomly assigns participants to one of three groups. The first group reads a news story about how scientific advances, such as artificial intelligence, are making the world more dangerous. The second group reads a news story about how those same scientific advances are making the world safer. The third group reads a news story about a sports event the previous evening. After reading one of these stories, all participants then read another news story about a man who had been mugged on his way home from work. Participants evaluated the man who was the victim of this crime on a 1 meaning “The man is a really careful person” to 7 meaning “The man is a really careless person.” There were 4 participants in each group. The table below shows the ratings for each participant in each group. Dangerous news story Safe news story Sports news story 7 2 4 6 3 5 2 2 2 5 1 1",
+      "next_asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u4-0081",
+      "label": "D",
+      "old_content": "Persuasion In a study, researchers recruited 10 graduate students at their university to complete a series of tasks in a lab. Participants were asked to rate how desirable they found each item, both a toaster and a microwave, on a scale of 1 to 10, with 1 being not desirable and 10 being very desirable. After completing several complex math problems, participants were told that they could choose either a toaster or a microwave as a prize for participating in the study. After selecting their prize, participants were asked to rate the desirability of both items again. The researchers then compared the participants’ ratings of the items at the beginning of the study and the ratings that the participants provided after choosing their prize. The results are given in the tables. Participants Who Chose a Toaster as Their Prize Mean Rating of Toaster Mean Rating of Microwave Before choosing toaster After choosing toaster Before choosing toaster After choosing toaster 3.4 8.8 2.6 1.4 Participants Who Chose a Microwave as Their Prize Mean Rating of Toaster Mean Rating of Microwave Before choosing microwave After choosing microwave Before choosing microwave After choosing microwave 3.4 2 3.8 8.8",
+      "new_content": "Persuasion",
+      "next_question_id": "psychology-cb26-u4-0082",
+      "next_context": "In a study, researchers recruited 10 graduate students at their university to complete a series of tasks in a lab. Participants were asked to rate how desirable they found each item, both a toaster and a microwave, on a scale of 1 to 10, with 1 being not desirable and 10 being very desirable. After completing several complex math problems, participants were told that they could choose either a toaster or a microwave as a prize for participating in the study. After selecting their prize, participants were asked to rate the desirability of both items again. The researchers then compared the participants’ ratings of the items at the beginning of the study and the ratings that the participants provided after choosing their prize. The results are given in the tables. Participants Who Chose a Toaster as Their Prize Mean Rating of Toaster Mean Rating of Microwave Before choosing toaster After choosing toaster Before choosing toaster After choosing toaster 3.4 8.8 2.6 1.4 Participants Who Chose a Microwave as Their Prize Mean Rating of Toaster Mean Rating of Microwave Before choosing microwave After choosing microwave Before choosing microwave After choosing microwave 3.4 2 3.8 8.8",
+      "next_asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u4-0269",
+      "label": "D",
+      "old_content": "Learned helplessness Question is based on the following. Karl goes to see Dr. Norton to help him overcome his fear of cats. Karl’s fear began in childhood when he petted a cat and someone slammed a door. Every time Karl petted the cat, the door slammed. Now whenever Karl sees a cat, he becomes very anxious.",
+      "new_content": "Learned helplessness",
+      "next_question_id": "psychology-cb26-u4-0270",
+      "next_context": "Karl goes to see Dr. Norton to help him overcome his fear of cats. Karl’s fear began in childhood when he petted a cat and someone slammed a door. Every time Karl petted the cat, the door slammed. Now whenever Karl sees a cat, he becomes very anxious.",
+      "next_asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u5-0004",
+      "label": "D",
+      "old_content": "Interfere with some aspect of the person’s life Researchers examined the impact of adverse childhood experiences (ACEs) on the well-being of young children using data from a representative survey measuring health in children. The findings indicated significant connections between the number of ACEs, such as financial struggles and parental stress, and the number of health and developmental issues in children. A higher number of these early childhood stressors increased the likelihood of problems. The study also indicated that children who expressed affection toward their parents managed these challenges more effectively. Understanding the Impact of Early Challenges on Child Health and Development",
+      "new_content": "Interfere with some aspect of the person’s life",
+      "next_question_id": "psychology-cb26-u5-0005",
+      "next_context": "Researchers examined the impact of adverse childhood experiences (ACEs) on the well-being of young children using data from a representative survey measuring health in children. The findings indicated significant connections between the number of ACEs, such as financial struggles and parental stress, and the number of health and developmental issues in children. A higher number of these early childhood stressors increased the likelihood of problems. The study also indicated that children who expressed affection toward their parents managed these challenges more effectively.",
+      "next_asset_title": "Understanding the Impact of Early Challenges on Child Health and Development"
+    },
+    {
+      "question_id": "psychology-cb26-u5-0055",
+      "label": "D",
+      "old_content": "Maturational processes in adolescent development The next questions are based on the following. A researcher is trying to determine whether a new painkilling medicine is effective in reducing headaches. Twenty adult participants sit in a noisy environment for 30 minutes and then rate the severity of their headaches on a scale from 0 (none) to 5 (intense). Group M (the medicine group) receives a normal dose of the medicine. Group C (the control group) rests quietly. After 20 minutes, all participants again complete the headache rating scale. The statistically significant differences in headache severity on the posttest appear in the graph below.",
+      "new_content": "Maturational processes in adolescent development",
+      "next_question_id": "psychology-cb26-u5-0056",
+      "next_context": "A researcher is trying to determine whether a new painkilling medicine is effective in reducing headaches. Twenty adult participants sit in a noisy environment for 30 minutes and then rate the severity of their headaches on a scale from 0 (none) to 5 (intense). Group M (the medicine group) receives a normal dose of the medicine. Group C (the control group) rests quietly. After 20 minutes, all participants again complete the headache rating scale. The statistically significant differences in headache severity on the posttest appear in the graph below.",
+      "next_asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u5-0094",
+      "label": "D",
+      "old_content": "10 Dr. Kebede believes that as people express gratitude more frequently, their subjective well-being will increase. To test this, Dr. Kebede conducts a study in which participants are randomly assigned to one of two groups. In both groups, participants are asked to record their sense of well-being by keeping a weekly journal and responding to the prompt: “All things considered, how satisfied are you with your life as a whole these days?” In the first group, the participants were required to set a goal to express gratitude and thankfulness through daily affirmations or to others throughout the day. The participants in the second group are not tasked with expressing gratitude but are still asked to keep the weekly journal. After three months, Dr. Kebede collects the journals and reads the responses.",
+      "new_content": "10",
+      "next_question_id": "psychology-cb26-u5-0095",
+      "next_context": "Dr. Kebede believes that as people express gratitude more frequently, their subjective well-being will increase. To test this, Dr. Kebede conducts a study in which participants are randomly assigned to one of two groups. In both groups, participants are asked to record their sense of well-being by keeping a weekly journal and responding to the prompt: “All things considered, how satisfied are you with your life as a whole these days?” In the first group, the participants were required to set a goal to express gratitude and thankfulness through daily affirmations or to others throughout the day. The participants in the second group are not tasked with expressing gratitude but are still asked to keep the weekly journal. After three months, Dr. Kebede collects the journals and reads the responses.",
+      "next_asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u5-0164",
+      "label": "D",
+      "old_content": "Schizophrenia Question is based on the following. Karl goes to see Dr. Norton to help him overcome his fear of cats. Karl’s fear began in childhood when he petted a cat and someone slammed a door. Every time Karl petted the cat, the door slammed. Now whenever Karl sees a cat, he becomes very anxious.",
+      "new_content": "Schizophrenia",
+      "next_question_id": "psychology-cb26-u5-0165",
+      "next_context": "Karl goes to see Dr. Norton to help him overcome his fear of cats. Karl’s fear began in childhood when he petted a cat and someone slammed a door. Every time Karl petted the cat, the door slammed. Now whenever Karl sees a cat, he becomes very anxious.",
+      "next_asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u5-0248",
+      "label": "D",
+      "old_content": "clinical depression The following item refers to a snake frightening Ted. Ted is hiking along a mountain trail when he sees a large snake slithering across the path ahead of him.",
+      "new_content": "clinical depression",
+      "next_question_id": "psychology-cb26-u5-0249",
+      "next_context": "The following item refers to a snake frightening Ted. Ted is hiking along a mountain trail when he sees a large snake slithering across the path ahead of him.",
+      "next_asset_title": null
+    },
+    {
+      "question_id": "psychology-cb26-u5-0280",
+      "label": "D",
+      "old_content": "noncrisis intervention Researchers interested in examining the effect of various treatments on reducing symptoms of cases of persistent depressive disorder compared treatment method outcomes for three groups. They measured the reduction in symptoms for three groups of 10 individuals with persistent depressive disorder over the course of 16 weeks. The results depicted in the graph indicate that no significant differences were found among the three groups. Impact of Treatments on Persistent Depressive Disorder Symptoms",
+      "new_content": "noncrisis intervention",
+      "next_question_id": "psychology-cb26-u5-0281",
+      "next_context": "Researchers interested in examining the effect of various treatments on reducing symptoms of cases of persistent depressive disorder compared treatment method outcomes for three groups. They measured the reduction in symptoms for three groups of 10 individuals with persistent depressive disorder over the course of 16 weeks. The results depicted in the graph indicate that no significant differences were found among the three groups.",
+      "next_asset_title": null
+    }
+  ]
+}
