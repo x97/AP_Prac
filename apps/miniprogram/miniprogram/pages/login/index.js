@@ -115,6 +115,15 @@ Page({
     );
   },
 
+  onHelp() {
+    wx.showModal({
+      title: "使用帮助",
+      content: "访问 www.psyprac.com 查看使用说明；登录、激活或账号问题可以在「我的」页面联系老师。",
+      showCancel: false,
+      confirmText: "知道了",
+    });
+  },
+
   sendCode() {
     if (this.data.sendingCode || this.data.countdown > 0) return;
     const email = this.data.email.trim();

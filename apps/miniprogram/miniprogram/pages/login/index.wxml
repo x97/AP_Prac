@@ -5,77 +5,87 @@
     <view class="login-sub">AP Psychology 记忆卡片</view>
   </view>
 
-  <view class="login-panel">
-    <view class="login-tabs">
-      <view
-        class="login-tab {{mode === 'email' ? 'login-tab-active' : ''}}"
-        data-mode="email"
-        bindtap="switchMode"
-      >邮箱登录</view>
-      <view
-        class="login-tab {{mode === 'register' ? 'login-tab-active' : ''}}"
-        data-mode="register"
-        bindtap="switchMode"
-      >注册</view>
-      <view
-        class="login-tab {{mode === 'reset' ? 'login-tab-active' : ''}}"
-        data-mode="reset"
-        bindtap="switchMode"
-      >找回密码</view>
-    </view>
+  <view class="brand-divider"></view>
 
-    <view class="login-form">
+  <view class="login-panel">
+    <view
+      wx:if="{{mode !== 'email'}}"
+      class="login-back"
+      data-mode="email"
+      bindtap="switchMode"
+    >‹ 返回登录</view>
+
+    <view wx:if="{{mode === 'email'}}" class="login-section-title">邮箱登录</view>
+    <view wx:elif="{{mode === 'register'}}" class="login-section-title">注册账号</view>
+    <view wx:else class="login-section-title">找回密码</view>
+
+    <view class="field">
+      <text class="field-label">邮箱</text>
       <input
-        class="login-input"
+        class="field-input"
         type="text"
-        placeholder="邮箱"
+        placeholder="支持 Gmail / Outlook 等海外邮箱"
+        placeholder-class="field-placeholder"
         value="{{email}}"
         bindinput="onEmailInput"
       />
+    </view>
 
-      <view wx:if="{{mode !== 'email'}}" class="login-code-row">
-        <input
-          class="login-input login-code-input"
-          type="number"
-          maxlength="6"
-          placeholder="6 位验证码"
-          value="{{code}}"
-          bindinput="onCodeInput"
-        />
-        <button
-          class="login-code-btn"
-          bindtap="sendCode"
-          disabled="{{sendingCode || countdown > 0}}"
-        >
-          <text wx:if="{{countdown > 0}}">{{countdown}}s</text>
-          <text wx:else>发送验证码</text>
-        </button>
-      </view>
-
+    <view wx:if="{{mode !== 'email'}}" class="field">
+      <text class="field-label">验证码</text>
       <input
-        class="login-input"
+        class="field-input"
+        type="number"
+        maxlength="6"
+        placeholder="6 位验证码"
+        placeholder-class="field-placeholder"
+        value="{{code}}"
+        bindinput="onCodeInput"
+      />
+      <text wx:if="{{countdown > 0}}" class="field-link is-disabled">{{countdown}}s</text>
+      <text wx:elif="{{sendingCode}}" class="field-link is-disabled">发送中…</text>
+      <text wx:else class="field-link" bindtap="sendCode">发送验证码</text>
+    </view>
+
+    <view class="field">
+      <text class="field-label">密码</text>
+      <input
+        class="field-input"
         password="{{true}}"
-        placeholder="{{mode === 'email' ? '密码' : '设置密码（至少 8 位）'}}"
+        placeholder="{{mode === 'email' ? '请输入密码' : '设置新密码（至少 8 位）'}}"
+        placeholder-class="field-placeholder"
         value="{{password}}"
         bindinput="onPasswordInput"
       />
-
-      <view wx:if="{{devCode}}" class="login-hint">测试验证码：{{devCode}}</view>
-      <view wx:if="{{notice}}" class="login-notice">{{notice}}</view>
-      <view wx:if="{{error}}" class="login-error">{{error}}</view>
-
-      <button
-        class="btn btn-primary login-submit"
-        hover-class="btn-hover"
-        bindtap="onSubmit"
-        loading="{{loggingIn}}"
-        disabled="{{loggingIn}}"
-      >
-        {{submitLabel}}
-      </button>
+      <text
+        wx:if="{{mode === 'email'}}"
+        class="field-link"
+        data-mode="reset"
+        bindtap="switchMode"
+      >忘记密码</text>
     </view>
 
-    <view class="login-quick">
+    <view wx:if="{{devCode}}" class="login-hint">测试验证码：{{devCode}}</view>
+    <view wx:if="{{notice}}" class="login-notice">{{notice}}</view>
+    <view wx:if="{{error}}" class="login-error">{{error}}</view>
+
+    <button
+      class="btn login-submit"
+      hover-class="btn-hover"
+      bindtap="onSubmit"
+      loading="{{loggingIn}}"
+      disabled="{{loggingIn}}"
+    >
+      {{submitLabel}}
+    </button>
+
+    <view wx:if="{{mode === 'email'}}" class="login-links">
+      <text class="login-link" data-mode="register" bindtap="switchMode">注册账号</text>
+      <text class="login-link" data-mode="reset" bindtap="switchMode">找回密码</text>
+      <text class="login-link" bindtap="onHelp">使用帮助</text>
+    </view>
+
+    <block wx:if="{{mode === 'email'}}">
       <view class="login-divider">
         <view class="login-divider-line"></view>
         <text>快捷登录（可选）</text>
@@ -83,7 +93,7 @@
       </view>
 
       <button
-        class="btn btn-wechat login-btn"
+        class="btn login-btn"
         hover-class="btn-hover"
         bindtap="onWechatLogin"
         loading="{{loggingIn}}"
@@ -91,12 +101,14 @@
       >
         {{loggingIn ? '登录中…' : '微信一键登录'}}
       </button>
-    </view>
+
+      <view class="wechat-note">
+        微信登录后将引导绑定邮箱，进度统一保存到邮箱账号
+      </view>
+    </block>
   </view>
 
   <view wx:if="{{offline}}" class="login-offline" bindtap="onOffline">
     先进入本地预览模式
   </view>
-
-  <view class="login-foot">psyprac.com</view>
 </view>
