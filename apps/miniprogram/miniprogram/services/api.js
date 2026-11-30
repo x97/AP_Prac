@@ -1,4 +1,5 @@
 const { API_BASE_URL, PREVIEW_LIMIT } = require("../config");
+const wordbook = require("./wordbook");
 
 const UNIT_LABEL = {
   "0": "Research Methods",
@@ -152,6 +153,7 @@ function persistLogin(res) {
   }
   setToken(res.token);
   updateStoredUser(res.user);
+  wordbook.migrateGuest();
   try {
     wx.setStorageSync("ap_logged_in", 1);
   } catch (e) {

@@ -1,7 +1,7 @@
 {
   "pages": [
-    "pages/login/index",
     "pages/cards/index",
+    "pages/login/index",
     "pages/wordbook/index",
     "pages/study/index",
     "pages/me/index",

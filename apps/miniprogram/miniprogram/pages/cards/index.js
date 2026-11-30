@@ -25,10 +25,7 @@ Page({
   },
 
   onLoad() {
-    if (!app.globalData.loggedIn) {
-      wx.reLaunch({ url: "/pages/login/index" });
-      return;
-    }
+    this.wasSignedIn = api.hasToken();
     this.loadPreview();
   },
 
@@ -36,9 +33,15 @@ Page({
     if (typeof this.getTabBar === "function" && this.getTabBar()) {
       this.getTabBar().setData({ selected: 0 });
     }
-    if (!app.globalData.loggedIn) {
-      wx.reLaunch({ url: "/pages/login/index" });
+    // Guest mode is intentional: the first screen must be browsable before
+    // login. Reload only when the auth state changes (e.g. after login).
+    const signedIn = api.hasToken();
+    if (this.wasSignedIn !== undefined && signedIn !== this.wasSignedIn) {
+      this.wasSignedIn = signedIn;
+      this.loadPreview();
+      return;
     }
+    this.wasSignedIn = signedIn;
   },
 
   onPullDownRefresh() {
@@ -145,5 +148,9 @@ Page({
     app.globalData.studyUnits = this.selectedUnits();
     app.globalData.studyOffline = !api.hasToken();
     wx.navigateTo({ url: "/pages/study/index" });
+  },
+
+  onLogin() {
+    wx.navigateTo({ url: "/pages/login/index" });
   },
 });

@@ -8,7 +8,7 @@
     <view class="hero-watermark">AP</view>
 
     <view class="hero-top">
-      <view class="hero-label">{{usingDemo ? '示例数据' : 'AP Psychology · 2027'}}</view>
+      <view class="hero-label">{{localOnly ? '体验模式 · AP Psychology' : (usingDemo ? '示例数据' : 'AP Psychology · 2027')}}</view>
       <view class="scope-trigger" bindtap="toggleScope">
         <text class="scope-value">{{scopeLabel}}</text>
         <text class="scope-caret">▾</text>
@@ -58,9 +58,12 @@
     <view>{{error}}</view>
   </view>
 
-  <view wx:if="{{localOnly}}" class="offline-note">
+  <view wx:if="{{localOnly}}" class="offline-note guest-note">
     <view class="offline-dot"></view>
-    <view>当前为本地预览模式，评分不会同步到账号；重新登录后可写入「我的」。</view>
+    <view class="guest-note-copy">
+      <view>体验模式：可先浏览和背卡，登录后保存学习进度。</view>
+      <view class="guest-login" bindtap="onLogin">登录 / 注册 ›</view>
+    </view>
   </view>
 
   <view class="footer-brand">PsyPrac · AP Psychology</view>

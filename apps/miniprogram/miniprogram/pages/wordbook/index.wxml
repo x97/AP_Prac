@@ -2,7 +2,18 @@
   <view class="wordbook-head">
     <view class="eyebrow">WORDBOOK</view>
     <view class="page-title">生词本</view>
-    <view class="wordbook-sub">{{count}} 个词 · 背卡时点笔记本图标加入</view>
+    <view class="wordbook-sub">
+      <block wx:if="{{guest}}">体验模式 · 生词保存在当前设备</block>
+      <block wx:else>{{count}} 个词 · 背卡时点笔记本图标加入</block>
+    </view>
+  </view>
+
+  <view wx:if="{{guest}}" class="wordbook-guest" bindtap="onLogin">
+    <view class="wordbook-guest-copy">
+      <view class="wordbook-guest-title">当前为体验模式</view>
+      <view class="wordbook-guest-sub">登录后会把这里的生词合并到账号。</view>
+    </view>
+    <text class="wordbook-guest-link">登录 ›</text>
   </view>
 
   <view wx:if="{{items.length}}" class="word-list">

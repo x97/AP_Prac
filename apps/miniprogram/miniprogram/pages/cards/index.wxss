@@ -235,6 +235,17 @@
   background: var(--muted);
 }
 
+.guest-note-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.guest-login {
+  margin-top: 8rpx;
+  color: var(--primary);
+  font-weight: 650;
+}
+
 .scope-mask {
   position: fixed;
   top: 0;

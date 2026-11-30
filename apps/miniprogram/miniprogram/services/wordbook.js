@@ -62,9 +62,36 @@ function remove(conceptId) {
   return items;
 }
 
+function migrateGuest() {
+  const app = getApp();
+  const user = app && app.globalData ? app.globalData.user : null;
+  if (!user || !user.id) return;
+  let guest = [];
+  let current = [];
+  try {
+    guest = wx.getStorageSync("ap_wordbook:guest");
+    current = wx.getStorageSync(`ap_wordbook:${user.id}`);
+  } catch (e) {
+    return;
+  }
+  if (!Array.isArray(guest) || !guest.length) return;
+  const existing = Array.isArray(current) ? current : [];
+  const seen = new Set(existing.map((item) => item && item.concept_id));
+  const merged = existing.concat(
+    guest.filter((item) => item && item.concept_id && !seen.has(item.concept_id)),
+  );
+  try {
+    wx.setStorageSync(`ap_wordbook:${user.id}`, merged);
+    wx.removeStorageSync("ap_wordbook:guest");
+  } catch (e) {
+    // Storage can be unavailable.
+  }
+}
+
 module.exports = {
   list,
   has,
   add,
   remove,
+  migrateGuest,
 };

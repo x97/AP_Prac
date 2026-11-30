@@ -104,14 +104,12 @@
       </button>
 
       <view class="wechat-note">
-        微信登录后将引导绑定邮箱，进度统一保存到邮箱账号
+        微信登录仅用于账号识别，不会获取头像、昵称或手机号；登录后可绑定邮箱。
       </view>
     </block>
   </view>
 
-  <view wx:if="{{offline}}" class="login-offline" bindtap="onOffline">
-    先进入本地预览模式
-  </view>
+  <view class="login-guest" bindtap="onGuest">先体验，不登录 ›</view>
 
   <view wx:if="{{entering}}" class="enter-overlay">
     <view class="enter-logo-wrap">

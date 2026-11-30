@@ -2,6 +2,7 @@ const api = require("../../services/api");
 
 Page({
   data: {
+    loggedIn: false,
     unfamiliarLabel: "—",
     myCardsLabel: "—",
     syncLabel: "—",
@@ -12,11 +13,19 @@ Page({
     if (typeof this.getTabBar === "function" && this.getTabBar()) {
       this.getTabBar().setData({ selected: 2 });
     }
-    if (!getApp().globalData.loggedIn) {
-      wx.reLaunch({ url: "/pages/login/index" });
+    const signedIn = api.hasToken();
+    this.setData({
+      loggedIn: signedIn,
+      syncLabel: signedIn ? "已开启" : "体验模式",
+    });
+    if (!signedIn) {
+      this.setData({
+        emailLabel: "未绑定",
+        unfamiliarLabel: "—",
+        myCardsLabel: "—",
+      });
       return;
     }
-    this.setData({ syncLabel: api.hasToken() ? "已开启" : "本地预览" });
     this.loadProfile();
     this.loadUnfamiliarCount();
     this.loadMyCardsCount();
@@ -108,9 +117,13 @@ Page({
     });
   },
 
+  onLogin() {
+    wx.navigateTo({ url: "/pages/login/index" });
+  },
+
   onLogout() {
     api.logout().then(() => {
-      wx.reLaunch({ url: "/pages/login/index" });
+      wx.reLaunch({ url: "/pages/cards/index" });
     });
   },
 });

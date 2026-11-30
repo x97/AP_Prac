@@ -21,7 +21,6 @@ Page({
     error: "",
     notice: "",
     devCode: "",
-    offline: false,
     entering: false,
     enterStatus: "",
     enterNote: "",
@@ -29,7 +28,7 @@ Page({
   },
 
   onLoad() {
-    if (app.globalData.loggedIn) {
+    if (api.hasToken()) {
       wx.switchTab({ url: "/pages/cards/index" });
     }
   },
@@ -68,7 +67,6 @@ Page({
       devCode: "",
       error: "",
       notice: "",
-      offline: false,
       submitLabel: SUBMIT_LABELS[mode] || "登录",
     });
   },
@@ -122,7 +120,6 @@ Page({
       loggingIn: false,
       sendingCode: false,
       error: message,
-      offline: Boolean(error && error.offline),
     });
     if (error && error.offline) {
       wx.showToast({ title: message, icon: "none" });
@@ -131,7 +128,7 @@ Page({
 
   onWechatLogin() {
     if (this.data.loggingIn || this.data.entering) return;
-    this.setData({ loggingIn: true, error: "", notice: "", offline: false });
+    this.setData({ loggingIn: true, error: "", notice: "" });
     this.startEnterOverlay("正在微信登录…");
     api.wechatLogin().then(
       () => {
@@ -196,7 +193,7 @@ Page({
       return;
     }
 
-    this.setData({ loggingIn: true, error: "", notice: "", offline: false });
+    this.setData({ loggingIn: true, error: "", notice: "" });
     const isReset = mode === "reset";
     if (!isReset) {
       this.startEnterOverlay(mode === "email" ? "正在登录…" : "正在注册…");
@@ -247,13 +244,9 @@ Page({
     );
   },
 
-  onOffline() {
-    app.globalData.loggedIn = true;
-    try {
-      wx.setStorageSync("ap_logged_in", 1);
-    } catch (e) {
-      // Storage can be unavailable.
-    }
+  onGuest() {
+    // Browsing must work before any login: WeChat review requires the first
+    // screen to expose the service without an authorization gate.
     wx.switchTab({ url: "/pages/cards/index" });
   },
 });

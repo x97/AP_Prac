@@ -5,40 +5,55 @@
       <view class="profile-name">PsyPrac</view>
       <view class="eyebrow">AP PSYCHOLOGY · 2027</view>
     </view>
-    <view class="profile-status">已登录</view>
+    <view class="profile-status">{{loggedIn ? '已登录' : '体验模式'}}</view>
   </view>
 
-  <view class="section-head">
-    <view class="section-title">学习</view>
-  </view>
-  <view class="row-group card">
-    <view class="row" bindtap="onMyCards">
-      <view class="row-label">我的卡片</view>
-      <view class="row-value row-action">{{myCardsLabel}} ›</view>
+  <block wx:if="{{loggedIn}}">
+    <view class="section-head">
+      <view class="section-title">学习</view>
     </view>
-    <view class="row" bindtap="onUnfamiliar">
-      <view class="row-label">知识当前仍不熟悉</view>
-      <view class="row-value row-action">{{unfamiliarLabel}} ›</view>
+    <view class="row-group card">
+      <view class="row" bindtap="onMyCards">
+        <view class="row-label">我的卡片</view>
+        <view class="row-value row-action">{{myCardsLabel}} ›</view>
+      </view>
+      <view class="row" bindtap="onUnfamiliar">
+        <view class="row-label">知识当前仍不熟悉</view>
+        <view class="row-value row-action">{{unfamiliarLabel}} ›</view>
+      </view>
     </view>
-  </view>
 
-  <view class="section-head">
-    <view class="section-title">账号</view>
-  </view>
-  <view class="row-group card">
-    <view class="row">
-      <view class="row-label">登录方式</view>
-      <view class="row-value">微信 / 邮箱密码</view>
+    <view class="section-head">
+      <view class="section-title">账号</view>
     </view>
-    <view class="row" bindtap="onBindEmail">
-      <view class="row-label">绑定邮箱</view>
-      <view class="row-value row-action">{{emailLabel}} ›</view>
+    <view class="row-group card">
+      <view class="row">
+        <view class="row-label">登录方式</view>
+        <view class="row-value">微信 / 邮箱密码</view>
+      </view>
+      <view class="row" bindtap="onBindEmail">
+        <view class="row-label">绑定邮箱</view>
+        <view class="row-value row-action">{{emailLabel}} ›</view>
+      </view>
+      <view class="row">
+        <view class="row-label">云端同步</view>
+        <view class="row-value">{{syncLabel}}</view>
+      </view>
     </view>
-    <view class="row">
-      <view class="row-label">云端同步</view>
-      <view class="row-value">{{syncLabel}}</view>
+  </block>
+
+  <block wx:else>
+    <view class="guest-card card">
+      <view class="guest-eyebrow">GUEST MODE</view>
+      <view class="guest-title">先体验，再登录</view>
+      <view class="guest-sub">
+        体验模式可以浏览卡片、翻卡和收藏生词。登录后可保存学习进度、个人卡片和账号数据。
+      </view>
+      <button class="btn btn-primary guest-btn" hover-class="btn-hover" bindtap="onLogin">
+        登录 / 注册
+      </button>
     </view>
-  </view>
+  </block>
 
   <view class="section-head">
     <view class="section-title">关于</view>
@@ -54,7 +69,7 @@
     </view>
   </view>
 
-  <view class="logout" bindtap="onLogout">退出登录</view>
+  <view wx:if="{{loggedIn}}" class="logout" bindtap="onLogout">退出登录</view>
 
   <view class="footer-brand">PsyPrac · AP Psychology</view>
 </view>

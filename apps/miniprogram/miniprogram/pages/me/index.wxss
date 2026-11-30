@@ -51,6 +51,36 @@
   color: var(--primary);
 }
 
+.guest-card {
+  margin-top: 28rpx;
+  padding: 36rpx 32rpx;
+}
+
+.guest-eyebrow {
+  color: var(--faint);
+  font-size: 19rpx;
+  letter-spacing: 0.14em;
+}
+
+.guest-title {
+  margin-top: 8rpx;
+  font-family: "Times New Roman", "Songti SC", "STSong", Georgia, serif;
+  font-size: 38rpx;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.guest-sub {
+  margin-top: 12rpx;
+  color: var(--muted);
+  font-size: 24rpx;
+  line-height: 1.65;
+}
+
+.guest-btn {
+  margin-top: 28rpx;
+}
+
 .logout {
   margin-top: 48rpx;
   color: var(--muted);

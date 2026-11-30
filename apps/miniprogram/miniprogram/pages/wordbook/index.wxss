@@ -23,6 +23,42 @@
   line-height: 1.6;
 }
 
+.wordbook-guest {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 24rpx;
+  padding: 22rpx 24rpx;
+  border: 1rpx solid #d6e1ff;
+  border-radius: 18rpx;
+  background: var(--primary-soft);
+}
+
+.wordbook-guest-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.wordbook-guest-title {
+  color: var(--ink);
+  font-size: 24rpx;
+  font-weight: 650;
+}
+
+.wordbook-guest-sub {
+  margin-top: 4rpx;
+  color: var(--muted);
+  font-size: 21rpx;
+  line-height: 1.5;
+}
+
+.wordbook-guest-link {
+  flex: 0 0 auto;
+  color: var(--primary);
+  font-size: 23rpx;
+  font-weight: 650;
+}
+
 .word-list {
   display: flex;
   flex-direction: column;

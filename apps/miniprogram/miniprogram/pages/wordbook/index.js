@@ -1,3 +1,4 @@
+const api = require("../../services/api");
 const wordbook = require("../../services/wordbook");
 
 const PAGE_SIZE = 10;
@@ -17,16 +18,14 @@ Page({
     items: [],
     count: 0,
     hasMore: false,
+    guest: false,
   },
 
   onShow() {
     if (typeof this.getTabBar === "function" && this.getTabBar()) {
       this.getTabBar().setData({ selected: 1 });
     }
-    if (!getApp().globalData.loggedIn) {
-      wx.reLaunch({ url: "/pages/login/index" });
-      return;
-    }
+    this.setData({ guest: !api.hasToken() });
     this.reload();
   },
 
@@ -102,5 +101,9 @@ Page({
 
   goCards() {
     wx.switchTab({ url: "/pages/cards/index" });
+  },
+
+  onLogin() {
+    wx.navigateTo({ url: "/pages/login/index" });
   },
 });

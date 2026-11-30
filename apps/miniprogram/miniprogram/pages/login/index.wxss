@@ -200,12 +200,13 @@
   text-align: center;
 }
 
-.login-offline {
-  margin-top: 30rpx;
-  color: var(--muted);
-  font-size: 22rpx;
+.login-guest {
+  margin-top: 34rpx;
+  color: #1f3a5f;
+  font-size: 25rpx;
+  font-weight: 600;
   text-decoration: underline;
-  text-underline-offset: 4rpx;
+  text-underline-offset: 5rpx;
 }
 
 .enter-overlay {
