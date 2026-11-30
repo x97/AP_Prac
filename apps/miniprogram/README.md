@@ -35,7 +35,7 @@ PYTHONPATH=. ../../.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
 apps/miniprogram
 ```
 
-3. `project.config.json` 的 `appid` 已设为生产小程序 AppID `wx22f3701f39337977`；如果使用其他账号测试，替换成对应 AppID。
+3. `project.config.json` 的 `appid` 已设为正式小程序 AppID `wx091224c3dda202ca`。只导入 `apps/miniprogram` 这一层；`apps/miniprogram/miniprogram/project.config.json` 只是同项目内的兼容配置，不要在开发者工具里单独导入它，否则会出现两个不同 AppID 的工程。
 
 4. 开发者工具 → 详情 → 本地设置：
 
