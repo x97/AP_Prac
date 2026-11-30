@@ -104,12 +104,15 @@
 }
 
 .my-card-term {
+  flex: 1 1 auto;
   min-width: 0;
   font-family: "Times New Roman", "Songti SC", "STSong", Georgia, serif;
   font-size: 34rpx;
   font-weight: 600;
   line-height: 1.3;
-  word-break: break-word;
+  word-break: normal;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
 }
 
 .my-card-status {

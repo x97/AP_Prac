@@ -42,21 +42,28 @@
 }
 
 .word-term {
+  flex: 1 1 auto;
   min-width: 0;
   font-family: "Times New Roman", "Songti SC", "STSong", Georgia, serif;
   font-size: 34rpx;
   font-weight: 600;
   line-height: 1.3;
-  word-break: break-word;
+  word-break: normal;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
 }
 
 .word-origin {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  max-width: 42%;
+  overflow: hidden;
   padding-top: 4rpx;
   color: var(--muted);
   font-size: 19rpx;
   line-height: 1.4;
   text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .word-def {
