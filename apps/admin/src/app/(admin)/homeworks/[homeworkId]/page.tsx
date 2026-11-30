@@ -201,7 +201,12 @@ export default function HomeworkEditorPage() {
 
   async function removeHomework() {
     if (isNew) return;
-    if (!window.confirm("删除这份课堂作业？已被学习计划引用时不能删除。")) return;
+    if (
+      !window.confirm(
+        "删除这份课堂作业？已被学习计划引用时会改为软删除并从列表隐藏。",
+      )
+    )
+      return;
     try {
       await apiDelete(`/homeworks/${params.homeworkId}?subject=${subjectId}`);
       router.push("/homeworks");

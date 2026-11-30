@@ -3,7 +3,9 @@
 import {
   Check,
   Loader2,
+  QrCode,
   RotateCcw,
+  Smartphone,
   Sparkles,
   Star,
   Volume2,
@@ -12,6 +14,7 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { miniprogramProfile } from "@/config/miniprogram";
 import { apiGet, apiPost } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n";
 import type { FlashcardDeck, FlashcardNext } from "@/lib/types";
@@ -144,6 +147,11 @@ export function FlashcardStudy({
 
   const card = deck?.cards[index];
   const continuousDone = continuous && Boolean(queue?.caught_up);
+  const showMiniProgramPrompt =
+    continuousDone &&
+    !custom &&
+    miniprogramProfile.enabled &&
+    Boolean(queue?.new_limit_reached);
   const done = Boolean(deck && index >= deck.cards.length);
   const overdueDays = card?.next_due_at
     ? Math.max(
@@ -305,6 +313,38 @@ export function FlashcardStudy({
           <p className="muted text-[12.5px] mt-2">
             {t("后续到期卡片会在到时间后重新进入队列。")}
           </p>
+        )}
+        {showMiniProgramPrompt && (
+          <div className="mp-continue text-left mt-5">
+            <div className="min-w-0 flex-1">
+              <div className="mp-continue-eyebrow">{t("今日新卡额度已用完")}</div>
+              <div className="mp-continue-title">{t("去微信小程序继续背")}</div>
+              <p className="mp-continue-note">
+                {t("Web 端每天最多引入 {limit} 张新卡；小程序不限新卡，学习进度与网页同步。", {
+                  limit: queue?.new_limit ?? 60,
+                })}
+              </p>
+              <div className="mp-continue-name">
+                <Smartphone size={13} />
+                <span>{miniprogramProfile.name || t("小程序名称待配置")}</span>
+              </div>
+            </div>
+            {miniprogramProfile.qrImage ? (
+              <img
+                src={miniprogramProfile.qrImage}
+                alt={t("微信小程序二维码")}
+                className="mp-continue-qr"
+              />
+            ) : (
+              <div className="mp-continue-qr mp-continue-qr-empty">
+                <QrCode size={24} />
+                <span>{t("小程序二维码待配置")}</span>
+                <span className="text-[10px] faint">
+                  {t("在 config/miniprogram.ts 配置")}
+                </span>
+              </div>
+            )}
+          </div>
         )}
         <div className="flex flex-wrap justify-center gap-2 mt-5">
           <button className="btn btn-primary" onClick={() => void load(true)}>

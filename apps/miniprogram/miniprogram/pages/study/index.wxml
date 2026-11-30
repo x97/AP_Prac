@@ -5,6 +5,7 @@
       <text wx:if="{{loading}}">加载中…</text>
       <text wx:elif="{{offline}}">示例模式</text>
       <text wx:elif="{{pendingNext}}">等待加载</text>
+      <text wx:elif="{{queue.unlimited}}">待复习 {{queue.due}} · 今日新卡 {{queue.new_today}} 张（不限）</text>
       <text wx:else>待复习 {{queue.due}} · 新卡 {{queue.new_today}}/{{queue.new_limit}}</text>
     </view>
   </view>
@@ -29,7 +30,10 @@
       <view wx:if="{{queue.total}}" class="done-sub">
         本次 认识了 {{known}} 张 · 还不熟 {{again}} 张
       </view>
-      <view wx:if="{{!offline && queue.total}}" class="done-note">
+      <view wx:if="{{!offline && queue.total && queue.unlimited}}" class="done-note">
+        今日新卡 {{queue.new_today}} 张（不限）· 今日已复习 {{queue.reviewed_today}} 张
+      </view>
+      <view wx:elif="{{!offline && queue.total}}" class="done-note">
         今日新卡 {{queue.new_today}} / {{queue.new_limit}} · 今日已复习 {{queue.reviewed_today}} 张
       </view>
       <view wx:if="{{!offline && queue.new_limit_reached}}" class="done-note">

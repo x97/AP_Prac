@@ -13,10 +13,10 @@
 当前数据模式：
 
 - 开发期自动登录：固定测试手机号 + 后端 dev OTP（优先使用 `/auth/sms/send` 返回的 `debug_code`），换取 Bearer Token 并存入 `ap_token`
-- 学习页使用登录后的 `GET /api/v1/flashcards/next`，与 Web 连续模式一致：到期优先、每日新卡上限、Leitner 间隔
+- 学习页使用登录后的 `GET /api/v1/flashcards/next?client=miniprogram`：到期优先、新卡不限、Leitner 间隔
 - 「我的 → 知识当前仍不熟悉」读取 `flashcard_reviews.last_rating = 'again'`，只展示当前状态，不保留历史
 - 卡片首页仍用公开预览接口做范围统计与教材展示，支持 `units=methods,1,2` 多选
-- 每日新卡上限是账户级的（默认 60 张），多单元共享
+- Web 端每日新卡上限默认 60 张（账号级、多单元共享）；小程序端通过 `client=miniprogram` 跳过该上限，可以一直背
 - API 连不上时自动显示本地示例卡片，此时评分不落库
 - 暂不请求微信手机号授权；`POST /api/v1/auth/wechat/login` 已预留，配置 AppID/Secret 后可替换开发登录
 

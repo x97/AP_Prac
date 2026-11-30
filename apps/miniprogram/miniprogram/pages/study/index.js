@@ -8,6 +8,7 @@ const EMPTY_QUEUE = {
   new_limit: 0,
   new_remaining: 0,
   new_limit_reached: false,
+  unlimited: false,
   reviewed_today: 0,
   total: 0,
   caught_up: false,

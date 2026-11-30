@@ -7,9 +7,8 @@ from app.core.db import SessionLocal
 from app.core.security import hash_password
 from app.core.time import shanghai_date, utcnow
 from app.services.study_plans import distribute_item_indexes
-from app.users.models import AdminUser, QaReply, QaThread
+from app.users.models import AdminUser, ClassroomHomework, QaReply, QaThread
 from tests.conftest import login
-
 
 
 def _clear_qa():
@@ -381,6 +380,52 @@ def test_homework_edit_refreshes_pending_task_and_plan_delete_guard(client):
     blocked = client.delete(f"/api/v1/admin/study-plans/{plan_id}?subject=psychology")
     assert blocked.status_code == 409, blocked.text
     assert blocked.json()["code"] == "PLAN_IN_USE"
+
+
+def test_homework_delete_soft_deletes_when_plan_referenced(client):
+    ctx = _make_context(client)
+    hw = _create_homework(client, ctx, "被归档计划引用", ctx["question_ids"][:1])
+    plan_id = _create_plan(client, ctx, [hw["id"]])
+    today = shanghai_date(utcnow())
+    _assign(client, plan_id, ctx["student_id"], today, today)
+
+    archived = client.patch(
+        f"/api/v1/admin/study-plans/{plan_id}?subject=psychology",
+        json={"status": "archived"},
+    )
+    assert archived.status_code == 200, archived.text
+
+    deleted = client.delete(f"/api/v1/admin/homeworks/{hw['id']}?subject=psychology")
+    assert deleted.status_code == 200, deleted.text
+    assert deleted.json()["soft_deleted"] is True
+
+    active = client.get(
+        "/api/v1/admin/homeworks",
+        params={"subject": "psychology", "status": "active", "limit": 200},
+    )
+    assert active.status_code == 200, active.text
+    assert hw["id"] not in {row["id"] for row in active.json()["homeworks"]}
+
+    with SessionLocal() as db:
+        row = db.get(ClassroomHomework, hw["id"])
+        assert row is not None
+        assert row.status == "deleted"
+
+    again = client.delete(f"/api/v1/admin/homeworks/{hw['id']}?subject=psychology")
+    assert again.status_code == 200, again.text
+    assert again.json()["soft_deleted"] is True
+
+
+def test_homework_delete_without_references_is_hard(client):
+    ctx = _make_context(client)
+    hw = _create_homework(client, ctx, "未引用作业", ctx["question_ids"][:1])
+
+    deleted = client.delete(f"/api/v1/admin/homeworks/{hw['id']}?subject=psychology")
+    assert deleted.status_code == 200, deleted.text
+    assert deleted.json()["soft_deleted"] is False
+
+    with SessionLocal() as db:
+        assert db.get(ClassroomHomework, hw["id"]) is None
 
 
 def test_student_list_has_active_plan_count(client):

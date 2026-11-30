@@ -391,6 +391,8 @@ def delete_homework(db: Session, homework_id: str, subject_id: str) -> dict[str,
     homework = db.get(ClassroomHomework, homework_id)
     if homework is None or homework.subject_id != subject_id:
         raise AppError(404, "HOMEWORK_NOT_FOUND", "课堂作业不存在")
+    if homework.status == "deleted":
+        return {"id": homework_id, "deleted": True, "soft_deleted": True}
     used = db.scalar(
         select(func.count(StudyPlanItem.id)).where(StudyPlanItem.homework_id == homework.id)
     ) or 0
@@ -400,7 +402,12 @@ def delete_homework(db: Session, homework_id: str, subject_id: str) -> dict[str,
         )
     ) or 0
     if used or used_tasks:
-        raise AppError(409, "HOMEWORK_IN_USE", "课堂作业已被学习计划引用，请先移除")
+        # The referencing plan may already be archived or gone while its
+        # items/task snapshots still point at the homework. Keep the row so
+        # those references stay valid, but hide it from the active library.
+        homework.status = "deleted"
+        db.commit()
+        return {"id": homework_id, "deleted": True, "soft_deleted": True}
     db.execute(
         ClassroomHomeworkQuestion.__table__.delete().where(
             ClassroomHomeworkQuestion.homework_id == homework.id
@@ -408,7 +415,7 @@ def delete_homework(db: Session, homework_id: str, subject_id: str) -> dict[str,
     )
     db.delete(homework)
     db.commit()
-    return {"id": homework_id, "deleted": True}
+    return {"id": homework_id, "deleted": True, "soft_deleted": False}
 
 
 def taxonomy(store: ContentStore) -> dict[str, Any]:

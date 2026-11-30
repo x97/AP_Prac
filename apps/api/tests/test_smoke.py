@@ -1574,6 +1574,42 @@ def test_flashcard_search(client):
     assert wildcard.json()["cards"] == []
 
 
+def test_miniprogram_next_has_no_daily_new_limit(client, monkeypatch):
+    login(client)
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "flashcard_new_per_day", 1)
+
+    first = client.get("/api/v1/flashcards/next")
+    assert first.status_code == 200, first.text
+    first_data = first.json()
+    assert first_data["unlimited"] is False
+    assert first_data["new_limit"] == 1
+    assert first_data["card"] is not None
+
+    rated = client.post(
+        f"/api/v1/flashcards/{first_data['card']['concept_id']}/review",
+        json={"rating": "known"},
+    )
+    assert rated.status_code == 200, rated.text
+
+    capped = client.get("/api/v1/flashcards/next").json()
+    assert capped["unlimited"] is False
+    assert capped["new_today"] == 1
+    assert capped["new_remaining"] == 0
+    assert capped["new_limit_reached"] is True
+    assert capped["caught_up"] is True
+    assert capped["card"] is None
+
+    mobile = client.get("/api/v1/flashcards/next?client=miniprogram").json()
+    assert mobile["unlimited"] is True
+    assert mobile["new_today"] == 1
+    assert mobile["new_limit_reached"] is False
+    assert mobile["new_remaining"] > 0
+    assert mobile["caught_up"] is False
+    assert mobile["card"] is not None
+
+
 def test_flashcard_continuous_queue(client):
     login(client)
     first = client.get("/api/v1/flashcards/next")

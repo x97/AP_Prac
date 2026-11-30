@@ -52,6 +52,14 @@ const messages: Record<string, string> = {
     "You've reached today's new-card limit. Due cards will still appear on schedule.",
   "后续到期卡片会在到时间后重新进入队列。":
     "Upcoming cards will return to the queue once they are due.",
+  "今日新卡额度已用完": "Today's new-card limit is reached",
+  "去微信小程序继续背": "Continue in the WeChat mini-program",
+  "Web 端每天最多引入 {limit} 张新卡；小程序不限新卡，学习进度与网页同步。":
+    "The web app introduces up to {limit} new cards per day; the mini-program has no new-card limit, and your progress syncs automatically.",
+  "小程序名称待配置": "Mini-program name not set",
+  "微信小程序二维码": "WeChat mini-program QR code",
+  "小程序二维码待配置": "Mini-program QR code not set",
+  "在 config/miniprogram.ts 配置": "Configure in config/miniprogram.ts",
   "重新检查": "Check again",
   "全部卡片": "All cards",
   "还没有创建任何卡片。": "You haven't created any cards yet.",

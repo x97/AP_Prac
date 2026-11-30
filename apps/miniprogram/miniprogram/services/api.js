@@ -311,12 +311,12 @@ function getPreview(limit, units) {
 }
 
 function getNext(units, minStars) {
-  const parts = [];
+  const parts = ["client=miniprogram"];
   if (units && units.length) {
     parts.push(`units=${encodeURIComponent(units.join(","))}`);
   }
   if (minStars) parts.push(`min_stars=${minStars}`);
-  const query = parts.length ? `?${parts.join("&")}` : "";
+  const query = `?${parts.join("&")}`;
   return request(`/api/v1/flashcards/next${query}`).then((data) => ({
     ...data,
     card: data.card ? normalizeCard(data.card) : null,

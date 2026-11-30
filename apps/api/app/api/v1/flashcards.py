@@ -296,16 +296,18 @@ def next_card(
     unit_id: Optional[str] = None,
     units: Optional[str] = Query(default=None),
     min_stars: int = Query(default=0, ge=0, le=5),
+    client: Optional[str] = Query(default=None),
     db: Session = Depends(get_db),
     store: ContentStore = Depends(get_store),
     user: User = Depends(get_current_user),
 ):
     """Continuous-study queue: one due/new card at a time.
 
-    New cards are capped per Shanghai calendar day. Due cards always take
-    priority, so a card that comes due later in the same session naturally
-    returns to the queue.
+    New cards are capped per Shanghai calendar day on the web. The WeChat
+    mini-program passes ``client=miniprogram`` to lift that new-card cap and
+    keep studying; due cards always take priority on both clients.
     """
+    unlimited_new = (client or "").strip().lower() == "miniprogram"
     pool = _pool_for(store, unit_id=unit_id, units=units, min_stars=min_stars)
     all_ids = [item["cluster_id"] for item in pool]
     if not all_ids:
@@ -317,6 +319,7 @@ def next_card(
             "new_limit": int(get_settings().flashcard_new_per_day),
             "new_remaining": 0,
             "new_limit_reached": False,
+            "unlimited": unlimited_new,
             "reviewed_today": 0,
             "total": 0,
             "caught_up": True,
@@ -349,7 +352,6 @@ def next_card(
         and shanghai_date(review.last_reviewed_at) == today
     )
     new_limit = max(1, int(get_settings().flashcard_new_per_day))
-    new_remaining = max(0, new_limit - new_today)
 
     due: list[str] = []
     new: list[str] = []
@@ -359,6 +361,8 @@ def next_card(
             new.append(concept_id)
         elif review.next_due_at is None or as_utc(review.next_due_at) <= now:
             due.append(concept_id)
+
+    new_remaining = len(new) if unlimited_new else max(0, new_limit - new_today)
 
     due.sort(
         key=lambda concept_id: (
@@ -398,7 +402,8 @@ def next_card(
         "new_today": new_today,
         "new_limit": new_limit,
         "new_remaining": new_remaining,
-        "new_limit_reached": bool(new) and new_remaining == 0,
+        "new_limit_reached": (not unlimited_new) and bool(new) and new_remaining == 0,
+        "unlimited": unlimited_new,
         "reviewed_today": reviewed_today,
         "total": len(all_ids),
         "caught_up": card is None,
