@@ -9,9 +9,6 @@
     <view wx:for="{{items}}" wx:key="concept_id" class="word-card card">
       <view class="word-card-head">
         <view class="word-term">{{item.term}}</view>
-      </view>
-      <view wx:if="{{item.definition || item.hasMore}}" class="word-summary">
-        <view wx:if="{{item.definition}}" class="word-def">{{item.definition}}</view>
         <text
           wx:if="{{item.hasMore}}"
           class="word-toggle"
@@ -19,6 +16,7 @@
           catchtap="toggleExpand"
         >{{item.expanded ? '收起' : '查看更多'}}</text>
       </view>
+      <view wx:if="{{item.definition}}" class="word-def">{{item.definition}}</view>
 
       <block wx:if="{{item.expanded}}">
         <view wx:if="{{item.showQuote}}" class="word-quote">{{item.quote}}</view>
