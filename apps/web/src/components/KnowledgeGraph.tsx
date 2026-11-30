@@ -12,7 +12,6 @@ import { useLanguage } from "@/lib/i18n";
 import type {
   KnowledgeGraphConcept,
   KnowledgeGraphMindNode,
-  KnowledgeGraphRelation,
   KnowledgeGraphSample,
   KnowledgeGraphTopic,
   KnowledgeGraphUnit,
@@ -23,12 +22,6 @@ const W = 960;
 const H = 720;
 const CX = 480;
 const CY = 360;
-const RELATION_LABELS: Record<string, string> = {
-  part_of: "组成",
-  broader_narrower: "上下位",
-  related_to: "相关",
-  same_name_different_sense: "同名异义",
-};
 const ROLE_LABELS: Record<string, string> = {
   core: "核心题",
   supporting: "辅助题",
@@ -159,13 +152,6 @@ function layoutMindSide(groups: MindGroup[]): MindSideGroup[] {
 
 function mindLeafWidth() {
   return 200;
-}
-
-function relationRows(concept: KnowledgeGraphConcept, lookup: Map<string, { topic: KnowledgeGraphTopic; concept: KnowledgeGraphConcept }>) {
-  return concept.relations.map((relation: KnowledgeGraphRelation) => ({
-    ...relation,
-    exists: lookup.has(relation.id),
-  }));
 }
 
 function StructureGraph({
@@ -1096,20 +1082,16 @@ function ConceptInspector({
   unit,
   topic,
   concept,
-  onOpenConcept,
   onBackTopic,
   onPreviewQuestion,
 }: {
   unit: KnowledgeGraphUnit;
   topic: KnowledgeGraphTopic;
   concept: KnowledgeGraphConcept;
-  onOpenConcept: (topicCode: string, conceptId: string) => void;
   onBackTopic: () => void;
   onPreviewQuestion: (questionId: string, sample?: KnowledgeGraphSample) => void;
 }) {
   const { t } = useLanguage();
-  const lookup = useMemo(() => conceptIndex(unit), [unit]);
-  const rows = relationRows(concept, lookup);
   return (
     <>
       <div className={styles.inspectorHead}>
@@ -1142,32 +1124,6 @@ function ConceptInspector({
               ? "Editor-written explanation · review against the 2027 textbook"
               : "AI-assisted explanation · review against the 2027 textbook"}
           </div>
-        )}
-      </section>
-
-      <section className={styles.section}>
-        <div className={styles.sectionLabel}>{t("教材关系")} <span>{t("{n} 条", { n: rows.length })}</span></div>
-        {rows.length ? (
-          <div className={styles.relationList}>
-            {rows.map((relation) => (
-              <button
-                key={`${relation.id}-${relation.type}-${relation.direction}`}
-                type="button"
-                className={styles.relationRow}
-                disabled={!relation.exists}
-                onClick={() => {
-                  if (relation.exists) onOpenConcept(lookup.get(relation.id)!.topic.code, relation.id);
-                }}
-              >
-                <span className={styles.relLabel}>{relation.label || t(RELATION_LABELS[relation.type] || "相关")}</span>
-                <span className={styles.relName}>{relation.name}</span>
-                <span className={styles.relMeta}>{relation.confidence ? `${Math.round(relation.confidence * 100)}%` : ""}</span>
-                {relation.evidence && <span className={styles.relEvidence}>{relation.evidence}</span>}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className={styles.empty}>{t("暂无教材显式关系。")}</div>
         )}
       </section>
 
@@ -1300,11 +1256,6 @@ export function KnowledgeGraph({
     setConceptId(nextConceptId || null);
   }
 
-  function openConcept(nextTopicCode: string, nextConceptId: string) {
-    setTopicCode(nextTopicCode);
-    setConceptId(nextConceptId);
-  }
-
   function selectConcept(nextConceptId: string) {
     setConceptId((current) => (current === nextConceptId ? null : nextConceptId));
   }
@@ -1410,7 +1361,6 @@ export function KnowledgeGraph({
             unit={unit}
             topic={selected.topic}
             concept={selected.concept}
-            onOpenConcept={openConcept}
             onBackTopic={() => { setConceptId(null); }}
             onPreviewQuestion={openQuestionPreview}
           />

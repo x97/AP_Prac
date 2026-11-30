@@ -1521,6 +1521,59 @@ def test_flashcards(client):
     assert all(item["stars"] == 5 for item in high_data["cards"])
 
 
+def test_flashcard_search(client):
+    login(client)
+
+    official = client.get("/api/v1/flashcards/search?q=memory&limit=20")
+    assert official.status_code == 200, official.text
+    body = official.json()
+    assert body["query"] == "memory"
+    assert body["cards"]
+    assert len(body["cards"]) <= 20
+    assert all(card["source"] == "official" for card in body["cards"])
+    # An exact term match is ranked above cards that only mention it.
+    assert body["cards"][0]["term"].lower() == "memory"
+    for card in body["cards"]:
+        assert card["term"]
+        assert card["definition"] or card["quote"]
+
+    exact = client.get("/api/v1/flashcards/search?q=Episodic%20memory")
+    assert exact.status_code == 200, exact.text
+    assert exact.json()["cards"][0]["term"] == "Episodic memory"
+
+    created = client.post(
+        "/api/v1/flashcards/custom",
+        json={
+            "term": "Memory palace",
+            "short_meaning": "A spatial mnemonic for memorizing lists.",
+            "detail_meaning": "Place items along a familiar route.",
+        },
+    )
+    assert created.status_code == 200, created.text
+    custom_id = created.json()["id"]
+
+    personal = client.get("/api/v1/flashcards/search?q=palace")
+    assert personal.status_code == 200, personal.text
+    cards = personal.json()["cards"]
+    assert cards[0]["source"] == "custom"
+    assert cards[0]["id"] == custom_id
+    assert cards[0]["term"] == "Memory palace"
+    assert cards[0]["quote"] == "Place items along a familiar route."
+
+    blank = client.get("/api/v1/flashcards/search?q=%20%20")
+    assert blank.status_code == 200, blank.text
+    assert blank.json() == {
+        "cards": [],
+        "total": 0,
+        "has_more": False,
+        "query": "",
+    }
+
+    wildcard = client.get("/api/v1/flashcards/search?q=%25")
+    assert wildcard.status_code == 200, wildcard.text
+    assert wildcard.json()["cards"] == []
+
+
 def test_flashcard_continuous_queue(client):
     login(client)
     first = client.get("/api/v1/flashcards/next")

@@ -1429,6 +1429,62 @@ class ContentStore:
                 out.append(detail)
         return out
 
+    def search_flashcard_concepts(
+        self, query: str, limit: int = 20
+    ) -> list[dict[str, Any]]:
+        """Search flashcard concepts by term, definition, quote, or topic.
+
+        Results are ranked by how closely the canonical term matches (exact,
+        prefix, then mention) and then by concept weight, so a term search is
+        never buried under cards that only mention the word in a definition.
+        """
+        q = (query or "").strip()
+        if not q or limit <= 0:
+            return []
+        escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        with self._know() as conn:
+            rows = conn.execute(
+                """
+                SELECT c.cluster_id
+                FROM concept_clusters c
+                JOIN knowledge_points k ON k.kp_id=c.canonical_kp_id
+                WHERE c.subject_id = :subject
+                  AND c.canonical_kp_id IS NOT NULL
+                  AND TRIM(COALESCE(c.canonical_name, '')) != ''
+                  AND (
+                    TRIM(COALESCE(k.plain_en, '')) != ''
+                    OR TRIM(COALESCE(k.definition_quote, '')) != ''
+                    OR TRIM(COALESCE(c.description, '')) != ''
+                  )
+                  AND (
+                    c.canonical_name LIKE :like ESCAPE '\\'
+                    OR k.plain_en LIKE :like ESCAPE '\\'
+                    OR k.definition_quote LIKE :like ESCAPE '\\'
+                    OR c.description LIKE :like ESCAPE '\\'
+                    OR COALESCE(c.topic, '') LIKE :like ESCAPE '\\'
+                  )
+                ORDER BY
+                  CASE
+                    WHEN LOWER(c.canonical_name) = LOWER(:exact) THEN 0
+                    WHEN LOWER(c.canonical_name) LIKE LOWER(:prefix) ESCAPE '\\' THEN 1
+                    ELSE 2
+                  END ASC,
+                  c.weight DESC,
+                  c.canonical_name
+                LIMIT :limit
+                """,
+                {
+                    "subject": self.subject_id,
+                    "exact": q,
+                    "prefix": f"{escaped}%",
+                    "like": f"%{escaped}%",
+                    "limit": int(limit),
+                },
+            ).fetchall()
+        ordered_ids = [row["cluster_id"] for row in rows]
+        details = self._concept_details(ordered_ids)
+        return [details[cid] for cid in ordered_ids if cid in details]
+
     # ------------------------------------------------------------------ assets
     def asset_url(self, path: str) -> str:
         return public_asset_url(

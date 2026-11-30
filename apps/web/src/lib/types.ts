@@ -503,6 +503,29 @@ export type Flashcard = {
   next_due_at: string | null;
 };
 
+export type FlashcardSearchResult = {
+  source: "official" | "custom";
+  id: string;
+  term: string;
+  definition: string;
+  quote: string;
+  topic: string | null;
+  ap_unit: string | null;
+  book_title: string | null;
+  section_heading: string | null;
+  ipa: string | null;
+  audio_url: string | null;
+  weight: number;
+  stars: number;
+};
+
+export type FlashcardSearchResponse = {
+  cards: FlashcardSearchResult[];
+  total: number;
+  has_more: boolean;
+  query: string;
+};
+
 export type FlashcardDeck = {
   cards: Flashcard[];
   stats: {

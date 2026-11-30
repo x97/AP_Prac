@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 
+import { FlashcardSearch } from "@/components/FlashcardSearch";
 import { FlashcardStudy } from "@/components/FlashcardStudy";
 import { MyFlashcards } from "@/components/MyFlashcards";
 import { useLanguage } from "@/lib/i18n";
@@ -129,6 +130,8 @@ export default function CardsPage() {
 
             </>
           )}
+
+          <FlashcardSearch />
         </div>
 
         {tab === "official" ? (

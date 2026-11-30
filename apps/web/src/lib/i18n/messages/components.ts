@@ -132,6 +132,18 @@ const messages: Record<string, string> = {
   // KnowledgeRail
   "近似匹配": "Approximate match",
 
+  // FlashcardSearch
+  "搜索卡片": "Search cards",
+  "搜索卡片失败": "Failed to search cards",
+  "输入术语或关键词": "Type a term or keyword",
+  "输入英文术语或关键词，最多显示 20 条结果。":
+    "Type an English term or keyword. Up to 20 results are shown.",
+  "没有找到匹配的卡片。": "No matching cards found.",
+  "结果较多，仅显示前 20 条。":
+    "There are more matches. Showing the first 20.",
+  "返回搜索结果": "Back to results",
+  "卡片详情": "Card details",
+
   // Theme accents (labels stay Chinese in lib/theme.ts as source keys)
   "经典蓝": "Classic blue",
   "海盐蓝": "Ocean blue",

@@ -72,7 +72,6 @@ export function QuestionView({
           )}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] faint font-mono hidden sm:inline">{question.question_id}</span>
           {!readOnly && (
             <button
               className="btn btn-ghost btn-sm"

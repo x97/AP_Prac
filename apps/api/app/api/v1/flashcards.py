@@ -5,7 +5,7 @@ from datetime import timedelta
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.api.v1.schemas import FlashcardReviewRequest
@@ -15,7 +15,7 @@ from app.core.db import get_db
 from app.core.deps import get_current_user, get_store
 from app.core.errors import AppError
 from app.core.time import as_utc, shanghai_date, utcnow
-from app.users.models import FlashcardReview, User
+from app.users.models import FlashcardReview, User, UserFlashcard
 
 router = APIRouter(prefix="/flashcards", tags=["flashcards"])
 
@@ -94,6 +94,52 @@ def _card_payload(detail: dict[str, Any], review: Optional[FlashcardReview]) -> 
         "last_rating": review.last_rating if review else None,
         "next_due_at": review.next_due_at if review else None,
     }
+
+
+def _search_payload(
+    *,
+    source: str,
+    card_id: str,
+    term: str,
+    definition: str,
+    quote: str,
+    topic: Optional[str] = None,
+    ap_unit: Optional[str] = None,
+    book_title: Optional[str] = None,
+    section_heading: Optional[str] = None,
+    ipa: Optional[str] = None,
+    audio_url: Optional[str] = None,
+    weight: float = 0.0,
+    stars: int = 0,
+) -> dict[str, Any]:
+    return {
+        "source": source,
+        "id": card_id,
+        "term": term,
+        "definition": definition,
+        "quote": quote,
+        "topic": topic,
+        "ap_unit": ap_unit,
+        "book_title": book_title,
+        "section_heading": section_heading,
+        "ipa": ipa,
+        "audio_url": audio_url,
+        "weight": weight,
+        "stars": stars,
+    }
+
+
+def _match_rank(term: str, query: str) -> int:
+    """Rank a result by term match: exact, prefix, then any mention."""
+    normalized_term = (term or "").strip().casefold()
+    normalized_query = query.strip().casefold()
+    if not normalized_query:
+        return 2
+    if normalized_term == normalized_query:
+        return 0
+    if normalized_term.startswith(normalized_query):
+        return 1
+    return 2
 
 
 @router.get("/preview")
@@ -416,6 +462,90 @@ def unfamiliar_cards(
         "limit": limit,
         "offset": offset,
         "has_more": offset + len(cards) < total,
+    }
+
+
+@router.get("/search")
+def search_cards(
+    q: str = Query(default="", max_length=120),
+    limit: int = Query(default=20, ge=1, le=50),
+    db: Session = Depends(get_db),
+    store: ContentStore = Depends(get_store),
+    user: User = Depends(get_current_user),
+):
+    """Search official concept cards and the caller's personal cards.
+
+    The two sources are merged and ranked together so an exact personal-card
+    match is not pushed below official cards that merely mention the keyword.
+    """
+    query = q.strip()
+    if not query:
+        return {"cards": [], "total": 0, "has_more": False, "query": ""}
+
+    official = [
+        _search_payload(
+            source="official",
+            card_id=detail["cluster_id"],
+            term=detail.get("canonical_name") or "",
+            definition=detail.get("plain_en") or "",
+            quote=detail.get("definition_quote") or "",
+            topic=detail.get("topic"),
+            ap_unit=detail.get("ap_unit"),
+            book_title=detail.get("book_title"),
+            section_heading=detail.get("section_heading"),
+            ipa=detail.get("ipa"),
+            audio_url=detail.get("audio_url"),
+            weight=float(detail.get("weight") or 0),
+            stars=_stars(float(detail.get("weight") or 0)),
+        )
+        for detail in store.search_flashcard_concepts(query, limit + 1)
+    ]
+
+    escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    like = f"%{escaped}%"
+    custom_rows = list(
+        db.scalars(
+            select(UserFlashcard)
+            .where(
+                UserFlashcard.user_id == user.id,
+                or_(
+                    UserFlashcard.term.ilike(like, escape="\\"),
+                    UserFlashcard.short_meaning.ilike(like, escape="\\"),
+                    UserFlashcard.detail_meaning.ilike(like, escape="\\"),
+                ),
+            )
+            .order_by(UserFlashcard.updated_at.desc())
+            .limit(limit + 1)
+        )
+    )
+    custom = [
+        _search_payload(
+            source="custom",
+            card_id=card.id,
+            term=card.term,
+            definition=card.short_meaning,
+            quote=card.detail_meaning or "",
+        )
+        for card in custom_rows
+    ]
+
+    ranked = sorted(
+        [
+            (_match_rank(item["term"], query), 0, item)
+            for item in official
+        ]
+        + [
+            (_match_rank(item["term"], query), 1, item)
+            for item in custom
+        ],
+        key=lambda entry: (entry[0], entry[1]),
+    )
+    cards = [entry[2] for entry in ranked[:limit]]
+    return {
+        "cards": cards,
+        "total": len(cards),
+        "has_more": len(ranked) > limit,
+        "query": query,
     }
 
 
