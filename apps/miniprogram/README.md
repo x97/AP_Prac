@@ -18,7 +18,7 @@
 - 卡片首页仍用公开预览接口做范围统计与教材展示，支持 `units=methods,1,2` 多选
 - Web 端每日新卡上限默认 60 张（账号级、多单元共享）；小程序端通过 `client=miniprogram` 跳过该上限，可以一直背
 - API 连不上时自动显示本地示例卡片，此时评分不落库
-- 暂不请求微信手机号授权；`POST /api/v1/auth/wechat/login` 已预留，配置 AppID/Secret 后可替换开发登录
+- 微信一键登录通过 `POST /api/v1/auth/wechat/login` 实现；生产 API 已配置 AppID/Secret，真机/体验版可直接用微信登录
 
 ## 本机运行
 
@@ -35,29 +35,45 @@ PYTHONPATH=. ../../.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
 apps/miniprogram
 ```
 
-3. AppID 先使用 `touristappid`，或者替换 `project.config.json` 里的 `appid` 为你自己的小程序 AppID。
+3. `project.config.json` 的 `appid` 已设为生产小程序 AppID `wx22f3701f39337977`；如果使用其他账号测试，替换成对应 AppID。
 
 4. 开发者工具 → 详情 → 本地设置：
 
 - 勾选「不校验合法域名、web-view、TLS 版本以及 HTTPS 证书」
 - 确保 `project.config.json` 的 `setting.urlCheck` 为 `false`
 
-5. 修改 `miniprogram/config.js` 里的 API 地址和开发登录账号。默认：
+5. `miniprogram/config.js` 会按运行环境选择 API 地址：
 
 ```js
-API_BASE_URL: "http://127.0.0.1:8000";
-DEV_PHONE: "13800138000";
-DEV_OTP: "246810";
+// 开发者工具（develop）→ http://127.0.0.1:8000
+// 体验版/正式版 → https://api.psyprac.com
 ```
 
-开发登录要求后端 `SMS_PROVIDER=dev`；如果设置了 `DEV_PHONE_ALLOWLIST`，该手机号必须在白名单里。dev OTP 默认限制为同一手机号 1 次/分钟、5 次/小时；登录成功后 token 会保存 30 天，通常只需登录一次。频繁退出/登录测试时可在 `apps/api/.env` 提高 `OTP_PHONE_PER_MINUTE` / `OTP_PHONE_PER_HOUR`。
+开发者工具里要连生产 API 时，可临时把 `resolveApiBaseUrl()` 的返回改成 `https://api.psyprac.com`，并勾选「不校验合法域名」；真机请用下面的体验版流程。
 
-真机调试时不能再用 `127.0.0.1`，需要改成电脑局域网 IP（手机和电脑同一 Wi-Fi），或在备案后改为 HTTPS 域名。
+## 真机 / 体验版测试
+
+1. 微信公众平台 → **开发管理 → 开发设置 → 服务器域名**：
+   - `request 合法域名`：`https://api.psyprac.com`
+   - `downloadFile 合法域名`：`https://api.psyprac.com`（卡片音频/图片）
+   - 域名已完成 ICP 备案后才能保存；刚备案通过时若提示未备案，可隔天再试。
+2. 开发者工具登录该小程序账号，点击「上传」，填写版本号。
+3. 微信公众平台 → 管理 → 版本管理 → 开发版本 → **设为体验版**，并添加体验成员。
+4. 手机扫码打开体验版。体验版的 `envVersion` 是 `trial`，`config.js` 会自动使用 `https://api.psyprac.com`。
+5. 登录方式：微信一键登录，或邮箱 + 密码/验证码。
+
+注意：
+
+- 开发者工具的「预览」二维码属于开发版，真机上仍按 `develop` 处理，会去连 `127.0.0.1`，手机打不开；真机测试请走「上传 → 体验版」。
+- 小程序备案审核中不影响开发工具联调和体验版内部测试；**提交审核和发布正式版**需要备案通过。
+- 微信一键登录要求 `project.config.json` 的 AppID 与后端 `WECHAT_MINI_APPID` 一致，并且当前微信已绑定为小程序开发者/体验成员。
+
 
 ## 已知限制
 
-- 登录按钮使用开发期固定测试手机号；所有开发设备共用同一账号，上线前应替换为微信登录。
-- 开发登录依赖后端 dev OTP，后端切到真实短信后不能直接使用。
+- 开发者工具「预览」真机仍走 `develop` 环境，连不到本机 `127.0.0.1`；真机联调请使用体验版。
+- 体验版/正式版会强校验服务器域名；开发者工具的「不校验合法域名」只对工具生效。
+- 微信一键登录要求 AppID/Secret 与后端一致，且开发者微信已绑定该小程序账号；不满足时可用邮箱登录。
 - 部分 Android 机型的系统字体可能缺少个别 IPA 字符；后续可加 Charis SIL/Doulos SIL 子集字体。
 - 真机播放音频需要使用可访问的 HTTPS 地址；本机 `127.0.0.1` 只在开发者工具里预览。
 
