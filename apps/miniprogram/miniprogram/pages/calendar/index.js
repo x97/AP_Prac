@@ -520,7 +520,7 @@ Page({
     ctx.setShadow(0, 4, 12, "rgba(16, 42, 107, 0.2)");
     ctx.setFillStyle("#FFFFFF");
     ctx.beginPath();
-    ctx.arc(504, barTop + 84, 62, 0, Math.PI * 2);
+    ctx.arc(504, barTop + 84, 65.1, 0, Math.PI * 2);
     ctx.fill();
     ctx.setShadow(0, 0, 0, "rgba(0, 0, 0, 0)");
 
