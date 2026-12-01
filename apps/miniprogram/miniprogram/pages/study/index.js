@@ -66,8 +66,8 @@ Page({
       this.windowWidth = 375;
     }
     this.swipeThreshold = Math.max(
-      70,
-      Math.min(110, this.windowWidth * 0.2),
+      48,
+      Math.min(72, this.windowWidth * 0.15),
     );
     this.setData({ custom: this.custom, canNote: api.hasToken() });
     if (api.hasToken()) this.loadNoteMap();
