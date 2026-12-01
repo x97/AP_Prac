@@ -3,44 +3,135 @@
   background: var(--bg);
 }
 
-.profile-card {
+.me-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24rpx 0 8rpx;
+}
+
+.hero-avatar-wrap {
   display: flex;
   align-items: center;
-  gap: 22rpx;
-  padding: 32rpx;
-  margin-top: 8rpx;
+  justify-content: center;
+  width: 160rpx;
+  height: 160rpx;
+  border: 1rpx solid #dfe5f5;
+  border-radius: 50%;
+  background: #f4f6fd;
+}
+
+.hero-avatar {
+  width: 112rpx;
+  height: 112rpx;
+}
+
+.checkin-badge {
+  position: absolute;
+  top: 82rpx;
+  left: calc(50% + 36rpx);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2rpx;
+  padding: 8rpx 16rpx 8rpx 20rpx;
+  border: 1rpx solid #cfe5d4;
+  border-radius: 999rpx;
+  background: #eaf6ec;
+  color: #1f6b3a;
+  font-size: 21rpx;
+  font-weight: 600;
+  line-height: 1.2;
+  box-shadow: 0 4rpx 14rpx rgba(31, 107, 58, 0.08);
+}
+
+.checkin-arrow {
+  margin-top: -2rpx;
+  color: #4f8d64;
+  font-size: 25rpx;
+  font-weight: 500;
+}
+
+.hero-name {
+  max-width: 70%;
+  margin-top: 22rpx;
+  overflow: hidden;
+  font-family: "Times New Roman", "Songti SC", "STSong", Georgia, serif;
+  font-size: 40rpx;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hero-sub {
+  max-width: 76%;
+  margin-top: 4rpx;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 22rpx;
+  line-height: 1.5;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-grid {
+  display: flex;
+  margin-top: 34rpx;
+  padding: 28rpx 4rpx 24rpx;
   border: 1rpx solid var(--line);
   border-radius: 24rpx;
   background: var(--surface);
 }
 
-.profile-logo {
-  flex: 0 0 auto;
+.quick-item {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 6rpx;
+}
+
+.quick-item + .quick-item::before {
+  content: "";
+  position: absolute;
+  top: 10rpx;
+  bottom: 10rpx;
+  left: 0;
+  width: 1rpx;
+  background: var(--line);
+}
+
+.quick-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 88rpx;
   height: 88rpx;
+  border-radius: 28rpx;
+  background: var(--surface-2);
 }
 
-.profile-copy {
-  flex: 1;
-  min-width: 0;
+.quick-icon image {
+  width: 52rpx;
+  height: 52rpx;
 }
 
-.profile-name {
-  margin-bottom: 4rpx;
-  font-family: "Times New Roman", "Songti SC", "STSong", Georgia, serif;
-  font-size: 38rpx;
+.quick-label {
+  font-size: 25rpx;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  line-height: 1.4;
 }
 
-.profile-status {
-  flex: 0 0 auto;
-  padding: 8rpx 16rpx;
-  border-radius: 999rpx;
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-size: 19rpx;
-  letter-spacing: 0.04em;
+.quick-count {
+  color: var(--faint);
+  font-size: 20rpx;
+  line-height: 1.3;
 }
 
 .row-label {
@@ -52,7 +143,7 @@
 }
 
 .guest-card {
-  margin-top: 28rpx;
+  margin-top: 36rpx;
   padding: 36rpx 32rpx;
 }
 

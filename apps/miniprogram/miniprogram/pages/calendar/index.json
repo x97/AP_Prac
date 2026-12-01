@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "学习日历",
+  "backgroundColor": "#F7F6F2",
+  "backgroundTextStyle": "dark",
+  "enablePullDownRefresh": true,
+  "usingComponents": {}
+}

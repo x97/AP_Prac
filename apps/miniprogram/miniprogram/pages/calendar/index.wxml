@@ -1,0 +1,102 @@
+<view class="page calendar-page">
+  <view class="cal-head">
+    <view class="eyebrow">CHECK-IN</view>
+    <view class="page-title">学习日历</view>
+    <view class="cal-sub">翻过的每一张卡，都会在这里留下痕迹。</view>
+  </view>
+
+  <block wx:if="{{loading}}">
+    <view class="cal-loading">
+      <view class="skeleton streak-skeleton"></view>
+      <view class="skeleton month-skeleton"></view>
+      <view class="skeleton month-skeleton"></view>
+    </view>
+  </block>
+
+  <block wx:elif="{{error}}">
+    <view class="cal-error card">
+      <view class="error-title">打卡记录没有加载出来</view>
+      <view class="error-sub">{{error}}</view>
+      <button class="btn cal-retry" hover-class="btn-hover" bindtap="onRetry">重新加载</button>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view class="streak-card">
+      <view class="streak-head">
+        <view>
+          <view class="streak-label">连续打卡</view>
+          <view class="streak-value">
+            <text class="streak-num">{{streakDays}}</text>
+            <text class="streak-unit">天</text>
+          </view>
+        </view>
+        <view class="streak-icon">
+          <image src="/assets/icons/me-cards.svg" mode="aspectFit" />
+        </view>
+      </view>
+      <view class="streak-meta">
+        <view class="meta-item">
+          <text class="meta-num">{{bestStreak}}</text>
+          <text class="meta-label">最长连续</text>
+        </view>
+        <view class="meta-line"></view>
+        <view class="meta-item">
+          <text class="meta-num">{{totalDays}}</text>
+          <text class="meta-label">累计打卡</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="cal-actions">
+      <button class="cal-action cal-action-primary" open-type="share" hover-class="action-hover">
+        分享给好友
+      </button>
+      <button class="cal-action" hover-class="action-hover" bindtap="onSavePoster" loading="{{savingPoster}}">
+        保存海报
+      </button>
+    </view>
+
+    <view wx:if="{{totalDays === 0}}" class="cal-empty card">
+      <view class="empty-title">还没有打卡记录</view>
+      <view class="empty-sub">去单词卡页面翻几张卡，今天就会亮起来。</view>
+    </view>
+
+    <view class="months">
+      <view wx:for="{{months}}" wx:key="key" class="month-card card">
+        <view class="month-head">
+          <view class="month-title">{{item.label}}</view>
+          <view class="month-count">{{item.activeDays}} 天</view>
+        </view>
+        <view class="week-row">
+          <view wx:for="{{weekdays}}" wx:key="*this" class="week-cell">{{item}}</view>
+        </view>
+        <view class="day-grid">
+          <view
+            wx:for="{{item.cells}}"
+            wx:for-item="cell"
+            wx:for-index="cellIndex"
+            wx:key="key"
+            class="day-cell"
+          >
+            <view
+              wx:if="{{!cell.blank}}"
+              class="day-circle {{cell.active ? 'is-active' : ''}} {{cell.today ? 'is-today' : ''}} {{cell.future ? 'is-future' : ''}}"
+            >
+              <text>{{cell.day}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="cal-note">打卡记录按北京时间统计，每次复习单词卡都会计入当天。</view>
+    <view class="footer-brand">PsyPrac · AP Psychology</view>
+  </block>
+
+  <canvas
+    canvas-id="posterCanvas"
+    class="poster-canvas"
+    style="width: 600px; height: 840px;"
+  ></canvas>
+</view>

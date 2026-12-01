@@ -1,32 +1,41 @@
 <view class="page me-page">
-  <view class="profile-card">
-    <image class="profile-logo" src="/assets/brand/psyprac-logo-sm.png" mode="aspectFit" />
-    <view class="profile-copy">
-      <view class="profile-name">PsyPrac</view>
-      <view class="eyebrow">AP PSYCHOLOGY · 2027</view>
+  <view class="me-hero">
+    <view class="hero-avatar-wrap">
+      <image class="hero-avatar" src="/assets/icons/avatar.svg" mode="aspectFit" />
     </view>
-    <view class="profile-status">{{loggedIn ? '已登录' : '体验模式'}}</view>
+    <view class="checkin-badge" bindtap="onCalendar">
+      <text>{{loggedIn ? '打卡 ' + streakDays + ' 天' : '登录后打卡'}}</text>
+      <text class="checkin-arrow">›</text>
+    </view>
+    <view class="hero-name">{{nickname || 'PsyPrac 学员'}}</view>
+    <view class="hero-sub">{{loggedIn ? emailLabel : 'AP Psychology 记忆卡片'}}</view>
+  </view>
+
+  <view wx:if="{{loggedIn}}" class="quick-grid">
+    <view class="quick-item" bindtap="onMyCards">
+      <view class="quick-icon">
+        <image src="/assets/icons/me-cards.svg" mode="aspectFit" />
+      </view>
+      <view class="quick-label">我的卡片</view>
+      <view class="quick-count">{{myCardsLabel}}</view>
+    </view>
+    <view class="quick-item" bindtap="onNotes">
+      <view class="quick-icon">
+        <image src="/assets/icons/me-notes.svg" mode="aspectFit" />
+      </view>
+      <view class="quick-label">笔记本</view>
+      <view class="quick-count">{{notesLabel}}</view>
+    </view>
+    <view class="quick-item" bindtap="onUnfamiliar">
+      <view class="quick-icon">
+        <image src="/assets/icons/me-unfamiliar.svg" mode="aspectFit" />
+      </view>
+      <view class="quick-label">仍不熟悉</view>
+      <view class="quick-count">{{unfamiliarLabel}}</view>
+    </view>
   </view>
 
   <block wx:if="{{loggedIn}}">
-    <view class="section-head">
-      <view class="section-title">学习</view>
-    </view>
-    <view class="row-group card">
-      <view class="row" bindtap="onMyCards">
-        <view class="row-label">我的卡片</view>
-        <view class="row-value row-action">{{myCardsLabel}} ›</view>
-      </view>
-      <view class="row" bindtap="onNotes">
-        <view class="row-label">笔记</view>
-        <view class="row-value row-action">{{notesLabel}} ›</view>
-      </view>
-      <view class="row" bindtap="onUnfamiliar">
-        <view class="row-label">知识当前仍不熟悉</view>
-        <view class="row-value row-action">{{unfamiliarLabel}} ›</view>
-      </view>
-    </view>
-
     <view class="section-head">
       <view class="section-title">账号</view>
     </view>
@@ -51,7 +60,7 @@
       <view class="guest-eyebrow">GUEST MODE</view>
       <view class="guest-title">先体验，再登录</view>
       <view class="guest-sub">
-        体验模式可以浏览卡片、翻卡和收藏生词。登录后可保存学习进度、个人卡片和账号数据。
+        体验模式可以浏览卡片、翻卡和收藏生词。登录后可保存学习进度、打卡记录和个人卡片。
       </view>
       <button class="btn btn-primary guest-btn" hover-class="btn-hover" bindtap="onLogin">
         登录 / 注册
@@ -69,6 +78,10 @@
     </view>
     <view class="row" bindtap="onFullVersion">
       <view class="row-label">体验完整版</view>
+      <view class="row-value row-action">›</view>
+    </view>
+    <view class="row" bindtap="onOfficialAccount">
+      <view class="row-label">关注公众号</view>
       <view class="row-value row-action">›</view>
     </view>
     <view class="row">

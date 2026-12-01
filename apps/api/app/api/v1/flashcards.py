@@ -15,6 +15,7 @@ from app.core.db import get_db
 from app.core.deps import get_current_user, get_store
 from app.core.errors import AppError
 from app.core.time import as_utc, shanghai_date, utcnow
+from app.services import flashcard_activity
 from app.users.models import FlashcardReview, User, UserFlashcard
 
 router = APIRouter(prefix="/flashcards", tags=["flashcards"])
@@ -470,6 +471,14 @@ def unfamiliar_cards(
     }
 
 
+@router.get("/activity")
+def activity(
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    return flashcard_activity.activity(db, user.id)
+
+
 @router.get("/search")
 def search_cards(
     q: str = Query(default="", max_length=120),
@@ -597,6 +606,7 @@ def review_card(
     review.last_rating = body.rating
     review.last_reviewed_at = now
     review.updated_at = now
+    flashcard_activity.record_review_day(db, user.id, body.rating)
     db.commit()
     return {
         "concept_id": concept_id,

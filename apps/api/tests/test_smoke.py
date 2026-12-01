@@ -398,6 +398,23 @@ def test_wechat_bind_email_merges_virtual_account(client, monkeypatch):
     assert me.json()["user"]["id"] == target_id
 
 
+def test_flashcard_activity_calendar(client):
+    from app.core.time import shanghai_date, utcnow
+
+    login(client)
+    card = client.get("/api/v1/flashcards/preview?limit=1").json()["cards"][0]
+    reviewed = client.post(
+        f"/api/v1/flashcards/{card['concept_id']}/review",
+        json={"rating": "known"},
+    )
+    assert reviewed.status_code == 200, reviewed.text
+    activity = client.get("/api/v1/flashcards/activity").json()
+    today = shanghai_date(utcnow()).isoformat()
+    assert activity["streak_days"] >= 1
+    assert activity["total_days"] >= 1
+    assert any(item["day"] == today for item in activity["days"])
+
+
 def test_flashcard_wordbook_and_concept_notes(client):
     login(client)
     card = client.get("/api/v1/flashcards/preview?limit=1").json()["cards"][0]

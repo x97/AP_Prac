@@ -366,6 +366,10 @@ function getUnfamiliar(limit, offset) {
   }));
 }
 
+function getFlashcardActivity() {
+  return request("/api/v1/flashcards/activity");
+}
+
 function getMyCards() {
   return request("/api/v1/flashcards/custom");
 }
@@ -622,6 +626,7 @@ module.exports = {
   getNext,
   reviewCard,
   getUnfamiliar,
+  getFlashcardActivity,
   getMyCards,
   createMyCard,
   updateMyCard,

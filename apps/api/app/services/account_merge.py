@@ -13,6 +13,7 @@ from app.users.models import (
     Attempt,
     Bookmark,
     Event,
+    FlashcardDailyStat,
     FlashcardReview,
     Note,
     PracticeSession,
@@ -119,6 +120,26 @@ def _merge_flashcard_reviews(db: Session, source_id: str, target_id: str) -> int
         ):
             existing.next_due_at = row.next_due_at
         existing.created_at = min(existing.created_at, row.created_at)
+        db.delete(row)
+    return len(rows)
+
+
+def _merge_flashcard_daily_stats(db: Session, source_id: str, target_id: str) -> int:
+    rows = list(
+        db.scalars(
+            select(FlashcardDailyStat).where(
+                FlashcardDailyStat.user_id == source_id
+            )
+        )
+    )
+    for row in rows:
+        existing = db.get(FlashcardDailyStat, (target_id, row.day))
+        if not existing:
+            row.user_id = target_id
+            continue
+        existing.reviews += row.reviews
+        existing.known += row.known
+        existing.updated_at = max(existing.updated_at, row.updated_at)
         db.delete(row)
     return len(rows)
 
@@ -363,6 +384,9 @@ def merge_users(db: Session, source: User, target: User) -> dict[str, int]:
     counts["question_stats"] = _merge_question_stats(db, source.id, target.id)
     counts["daily_stats"] = _merge_daily_stats(db, source.id, target.id)
     counts["flashcard_reviews"] = _merge_flashcard_reviews(db, source.id, target.id)
+    counts["flashcard_daily_stats"] = _merge_flashcard_daily_stats(
+        db, source.id, target.id
+    )
     counts["user_flashcards"] = _merge_user_flashcards(db, source.id, target.id)
     counts["entitlements"] = _merge_entitlements(db, source.id, target.id)
     counts["bookmarks"] = _merge_bookmarks(db, source.id, target.id)

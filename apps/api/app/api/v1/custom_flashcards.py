@@ -16,6 +16,7 @@ from app.core.db import get_db
 from app.core.deps import get_current_user
 from app.core.errors import AppError
 from app.core.time import as_utc, shanghai_date, utcnow
+from app.services import flashcard_activity
 from app.users.models import User, UserFlashcard
 
 router = APIRouter(prefix="/flashcards/custom", tags=["flashcards"])
@@ -322,6 +323,7 @@ def review_card(
     card.last_rating = body.rating
     card.last_reviewed_at = now
     card.updated_at = now
+    flashcard_activity.record_review_day(db, user.id, body.rating)
     db.commit()
     return {
         "concept_id": card.id,

@@ -448,6 +448,20 @@ class FlashcardReview(Base):
     )
 
 
+class FlashcardDailyStat(Base):
+    __tablename__ = "flashcard_daily_stats"
+
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    reviews: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    known: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+
 class UserFlashcard(Base):
     __tablename__ = "user_flashcards"
     __table_args__ = (

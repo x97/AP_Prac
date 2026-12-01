@@ -1,8 +1,12 @@
 const api = require("../../services/api");
+const { OFFICIAL_ACCOUNT_ID } = require("../../config");
 
 Page({
   data: {
     loggedIn: false,
+    nickname: "",
+    heroSub: "AP Psychology 记忆卡片",
+    streakDays: 0,
     unfamiliarLabel: "—",
     myCardsLabel: "—",
     notesLabel: "—",
@@ -21,6 +25,9 @@ Page({
     });
     if (!signedIn) {
       this.setData({
+        nickname: "",
+        heroSub: "AP Psychology 记忆卡片",
+        streakDays: 0,
         emailLabel: "未绑定",
         unfamiliarLabel: "—",
         myCardsLabel: "—",
@@ -29,9 +36,25 @@ Page({
       return;
     }
     this.loadProfile();
+    this.loadActivity();
     this.loadUnfamiliarCount();
     this.loadMyCardsCount();
     this.loadNotesCount();
+  },
+
+  loadActivity() {
+    if (!api.hasToken()) return;
+    api.getFlashcardActivity().then(
+      (data) => {
+        this.setData({ streakDays: Number((data && data.streak_days) || 0) });
+      },
+      (err) => {
+        if (err && err.authRequired) {
+          api.clearSession();
+          wx.reLaunch({ url: "/pages/login/index" });
+        }
+      },
+    );
   },
 
   loadProfile() {
@@ -51,8 +74,49 @@ Page({
 
   applyUser(user) {
     if (!user) return;
+    const nickname = String(user.nickname || "").trim();
+    const maskedEmail = String(user.email_masked || "").trim();
     this.setData({
-      emailLabel: user.email_masked || "未绑定",
+      nickname,
+      heroSub: maskedEmail || "微信账号",
+      emailLabel: maskedEmail || "未绑定",
+    });
+  },
+
+  onCalendar() {
+    if (!api.hasToken()) {
+      this.onLogin();
+      return;
+    }
+    wx.navigateTo({ url: "/pages/calendar/index" });
+  },
+
+  onOfficialAccount() {
+    if (typeof wx.openOfficialAccountProfile === "function") {
+      wx.openOfficialAccountProfile({
+        username: OFFICIAL_ACCOUNT_ID,
+        fail: () => this.copyOfficialAccount(),
+      });
+      return;
+    }
+    this.copyOfficialAccount();
+  },
+
+  copyOfficialAccount() {
+    wx.showModal({
+      title: "关注公众号",
+      content: `公众号 ID：${OFFICIAL_ACCOUNT_ID}\n\n复制后可在微信搜索并关注。`,
+      confirmText: "复制 ID",
+      cancelText: "取消",
+      success: (res) => {
+        if (!res.confirm) return;
+        wx.setClipboardData({
+          data: OFFICIAL_ACCOUNT_ID,
+          success: () => {
+            wx.showToast({ title: "公众号 ID 已复制", icon: "none" });
+          },
+        });
+      },
     });
   },
 

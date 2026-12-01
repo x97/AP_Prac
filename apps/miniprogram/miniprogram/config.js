@@ -22,6 +22,7 @@ module.exports = {
   BRAND_NAME: "PsyPrac",
   BRAND_DOMAIN: "psyprac.com",
   MINIAPP_DOMAIN: "miniapp.psyprac.com",
+  OFFICIAL_ACCOUNT_ID: "gh_4e_7a02812fe2",
   // 生产：微信公众平台 → 开发管理 → 服务器域名，把
   // https://api.psyprac.com 加入 request 合法域名；音频/图片若通过
   // wx.downloadFile 加载，也加入 downloadFile 合法域名。
