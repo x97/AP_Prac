@@ -53,6 +53,8 @@ function buildMonth(year, month, dayMap, today) {
   const key = monthKey(year, month);
   const cells = [];
   let activeDays = 0;
+  let monthStreak = 0;
+  let run = 0;
   let blankIndex = 0;
 
   const pushBlank = () => {
@@ -65,7 +67,13 @@ function buildMonth(year, month, dayMap, today) {
     const dateKey = dayKey(year, month, day);
     const stat = dayMap[dateKey];
     const active = Boolean(stat);
-    if (active) activeDays += 1;
+    if (active) {
+      activeDays += 1;
+      run += 1;
+      if (run > monthStreak) monthStreak = run;
+    } else {
+      run = 0;
+    }
     cells.push({
       key: dateKey,
       blank: false,
@@ -84,6 +92,7 @@ function buildMonth(year, month, dayMap, today) {
     month,
     cells,
     activeDays,
+    bestStreak: monthStreak,
   };
 }
 
@@ -116,7 +125,6 @@ Page({
     monthLeaveClass: "",
     weekdays: WEEKDAYS,
     savingPoster: false,
-    todayLabel: "",
   },
 
   onLoad() {
@@ -210,7 +218,6 @@ Page({
           monthAnim: "",
           monthEnterClass: "",
           monthLeaveClass: "",
-          todayLabel: this.formatDayLabel(this.todayKey),
         });
       },
       (err) => {
@@ -239,12 +246,6 @@ Page({
     );
     this.monthCache[key] = month;
     return month;
-  },
-
-  formatDayLabel(key) {
-    const parts = parseDay(key);
-    if (!parts.year) return "";
-    return `${parts.year}年${parts.month}月${parts.day}日`;
   },
 
   onMonthTouchStart(event) {
@@ -409,7 +410,7 @@ Page({
   drawPoster(done) {
     const ctx = wx.createCanvasContext("posterCanvas", this);
     const month = this.data.currentMonth;
-    const streak = Number(this.data.streakDays || 0);
+    const streak = Number((month && month.bestStreak) || 0);
     const barTop = POSTER_HEIGHT - POSTER_BAR_HEIGHT;
 
     ctx.setFillStyle("#F7F6F2");
@@ -426,32 +427,28 @@ Page({
     ctx.fillText("PSYPRAC · AP PSYCHOLOGY", 44, 56);
 
     ctx.setFillStyle("#1C1F24");
-    ctx.setFontSize(42);
-    ctx.fillText("单词卡打卡", 42, 102);
+    ctx.setFontSize(54);
+    ctx.fillText(month ? `${month.month}月` : "", 42, 122);
 
     ctx.setFillStyle("#9AA1AC");
-    ctx.setFontSize(17);
-    ctx.fillText(this.data.todayLabel || "", 44, 132);
+    ctx.setFontSize(18);
+    ctx.fillText(`单词卡打卡 · ${month ? month.year : ""}`, 44, 152);
 
     ctx.setFillStyle("#5D78B8");
     ctx.setFontSize(18);
-    ctx.fillText("连续打卡", 44, 182);
+    ctx.fillText("连续打卡", 44, 196);
 
     ctx.setFillStyle("#2F5BE8");
     ctx.setFontSize(90);
     const streakText = String(streak);
     const streakWidth = ctx.measureText(streakText).width;
-    ctx.fillText(streakText, 42, 254);
+    ctx.fillText(streakText, 42, 268);
     ctx.setFontSize(24);
-    ctx.fillText("天", 42 + streakWidth + 10, 254);
+    ctx.fillText("天", 42 + streakWidth + 10, 268);
 
     ctx.setFillStyle("#5D78B8");
     ctx.setFontSize(18);
-    ctx.fillText(`本月打卡 ${month ? month.activeDays : 0} 天`, 44, 286);
-
-    ctx.setFillStyle("#1C1F24");
-    ctx.setFontSize(24);
-    ctx.fillText(month ? month.label : "", 44, 338);
+    ctx.fillText(`打卡 ${month ? month.activeDays : 0} 天`, 44, 300);
 
     if (month) {
       ctx.setFillStyle("#9AA1AC");
