@@ -1,0 +1,137 @@
+.notes-page {
+  padding-bottom: calc(120rpx + env(safe-area-inset-bottom));
+  background: var(--bg);
+}
+
+.notes-head {
+  margin-top: 8rpx;
+}
+
+.page-title {
+  margin-top: 8rpx;
+  font-family: "Times New Roman", "Songti SC", "STSong", Georgia, serif;
+  font-size: 56rpx;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.notes-sub {
+  margin-top: 12rpx;
+  color: var(--muted);
+  font-size: 23rpx;
+  line-height: 1.6;
+}
+
+.notes-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  margin-top: 28rpx;
+}
+
+.notes-skeleton {
+  height: 220rpx;
+  border-radius: 22rpx;
+}
+
+.notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18rpx;
+  margin-top: 28rpx;
+}
+
+.note-card {
+  padding: 24rpx 26rpx;
+}
+
+.note-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.note-term {
+  flex: 1;
+  min-width: 0;
+  font-family: "Times New Roman", "Songti SC", "STSong", Georgia, serif;
+  font-size: 34rpx;
+  font-weight: 600;
+  line-height: 1.3;
+  word-break: normal;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.note-date {
+  flex: 0 0 auto;
+  color: var(--faint);
+  font-size: 20rpx;
+  white-space: nowrap;
+}
+
+.note-def {
+  margin-top: 10rpx;
+  color: var(--muted);
+  font-size: 23rpx;
+  line-height: 1.55;
+}
+
+.note-content {
+  margin-top: 16rpx;
+  padding: 16rpx 18rpx;
+  border-radius: 14rpx;
+  background: var(--surface-2);
+  font-size: 25rpx;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.note-origin {
+  margin-top: 12rpx;
+  color: var(--faint);
+  font-size: 20rpx;
+}
+
+.notes-foot {
+  padding: 28rpx 0 8rpx;
+  color: var(--faint);
+  font-size: 21rpx;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+.notes-empty {
+  margin-top: 30rpx;
+  padding: 56rpx 36rpx;
+  text-align: center;
+}
+
+.empty-title {
+  font-family: "Times New Roman", "Songti SC", "STSong", Georgia, serif;
+  font-size: 32rpx;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.empty-sub {
+  margin-top: 10rpx;
+  color: var(--muted);
+  font-size: 23rpx;
+  line-height: 1.6;
+}
+
+.empty-btn {
+  margin-top: 28rpx;
+}
+
+.notes-error {
+  margin-top: 20rpx;
+  color: var(--danger);
+  font-size: 22rpx;
+  text-align: center;
+}

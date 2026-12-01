@@ -26,6 +26,7 @@ Page({
 
   onLoad() {
     this.wasSignedIn = api.hasToken();
+    if (this.wasSignedIn) api.refreshWordbookCache().catch(() => {});
     this.loadPreview();
   },
 

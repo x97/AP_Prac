@@ -24,6 +24,7 @@ Page({
   },
 
   onLoad() {
+    this.expanded = {};
     this.reload();
   },
 
@@ -101,12 +102,35 @@ Page({
     );
   },
 
+  decorate(card) {
+    const definition = (card.definition || "").trim();
+    const quote = (card.quote || "").trim();
+    const showQuote = Boolean(quote && quote !== definition);
+    return {
+      ...card,
+      lastReviewedLabel: formatDate(card.last_reviewed_at),
+      showQuote,
+      hasMore: Boolean(showQuote || card.origin || card.book_title),
+      expanded: Boolean(this.expanded && this.expanded[card.concept_id]),
+    };
+  },
+
+  toggleExpand(event) {
+    const id = event.currentTarget.dataset.id;
+    if (!this.expanded) this.expanded = {};
+    this.expanded[id] = !this.expanded[id];
+    this.setData({
+      items: this.data.items.map((item) =>
+        item.concept_id === id
+          ? { ...item, expanded: Boolean(this.expanded[id]) }
+          : item,
+      ),
+    });
+  },
+
   fetchPage(offset) {
     return api.getUnfamiliar(UNFAMILIAR_PAGE_SIZE, offset).then((data) => ({
-      items: (data.cards || []).map((card) => ({
-        ...card,
-        lastReviewedLabel: formatDate(card.last_reviewed_at),
-      })),
+      items: (data.cards || []).map((card) => this.decorate(card)),
       total: Number(data.total || 0),
       hasMore: Boolean(data.has_more),
     }));

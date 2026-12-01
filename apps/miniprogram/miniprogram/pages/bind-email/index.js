@@ -140,13 +140,21 @@ Page({
           password: "",
           code: "",
           devCode: "",
-          notice: res.merged ? "已合并到该邮箱账号" : "邮箱绑定成功",
+          notice: res.merge_pending
+            ? "邮箱绑定成功，学习数据正在后台合并"
+            : res.merged
+              ? "已合并到该邮箱账号"
+              : "邮箱绑定成功",
         });
         wx.showToast({
-          title: res.merged ? "学习数据已合并" : "邮箱绑定成功",
+          title: res.merge_pending
+            ? "绑定成功，数据合并中"
+            : res.merged
+              ? "学习数据已合并"
+              : "邮箱绑定成功",
           icon: "success",
         });
-        setTimeout(() => wx.navigateBack(), 900);
+        setTimeout(() => wx.navigateBack(), res.merge_pending ? 1400 : 900);
       },
       (err) => {
         this.setData({

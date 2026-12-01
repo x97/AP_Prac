@@ -9,7 +9,7 @@ from datetime import timedelta
 from typing import Optional
 
 from fastapi import Request, Response
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -136,9 +136,37 @@ def mask_phone(phone: Optional[str]) -> Optional[str]:
     return phone
 
 
+def _device_type_from_request(request: Request) -> str:
+    explicit = (request.headers.get("x-device-type") or "").strip().lower()
+    if explicit in {"desktop", "phone", "tablet"}:
+        return explicit
+    ua = (request.headers.get("user-agent") or "").lower()
+    if "ipad" in ua or "tablet" in ua or "playbook" in ua or "silk" in ua:
+        return "tablet"
+    if "iphone" in ua or "ipod" in ua or "mobile" in ua:
+        return "phone"
+    if "android" in ua:
+        # Android tablets usually omit "Mobile" from their UA.
+        return "tablet"
+    return "desktop"
+
+
 def create_session(db: Session, user: User, request: Request, settings: Settings) -> str:
     token = new_session_token()
     expires = utcnow() + timedelta(days=settings.session_days)
+    device_type = _device_type_from_request(request)
+    # One live session per device class: a new phone login invalidates the old
+    # phone session, while a desktop or tablet session is left untouched.
+    # ``device_type IS NULL`` covers rows created before this column existed.
+    db.execute(
+        delete(UserSession).where(
+            UserSession.user_id == user.id,
+            or_(
+                UserSession.device_type == device_type,
+                UserSession.device_type.is_(None),
+            ),
+        )
+    )
     db.add(
         UserSession(
             user_id=user.id,
@@ -146,6 +174,7 @@ def create_session(db: Session, user: User, request: Request, settings: Settings
             expires_at=expires,
             ip=client_ip(request),
             user_agent=(request.headers.get("user-agent") or "")[:256],
+            device_type=device_type,
         )
     )
     user.last_login_at = utcnow()

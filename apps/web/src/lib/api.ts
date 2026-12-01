@@ -42,6 +42,18 @@ function currentLang(): "zh" | "en" {
   }
 }
 
+function deviceTypeHeader(): "desktop" | "phone" | "tablet" {
+  if (typeof navigator === "undefined") return "desktop";
+  const ua = navigator.userAgent;
+  if (/iPad|Tablet|PlayBook|Silk/i.test(ua)) return "tablet";
+  // iPadOS Safari reports a Macintosh UA; multi-touch distinguishes it.
+  if (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1) return "tablet";
+  // Android tablets usually omit "Mobile" from their UA.
+  if (/Android/i.test(ua) && !/Mobile/i.test(ua)) return "tablet";
+  if (/Mobile|iPhone|iPod|Android/i.test(ua)) return "phone";
+  return "desktop";
+}
+
 function uiText(zh: string, vars?: Record<string, string | number>): string {
   const template = currentLang() === "zh" ? zh : (commonMessages[zh] ?? zh);
   if (!vars) return template;
@@ -213,6 +225,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (init.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
+  headers.set("X-Device-Type", deviceTypeHeader());
   const secure = await secureRequestKey(method, path);
   if (secure) headers.set("X-Content-Pubkey", secure.header);
   const res = await fetch(`${API_BASE}${path}`, {

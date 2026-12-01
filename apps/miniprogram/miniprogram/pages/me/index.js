@@ -5,6 +5,7 @@ Page({
     loggedIn: false,
     unfamiliarLabel: "—",
     myCardsLabel: "—",
+    notesLabel: "—",
     syncLabel: "—",
     emailLabel: "未绑定",
   },
@@ -23,12 +24,14 @@ Page({
         emailLabel: "未绑定",
         unfamiliarLabel: "—",
         myCardsLabel: "—",
+        notesLabel: "—",
       });
       return;
     }
     this.loadProfile();
     this.loadUnfamiliarCount();
     this.loadMyCardsCount();
+    this.loadNotesCount();
   },
 
   loadProfile() {
@@ -108,6 +111,31 @@ Page({
     wx.navigateTo({ url: "/pages/my-cards/index" });
   },
 
+  loadNotesCount() {
+    if (!api.hasToken()) {
+      this.setData({ notesLabel: "—" });
+      return;
+    }
+    this.setData({ notesLabel: "…" });
+    api.getNoteCounts().then(
+      (data) => {
+        this.setData({ notesLabel: `${Number(data.concept || 0)} 条` });
+      },
+      (err) => {
+        if (err && err.authRequired) {
+          api.clearSession();
+          wx.reLaunch({ url: "/pages/login/index" });
+          return;
+        }
+        this.setData({ notesLabel: "—" });
+      },
+    );
+  },
+
+  onNotes() {
+    wx.navigateTo({ url: "/pages/notes/index" });
+  },
+
   onAbout() {
     wx.showModal({
       title: "PsyPrac",
@@ -121,8 +149,8 @@ Page({
     const url = "https://www.psyprac.com";
     wx.showModal({
       title: "体验完整版",
-      content: `前往网页版体验完整功能：\n${url}`,
-      confirmText: "复制网址",
+      content: `在浏览器打开网页版：\n${url}\n\n点击「复制链接」后粘贴访问。`,
+      confirmText: "复制链接",
       cancelText: "取消",
       success: (res) => {
         if (!res.confirm) return;
@@ -130,7 +158,7 @@ Page({
           data: url,
           success: () => {
             wx.showToast({
-              title: "网址已复制，请在浏览器打开",
+              title: "链接已复制，请在浏览器打开",
               icon: "none",
             });
           },

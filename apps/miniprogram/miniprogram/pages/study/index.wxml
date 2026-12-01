@@ -148,5 +148,33 @@
         {{rating === 'known' ? '保存中…' : '认识了'}}
       </button>
     </view>
+
+    <view wx:if="{{canNote}}" class="study-note">
+      <view class="study-note-head">
+        <text class="study-note-label">笔记</text>
+        <text wx:if="{{noteStatus}}" class="study-note-status">{{noteStatus}}</text>
+      </view>
+      <textarea
+        class="study-note-input"
+        value="{{noteDraft}}"
+        bindinput="onNoteInput"
+        placeholder="记下这个词的联想、例句或易错点…"
+        maxlength="2000"
+        auto-height
+        show-confirm-bar="{{false}}"
+      ></textarea>
+      <view class="study-note-actions">
+        <text class="study-note-hint">保存在当前单词卡下</text>
+        <button
+          class="btn study-note-save"
+          hover-class="btn-hover"
+          bindtap="saveNote"
+          loading="{{noteSaving}}"
+          disabled="{{noteSaving}}"
+        >
+          保存笔记
+        </button>
+      </view>
+    </view>
   </block>
 </view>

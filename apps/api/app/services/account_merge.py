@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
+from typing import Any
+
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
@@ -21,6 +24,7 @@ from app.users.models import (
     UserIdentity,
     UserQuestionStat,
     UserSession,
+    UserWordbook,
     WrongQuestion,
 )
 
@@ -153,6 +157,30 @@ def _merge_user_flashcards(db: Session, source_id: str, target_id: str) -> int:
     return len(rows)
 
 
+def _dedupe_sessions(db: Session, target_id: str) -> int:
+    """Keep the most recently used session for each device class."""
+    rows = list(
+        db.scalars(
+            select(UserSession)
+            .where(UserSession.user_id == target_id)
+            .order_by(
+                UserSession.last_seen_at.desc().nullslast(),
+                UserSession.created_at.desc(),
+            )
+        )
+    )
+    seen: set[str] = set()
+    removed = 0
+    for row in rows:
+        key = row.device_type or "desktop"
+        if key in seen:
+            db.delete(row)
+            removed += 1
+        else:
+            seen.add(key)
+    return removed
+
+
 def _merge_entitlements(db: Session, source_id: str, target_id: str) -> int:
     rows = list(
         db.scalars(select(UserEntitlement).where(UserEntitlement.user_id == source_id))
@@ -202,13 +230,108 @@ def _merge_notes(db: Session, source_id: str, target_id: str) -> int:
         if not existing:
             row.user_id = target_id
             continue
-        if row.updated_at and (
-            not existing.updated_at or row.updated_at > existing.updated_at
-        ):
+        # The email account is the main account. Only use the source note when
+        # the target note is blank; never overwrite the main account's text.
+        if not (existing.content or "").strip() and (row.content or "").strip():
             existing.content = row.content
             existing.updated_at = row.updated_at
         db.delete(row)
     return len(rows)
+
+
+def _merge_wordbook(db: Session, source_id: str, target_id: str) -> int:
+    rows = list(db.scalars(select(UserWordbook).where(UserWordbook.user_id == source_id)))
+    for row in rows:
+        existing = db.scalar(
+            select(UserWordbook).where(
+                UserWordbook.user_id == target_id,
+                UserWordbook.concept_id == row.concept_id,
+            )
+        )
+        if not existing:
+            row.user_id = target_id
+            continue
+        # Target wins on conflicts. Fill only blank display fields so a saved
+        # word is not lost just because its snapshot was incomplete.
+        if not existing.definition and row.definition:
+            existing.definition = row.definition
+        if not existing.quote and row.quote:
+            existing.quote = row.quote
+        if not existing.ipa and row.ipa:
+            existing.ipa = row.ipa
+        if not existing.audio_url and row.audio_url:
+            existing.audio_url = row.audio_url
+        if not existing.origin and row.origin:
+            existing.origin = row.origin
+        existing.added_at = min(existing.added_at, row.added_at)
+        db.delete(row)
+    return len(rows)
+
+
+def _client_timestamp(value: Any) -> datetime:
+    try:
+        millis = int(value)
+    except (TypeError, ValueError):
+        return utcnow()
+    if millis <= 0:
+        return utcnow()
+    try:
+        return datetime.fromtimestamp(millis / 1000, tz=timezone.utc)
+    except (OverflowError, OSError, ValueError):
+        return utcnow()
+
+
+def merge_wordbook_items(db: Session, target_id: str, items: list[dict[str, Any]]) -> int:
+    """Merge client-local wordbook items into a server wordbook.
+
+    Existing target rows win; only missing concepts are inserted.
+    """
+    if not items:
+        return 0
+    existing = {
+        row.concept_id: row
+        for row in db.scalars(
+            select(UserWordbook).where(UserWordbook.user_id == target_id)
+        )
+    }
+    added = 0
+    for item in items:
+        concept_id = str(item.get("concept_id") or "").strip()
+        term = str(item.get("term") or "").strip()
+        if not concept_id or not term:
+            continue
+        target = existing.get(concept_id)
+        if target:
+            # Target wins on conflicts; fill only blank display fields.
+            if not target.definition and item.get("definition"):
+                target.definition = str(item["definition"])
+            if not target.quote and item.get("quote"):
+                target.quote = str(item["quote"])
+            if not target.ipa and item.get("ipa"):
+                target.ipa = item["ipa"]
+            if not target.audio_url and item.get("audio_url"):
+                target.audio_url = item["audio_url"]
+            if not target.origin and item.get("origin"):
+                target.origin = item["origin"]
+            continue
+        row = UserWordbook(
+            user_id=target_id,
+            concept_id=concept_id,
+            term=term[:200],
+            definition=str(item.get("definition") or ""),
+            quote=str(item.get("quote") or ""),
+            ipa=item.get("ipa") or None,
+            audio_url=item.get("audio_url") or None,
+            origin=item.get("origin") or None,
+            ap_unit=item.get("ap_unit") or None,
+            topic=item.get("topic") or None,
+            stars=max(0, min(5, int(item.get("stars") or 0))),
+            added_at=_client_timestamp(item.get("added_at")),
+        )
+        db.add(row)
+        existing[concept_id] = row
+        added += 1
+    return added
 
 
 def merge_users(db: Session, source: User, target: User) -> dict[str, int]:
@@ -228,6 +351,7 @@ def merge_users(db: Session, source: User, target: User) -> dict[str, int]:
     counts: dict[str, int] = {}
     counts["identities"] = _move_simple(db, UserIdentity, source.id, target.id)
     counts["sessions"] = _move_simple(db, UserSession, source.id, target.id)
+    _dedupe_sessions(db, target.id)
     counts["attempts"] = _move_simple(db, Attempt, source.id, target.id)
     counts["practice_sessions"] = _move_simple(db, PracticeSession, source.id, target.id)
     counts["activation_redemptions"] = _move_simple(
@@ -243,6 +367,7 @@ def merge_users(db: Session, source: User, target: User) -> dict[str, int]:
     counts["entitlements"] = _merge_entitlements(db, source.id, target.id)
     counts["bookmarks"] = _merge_bookmarks(db, source.id, target.id)
     counts["notes"] = _merge_notes(db, source.id, target.id)
+    counts["wordbook"] = _merge_wordbook(db, source.id, target.id)
 
     # Keep the profile a student filled in on the account being retired.
     for field in (

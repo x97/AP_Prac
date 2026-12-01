@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, BookOpen, Check, Star, X } from "lucide-react";
+import { AlertTriangle, Bookmark, BookmarkCheck, BookOpen, Check, Star, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { ReportQuestionModal } from "@/components/ReportQuestionModal";
@@ -15,6 +15,8 @@ export function QuestionView({
   resultLabel,
   resultTone,
   readOnly = false,
+  bookmarked = false,
+  onToggleBookmark,
 }: {
   question: Question;
   onSelect: (label: string) => void;
@@ -23,6 +25,8 @@ export function QuestionView({
   resultLabel?: string;
   resultTone?: "ok" | "bad" | "neutral";
   readOnly?: boolean;
+  bookmarked?: boolean;
+  onToggleBookmark?: () => void;
 }) {
   const { t } = useLanguage();
   const view = question.feedback ?? question;
@@ -71,7 +75,21 @@ export function QuestionView({
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {!readOnly && onToggleBookmark && (
+            <button
+              className="btn btn-ghost btn-sm"
+              onClick={onToggleBookmark}
+              aria-label={bookmarked ? "Remove bookmark" : "Bookmark question"}
+            >
+              {bookmarked ? (
+                <BookmarkCheck size={13} className="text-[var(--accent)]" />
+              ) : (
+                <Bookmark size={13} />
+              )}
+              {bookmarked ? "Bookmarked" : "Bookmark"}
+            </button>
+          )}
           {!readOnly && (
             <button
               className="btn btn-ghost btn-sm"

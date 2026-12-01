@@ -269,6 +269,19 @@ export type Note = {
     paper_id: string;
     section: string;
   };
+  concept?: {
+    concept_id: string;
+    term: string;
+    definition: string;
+    quote: string;
+    ipa: string | null;
+    audio_url: string | null;
+    ap_unit: string | null;
+    topic: string | null;
+    book_title: string | null;
+    section_heading: string | null;
+    source: "official" | "custom";
+  };
 };
 
 export type Dashboard = {

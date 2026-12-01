@@ -1,3 +1,9 @@
+function timestampValue(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
 function storageKey() {
   const app = getApp();
   let user = app && app.globalData ? app.globalData.user : null;
@@ -26,6 +32,10 @@ function write(items) {
   } catch (e) {
     // Storage can be unavailable; the toast still tells the user.
   }
+}
+
+function replace(items) {
+  write(Array.isArray(items) ? items : []);
 }
 
 function list() {
@@ -77,7 +87,7 @@ function migrateGuest() {
   } catch (e) {
     return;
   }
-  if (!Array.isArray(guest) || !guest.length) return;
+  if (!Array.isArray(guest) || !guest.length) return [];
   const existing = Array.isArray(current) ? current : [];
   const seen = new Set(existing.map((item) => item && item.concept_id));
   const additions = guest.filter(
@@ -85,13 +95,14 @@ function migrateGuest() {
   );
   const merged = existing
     .concat(additions)
-    .sort((a, b) => Number(b.added_at || 0) - Number(a.added_at || 0));
+    .sort((a, b) => timestampValue(b.added_at) - timestampValue(a.added_at));
   try {
     wx.setStorageSync(`ap_wordbook:${user.id}`, merged);
     wx.removeStorageSync("ap_wordbook:guest");
   } catch (e) {
     // Storage can be unavailable.
   }
+  return additions;
 }
 
 module.exports = {
@@ -99,5 +110,6 @@ module.exports = {
   has,
   add,
   remove,
+  replace,
   migrateGuest,
 };

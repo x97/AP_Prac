@@ -52,6 +52,37 @@ def aggregate(db: Session, user_id: str, question_ids: list[str]) -> dict[str, i
     return {"total": len(question_ids), "answered": answered, "correct": correct}
 
 
+def record_unanswered_wrong(
+    db: Session,
+    store: ContentStore,
+    user_id: str,
+    question_id: str,
+) -> None:
+    """Add a question left blank on an exam to the wrong book without stats."""
+    context = store.question_context(question_id)
+    now = utcnow()
+    wq = db.get(WrongQuestion, (user_id, question_id))
+    if not wq:
+        wq = WrongQuestion(
+            user_id=user_id,
+            question_id=question_id,
+            wrong_count=0,
+            correct_streak=0,
+            mastery="learning",
+            content_release_id=store.release_id,
+        )
+        db.add(wq)
+    wq.unit_id = context.get("unit_id")
+    wq.primary_topic_id = context.get("topic_id")
+    wq.content_release_id = store.release_id
+    wq.wrong_count += 1
+    wq.correct_streak = 0
+    wq.mastery = "reviewing" if wq.mastery == "mastered" else "learning"
+    wq.mastered_at = None
+    wq.last_wrong_at = now
+    wq.updated_at = now
+
+
 def record_answer(
     db: Session,
     store: ContentStore,

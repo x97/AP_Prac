@@ -11,7 +11,7 @@ from app.content.store import ContentStore
 from app.core.errors import AppError
 from app.core.time import as_utc, utcnow
 from app.services import entitlements
-from app.services.progress import record_answer
+from app.services.progress import record_answer, record_unanswered_wrong
 from app.users.models import (
     Attempt,
     AttemptAnswer,
@@ -540,7 +540,12 @@ def submit_section(
         for qid in ids:
             answer = answers.get(qid)
             q = questions.get(qid)
-            if not answer or not q or answer.selected_label is None:
+            if not q:
+                continue
+            if not answer or answer.selected_label is None:
+                # Blank MCQs are scored incorrect; keep them reviewable in the
+                # wrong book without touching answered-question statistics.
+                record_unanswered_wrong(db, store, user.id, qid)
                 continue
             correct = bool(answer.selected_label == q.get("correct_label"))
             answer.is_correct = correct

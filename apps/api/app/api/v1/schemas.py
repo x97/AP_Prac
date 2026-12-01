@@ -32,10 +32,32 @@ class EmailBindCodeRequest(BaseModel):
     email: str = Field(min_length=3, max_length=254)
 
 
+class WordbookItem(BaseModel):
+    concept_id: str = Field(min_length=1, max_length=64)
+    term: str = Field(min_length=1, max_length=200)
+    definition: str = Field(default="", max_length=5000)
+    quote: str = Field(default="", max_length=20000)
+    ipa: Optional[str] = Field(default=None, max_length=120)
+    audio_url: Optional[str] = Field(default=None, max_length=500)
+    origin: Optional[str] = Field(default=None, max_length=200)
+    ap_unit: Optional[str] = Field(default=None, max_length=16)
+    topic: Optional[str] = Field(default=None, max_length=200)
+    stars: int = Field(default=0, ge=0, le=5)
+    # Client millisecond timestamp; used only to preserve display order.
+    added_at: Optional[int] = Field(default=None, ge=0)
+
+
+class WordbookSyncRequest(BaseModel):
+    items: list[WordbookItem] = Field(default_factory=list, max_length=1000)
+
+
 class EmailBindRequest(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     code: str = Field(min_length=4, max_length=8)
     password: Optional[str] = Field(default=None, min_length=8, max_length=128)
+    # Local wordbook entries are uploaded with the bind request so the server
+    # can merge them into the email account in the background.
+    wordbook: list[WordbookItem] = Field(default_factory=list, max_length=1000)
 
 
 class PasswordChangeRequest(BaseModel):

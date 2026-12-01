@@ -17,6 +17,10 @@
         <view class="row-label">我的卡片</view>
         <view class="row-value row-action">{{myCardsLabel}} ›</view>
       </view>
+      <view class="row" bindtap="onNotes">
+        <view class="row-label">笔记</view>
+        <view class="row-value row-action">{{notesLabel}} ›</view>
+      </view>
       <view class="row" bindtap="onUnfamiliar">
         <view class="row-label">知识当前仍不熟悉</view>
         <view class="row-value row-action">{{unfamiliarLabel}} ›</view>

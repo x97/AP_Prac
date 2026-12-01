@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
@@ -15,6 +16,8 @@ from app.api.v1.schemas import (
     PasswordChangeRequest,
     QuestionReportRequest,
     UserProfilePatch,
+    WordbookItem,
+    WordbookSyncRequest,
 )
 from app.content.store import ContentStore
 from app.core.config import get_settings
@@ -35,6 +38,7 @@ from app.core.security import (
 from app.core.time import utcnow
 from app.services import (
     account_merge,
+    account_merge_jobs,
     activation_codes,
     entitlements,
     progress,
@@ -49,7 +53,9 @@ from app.users.models import (
     PracticeSessionQuestion,
     QuestionReport,
     User,
+    UserFlashcard,
     UserIdentity,
+    UserWordbook,
     WrongQuestion,
 )
 from app.users.payload import user_payload
@@ -117,6 +123,7 @@ def send_bind_email_code(
 @router.post("/me/email/bind")
 def bind_email(
     body: EmailBindRequest,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
@@ -169,21 +176,36 @@ def bind_email(
                 "EMAIL_BOUND_TO_OTHER_WECHAT",
                 "该邮箱已绑定其他微信，请使用邮箱登录",
             )
-        counts = account_merge.merge_users(db, user, current)
+        # Return immediately and merge the accounts in the background. Point
+        # the source at the target first so new writes already go to the live
+        # account while the historical data is being moved.
+        user.status = "merging"
+        user.merged_into_id = current.id
+        job = account_merge_jobs.enqueue_merge_job(
+            db,
+            source_user_id=user.id,
+            target_user_id=current.id,
+            wordbook_items=[item.model_dump() for item in body.wordbook],
+        )
         db.commit()
+        background_tasks.add_task(account_merge_jobs.process_merge_job, job.id)
         return {
             "user": user_payload(current),
             "merged": True,
-            "merge_counts": counts,
+            "merge_pending": True,
+            "merge_job_id": job.id,
         }
 
     user.email = email
     user.email_verified_at = utcnow()
     user.password_hash = hash_password(body.password) if body.password else None
     user.password_changed_at = utcnow() if body.password else None
+    wordbook_added = account_merge.merge_wordbook_items(
+        db, user.id, [item.model_dump() for item in body.wordbook]
+    )
     db.commit()
     db.refresh(user)
-    return {"user": user_payload(user), "merged": False}
+    return {"user": user_payload(user), "merged": False, "wordbook_added": wordbook_added}
 
 
 @router.post("/me/password")
@@ -499,6 +521,88 @@ def _question_summaries(store: ContentStore, ids: list[str]) -> dict[str, dict]:
     return out
 
 
+def _concept_summaries(
+    db: Session, store: ContentStore, user_id: str, ids: list[str]
+) -> dict[str, dict]:
+    details = {
+        str(item["cluster_id"]): item
+        for item in store.get_flashcard_concepts(ids)
+    }
+    missing = [concept_id for concept_id in ids if concept_id not in details]
+    custom = {}
+    if missing:
+        custom = {
+            card.id: card
+            for card in db.scalars(
+                select(UserFlashcard).where(
+                    UserFlashcard.user_id == user_id,
+                    UserFlashcard.id.in_(missing),
+                )
+            )
+        }
+    out = {}
+    for concept_id in ids:
+        detail = details.get(concept_id)
+        if detail:
+            out[concept_id] = {
+                "concept_id": concept_id,
+                "term": detail.get("canonical_name") or "",
+                "definition": detail.get("plain_en") or "",
+                "quote": detail.get("definition_quote") or "",
+                "ipa": detail.get("ipa"),
+                "audio_url": detail.get("audio_url"),
+                "ap_unit": detail.get("ap_unit"),
+                "topic": detail.get("topic"),
+                "book_title": detail.get("book_title"),
+                "section_heading": detail.get("section_heading"),
+                "source": "official",
+            }
+            continue
+        card = custom.get(concept_id)
+        if card:
+            out[concept_id] = {
+                "concept_id": concept_id,
+                "term": card.term,
+                "definition": card.short_meaning,
+                "quote": card.detail_meaning or "",
+                "ipa": None,
+                "audio_url": None,
+                "ap_unit": None,
+                "topic": "My Cards",
+                "book_title": None,
+                "section_heading": None,
+                "source": "custom",
+            }
+    return out
+
+
+def _wordbook_payload(row: UserWordbook) -> dict:
+    return {
+        "id": row.id,
+        "concept_id": row.concept_id,
+        "term": row.term,
+        "definition": row.definition or "",
+        "quote": row.quote or "",
+        "ipa": row.ipa,
+        "audio_url": row.audio_url,
+        "origin": row.origin,
+        "ap_unit": row.ap_unit,
+        "topic": row.topic,
+        "stars": row.stars,
+        "added_at": row.added_at,
+        "updated_at": row.updated_at,
+    }
+
+
+def _client_added_at(value: Optional[int]) -> datetime:
+    if not value:
+        return utcnow()
+    try:
+        return datetime.fromtimestamp(int(value) / 1000, tz=timezone.utc)
+    except (OverflowError, OSError, TypeError, ValueError):
+        return utcnow()
+
+
 @router.get("/me/questions/{question_id}")
 def question_detail(
     question_id: str,
@@ -678,11 +782,160 @@ def remove_bookmark(
     return {"question_id": question_id, "bookmarked": False}
 
 
+@router.get("/me/wordbook")
+def wordbook_list(
+    limit: int = Query(default=20, ge=1, le=1000),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    total = (
+        db.scalar(
+            select(func.count())
+            .select_from(UserWordbook)
+            .where(UserWordbook.user_id == user.id)
+        )
+        or 0
+    )
+    rows = list(
+        db.scalars(
+            select(UserWordbook)
+            .where(UserWordbook.user_id == user.id)
+            .order_by(UserWordbook.added_at.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+    )
+    return {
+        "items": [_wordbook_payload(row) for row in rows],
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "has_more": offset + len(rows) < total,
+    }
+
+
+@router.get("/me/wordbook/ids")
+def wordbook_ids(
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    return {
+        "concept_ids": list(
+            db.scalars(
+                select(UserWordbook.concept_id).where(
+                    UserWordbook.user_id == user.id
+                )
+            )
+        )
+    }
+
+
+@router.post("/me/wordbook")
+def add_wordbook(
+    body: WordbookItem,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    term = body.term.strip()
+    if not term:
+        raise AppError(400, "WORDBOOK_TERM_REQUIRED", "单词不能为空")
+    row = db.scalar(
+        select(UserWordbook).where(
+            UserWordbook.user_id == user.id,
+            UserWordbook.concept_id == body.concept_id,
+        )
+    )
+    if row:
+        row.term = term
+        row.definition = body.definition
+        row.quote = body.quote
+        row.ipa = body.ipa
+        row.audio_url = body.audio_url
+        row.origin = body.origin
+        row.ap_unit = body.ap_unit
+        row.topic = body.topic
+        row.stars = body.stars
+        row.updated_at = utcnow()
+    else:
+        row = UserWordbook(
+            user_id=user.id,
+            concept_id=body.concept_id,
+            term=term,
+            definition=body.definition,
+            quote=body.quote,
+            ipa=body.ipa,
+            audio_url=body.audio_url,
+            origin=body.origin,
+            ap_unit=body.ap_unit,
+            topic=body.topic,
+            stars=body.stars,
+            added_at=_client_added_at(body.added_at),
+        )
+        db.add(row)
+    db.commit()
+    db.refresh(row)
+    return _wordbook_payload(row)
+
+
+@router.post("/me/wordbook/sync")
+def sync_wordbook(
+    body: WordbookSyncRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    added = account_merge.merge_wordbook_items(
+        db, user.id, [item.model_dump() for item in body.items]
+    )
+    db.commit()
+    return {"added": added}
+
+
+@router.delete("/me/wordbook/{concept_id}")
+def remove_wordbook(
+    concept_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    row = db.scalar(
+        select(UserWordbook).where(
+            UserWordbook.user_id == user.id,
+            UserWordbook.concept_id == concept_id,
+        )
+    )
+    if row:
+        db.delete(row)
+        db.commit()
+    return {"concept_id": concept_id, "removed": True}
+
+
+@router.get("/me/notes/counts")
+def note_counts(
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    rows = db.execute(
+        select(Note.target_type, func.count())
+        .where(Note.user_id == user.id)
+        .group_by(Note.target_type)
+    ).all()
+    counts = {str(target_type): int(count) for target_type, count in rows}
+    return {
+        "total": sum(counts.values()),
+        "counts": counts,
+        "concept": counts.get("concept", 0),
+        "question": counts.get("question", 0),
+        "kp": counts.get("kp", 0),
+    }
+
+
 @router.get("/me/notes")
 def notes(
     target_type: Optional[str] = None,
+    target_id: Optional[str] = None,
     q: Optional[str] = None,
     limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
     store: ContentStore = Depends(get_store),
     user: User = Depends(get_current_user),
@@ -690,11 +943,21 @@ def notes(
     stmt = select(Note).where(Note.user_id == user.id)
     if target_type:
         stmt = stmt.where(Note.target_type == target_type)
+    if target_id:
+        stmt = stmt.where(Note.target_id == target_id)
     if q:
         stmt = stmt.where(Note.content.ilike(f"%{q}%"))
-    rows = list(db.scalars(stmt.order_by(Note.updated_at.desc()).limit(limit)))
+    rows = list(
+        db.scalars(
+            stmt.order_by(Note.updated_at.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+    )
     question_ids = [n.target_id for n in rows if n.target_type == "question"]
     summaries = _question_summaries(store, question_ids)
+    concept_ids = [n.target_id for n in rows if n.target_type == "concept"]
+    concepts = _concept_summaries(db, store, user.id, concept_ids)
     out = []
     for n in rows:
         item = {
@@ -707,6 +970,8 @@ def notes(
         }
         if n.target_type == "question":
             item["question"] = summaries.get(n.target_id)
+        elif n.target_type == "concept":
+            item["concept"] = concepts.get(n.target_id)
         out.append(item)
     return out
 

@@ -51,12 +51,24 @@
           </view>
         </view>
         <view wx:if="{{item.ipa}}" class="unfamiliar-ipa">/{{item.ipa}}/</view>
-        <view class="unfamiliar-def">{{item.definition || item.quote}}</view>
-        <view wx:if="{{item.book_title || item.origin}}" class="unfamiliar-meta">
-          <text wx:if="{{item.book_title}}">{{item.book_title}}</text>
-          <text wx:if="{{item.book_title && item.origin}}" class="meta-dot">·</text>
-          <text wx:if="{{item.origin}}">{{item.origin}}</text>
+
+        <view wx:if="{{item.definition || item.hasMore}}" class="unfamiliar-summary">
+          <view wx:if="{{item.definition}}" class="unfamiliar-def">{{item.definition}}</view>
+          <text
+            wx:if="{{item.hasMore}}"
+            class="unfamiliar-toggle"
+            data-id="{{item.concept_id}}"
+            catchtap="toggleExpand"
+          >{{item.expanded ? '收起' : '查看更多'}}</text>
         </view>
+
+        <block wx:if="{{item.expanded}}">
+          <view wx:if="{{item.showQuote}}" class="unfamiliar-quote">{{item.quote}}</view>
+          <view wx:if="{{item.book_title || item.origin}}" class="unfamiliar-source">
+            来源 · {{item.book_title || item.origin}}
+          </view>
+        </block>
+
         <view wx:if="{{item.lastReviewedLabel}}" class="unfamiliar-time">
           最近复习 {{item.lastReviewedLabel}}
         </view>

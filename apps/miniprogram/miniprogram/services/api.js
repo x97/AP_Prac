@@ -45,9 +45,28 @@ function normalizeCard(card) {
   };
 }
 
+function deviceType() {
+  try {
+    const info =
+      typeof wx.getDeviceInfo === "function"
+        ? wx.getDeviceInfo()
+        : wx.getSystemInfoSync();
+    const platform = String((info && info.platform) || "").toLowerCase();
+    if (platform === "windows" || platform === "mac") return "desktop";
+    if (String((info && info.deviceType) || "").toLowerCase() === "tablet") {
+      return "tablet";
+    }
+    const width = Number((info && (info.screenWidth || info.windowWidth)) || 0);
+    if (width >= 768) return "tablet";
+    return "phone";
+  } catch (e) {
+    return "phone";
+  }
+}
+
 function request(path, options) {
   const opts = options || {};
-  const header = { "content-type": "application/json" };
+  const header = { "content-type": "application/json", "X-Device-Type": deviceType() };
   const token = opts.auth === false ? "" : getToken();
   if (token) header.Authorization = `Bearer ${token}`;
   Object.assign(header, opts.header || {});
@@ -153,7 +172,8 @@ function persistLogin(res) {
   }
   setToken(res.token);
   updateStoredUser(res.user);
-  wordbook.migrateGuest();
+  const guestItems = wordbook.migrateGuest() || [];
+  refreshWordbookCache(guestItems).catch(() => {});
   try {
     wx.setStorageSync("ap_logged_in", 1);
   } catch (e) {
@@ -232,9 +252,11 @@ function sendBindEmailCode(email) {
   });
 }
 
-function bindEmail(email, code, password) {
+function bindEmail(email, code, password, wordbookItems) {
   const data = { email: email, code: code };
   if (password) data.password = password;
+  const items = wordbookItems || wordbook.list();
+  if (items.length) data.wordbook = items.map(wordbookPayload);
   return request("/api/v1/me/email/bind", {
     method: "POST",
     data: data,
@@ -472,6 +494,122 @@ function getDemoDeck(units) {
   };
 }
 
+function timestampMillis(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : Date.now();
+}
+
+function wordbookPayload(item) {
+  return {
+    concept_id: item.concept_id,
+    term: item.term,
+    definition: item.definition || "",
+    quote: item.quote || "",
+    ipa: item.ipa || null,
+    audio_url: item.audio_url || null,
+    origin: item.origin || null,
+    ap_unit: item.ap_unit || null,
+    topic: item.topic || null,
+    stars: Number(item.stars || 0),
+    added_at: timestampMillis(item.added_at),
+  };
+}
+
+function getWordbook(limit, offset) {
+  const size = limit || 20;
+  const start = offset || 0;
+  return request(`/api/v1/me/wordbook?limit=${size}&offset=${start}`);
+}
+
+function addWordbook(item) {
+  return request("/api/v1/me/wordbook", {
+    method: "POST",
+    data: wordbookPayload(item),
+  });
+}
+
+function removeWordbook(conceptId) {
+  return request(`/api/v1/me/wordbook/${encodeURIComponent(conceptId)}`, {
+    method: "DELETE",
+  });
+}
+
+function syncWordbook(items) {
+  return request("/api/v1/me/wordbook/sync", {
+    method: "POST",
+    data: { items: (items || []).map(wordbookPayload) },
+  });
+}
+
+function refreshWordbookCache(extraItems) {
+  if (!hasToken()) return Promise.resolve([]);
+  const app = getAppInstance();
+  const user = app && app.globalData ? app.globalData.user : null;
+  const markKey = user && user.id ? `ap_wordbook_synced:${user.id}` : "";
+  let firstSync = false;
+  try {
+    firstSync = Boolean(markKey) && !wx.getStorageSync(markKey);
+  } catch (e) {
+    firstSync = false;
+  }
+  const upload = [];
+  const seen = new Set();
+  const candidates = (firstSync ? wordbook.list() : []).concat(
+    Array.isArray(extraItems) ? extraItems : [],
+  );
+  candidates.forEach((item) => {
+    if (!item || !item.concept_id || seen.has(item.concept_id)) return;
+    seen.add(item.concept_id);
+    upload.push(item);
+  });
+  const synced = upload.length ? syncWordbook(upload) : Promise.resolve();
+  return synced
+    .then(() => request("/api/v1/me/wordbook?limit=1000"))
+    .then((data) => {
+      const items = (data && data.items) || [];
+      wordbook.replace(items);
+      try {
+        if (markKey) wx.setStorageSync(markKey, 1);
+      } catch (e) {
+        // Storage can be unavailable.
+      }
+      return items;
+    });
+}
+
+function getNotes(params) {
+  const opts = params || {};
+  const parts = [];
+  if (opts.targetType) parts.push(`target_type=${encodeURIComponent(opts.targetType)}`);
+  if (opts.targetId) parts.push(`target_id=${encodeURIComponent(opts.targetId)}`);
+  if (opts.q) parts.push(`q=${encodeURIComponent(opts.q)}`);
+  parts.push(`limit=${opts.limit || 20}`);
+  parts.push(`offset=${opts.offset || 0}`);
+  return request(`/api/v1/me/notes?${parts.join("&")}`);
+}
+
+function getNoteCounts() {
+  return request("/api/v1/me/notes/counts");
+}
+
+function saveNote(targetType, targetId, content) {
+  return request("/api/v1/me/notes", {
+    method: "POST",
+    data: {
+      target_type: targetType,
+      target_id: targetId,
+      content,
+    },
+  });
+}
+
+function deleteNote(noteId) {
+  return request(`/api/v1/me/notes/${encodeURIComponent(noteId)}`, {
+    method: "DELETE",
+  });
+}
+
 module.exports = {
   getPreview,
   getNext,
@@ -503,4 +641,13 @@ module.exports = {
   setToken,
   clearSession,
   hasToken,
+  getWordbook,
+  addWordbook,
+  removeWordbook,
+  syncWordbook,
+  refreshWordbookCache,
+  getNotes,
+  getNoteCounts,
+  saveNote,
+  deleteNote,
 };

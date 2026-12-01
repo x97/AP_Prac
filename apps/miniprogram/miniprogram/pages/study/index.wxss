@@ -371,6 +371,66 @@
   flex: 1.2;
 }
 
+.study-note {
+  margin-top: 22rpx;
+  padding: 22rpx 24rpx;
+  border: 1rpx solid var(--line);
+  border-radius: 20rpx;
+  background: var(--surface);
+}
+
+.study-note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+
+.study-note-label {
+  color: var(--ink);
+  font-size: 25rpx;
+  font-weight: 650;
+}
+
+.study-note-status {
+  color: var(--success);
+  font-size: 21rpx;
+}
+
+.study-note-input {
+  width: 100%;
+  min-height: 110rpx;
+  margin-top: 12rpx;
+  padding: 14rpx 16rpx;
+  border: 1rpx solid #e3dfd6;
+  border-radius: 14rpx;
+  background: #fcfbf8;
+  color: var(--ink);
+  font-size: 24rpx;
+  line-height: 1.6;
+}
+
+.study-note-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin-top: 12rpx;
+}
+
+.study-note-hint {
+  color: var(--faint);
+  font-size: 20rpx;
+}
+
+.study-note-save {
+  width: 180rpx;
+  min-height: 64rpx;
+  padding: 0 18rpx;
+  border-radius: 14rpx;
+  font-size: 23rpx;
+}
+
 .done-wrap {
   padding-top: 18rpx;
 }

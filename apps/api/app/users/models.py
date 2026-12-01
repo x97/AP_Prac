@@ -97,6 +97,8 @@ class UserSession(Base):
     last_seen_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     ip: Mapped[Optional[str]] = mapped_column(String(64))
     user_agent: Mapped[Optional[str]] = mapped_column(String(256))
+    # desktop / phone / tablet. Only one live session per type is kept.
+    device_type: Mapped[Optional[str]] = mapped_column(String(16))
 
 
 class VerificationCode(Base):
@@ -129,6 +131,32 @@ class AccountMergeLog(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )
+
+
+class AccountMergeJob(Base):
+    """Durable background merge created when a WeChat account binds an email.
+
+    The request returns as soon as the job is stored. A FastAPI background task
+    and the maintenance worker both try to claim pending jobs, so a restart
+    cannot silently lose the merge.
+    """
+
+    __tablename__ = "account_merge_jobs"
+    __table_args__ = (Index("idx_merge_job_status_created", "status", "created_at"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    source_user_id: Mapped[str] = mapped_column(String(36), index=True, nullable=False)
+    target_user_id: Mapped[str] = mapped_column(String(36), index=True, nullable=False)
+    # Wordbook is client-local, so the bind request carries it into the job.
+    wordbook_items: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(16), default="pending", nullable=False)
+    attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    error: Mapped[Optional[str]] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+    started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
 
 class Attempt(Base):
@@ -328,6 +356,40 @@ class Note(Base):
     target_id: Mapped[str] = mapped_column(String(64), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+
+class UserWordbook(Base):
+    """A word saved to the user's wordbook.
+
+    The mini program used to keep this only in local storage. The server copy
+    exists so it can be merged when two accounts are linked and so the list can
+    survive a device change.
+    """
+
+    __tablename__ = "user_wordbook"
+    __table_args__ = (
+        UniqueConstraint("user_id", "concept_id", name="uq_wordbook_user_concept"),
+        Index("idx_wordbook_user_added", "user_id", "added_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    concept_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    term: Mapped[str] = mapped_column(String(200), nullable=False)
+    definition: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    quote: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    ipa: Mapped[Optional[str]] = mapped_column(String(120))
+    audio_url: Mapped[Optional[str]] = mapped_column(String(500))
+    origin: Mapped[Optional[str]] = mapped_column(String(200))
+    ap_unit: Mapped[Optional[str]] = mapped_column(String(16))
+    topic: Mapped[Optional[str]] = mapped_column(String(200))
+    stars: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    added_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(

@@ -5,6 +5,7 @@
     "pages/wordbook/index",
     "pages/study/index",
     "pages/me/index",
+    "pages/notes/index",
     "pages/bind-email/index",
     "pages/unfamiliar/index",
     "pages/my-cards/index",

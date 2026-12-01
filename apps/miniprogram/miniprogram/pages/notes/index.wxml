@@ -1,0 +1,44 @@
+<view class="page notes-page">
+  <view class="notes-head">
+    <view class="eyebrow">NOTEBOOK</view>
+    <view class="page-title">笔记</view>
+    <view class="notes-sub">单词卡笔记 · 共 {{total}} 条</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="notes-loading">
+    <view class="skeleton notes-skeleton"></view>
+    <view class="skeleton notes-skeleton"></view>
+  </view>
+
+  <view wx:elif="{{!items.length}}" class="notes-empty card">
+    <view class="empty-title">还没有单词卡笔记</view>
+    <view class="empty-sub">背卡时在「还不熟 / 认识了」下面记一笔，就会出现在这里。</view>
+    <button class="btn btn-primary empty-btn" hover-class="btn-hover" bindtap="goCards">
+      去背卡
+    </button>
+  </view>
+
+  <block wx:else>
+    <view class="notes-list">
+      <view wx:for="{{items}}" wx:key="id" class="note-card card">
+        <view class="note-head">
+          <view class="note-term">{{item.term}}</view>
+          <view class="note-date">{{item.updatedLabel}}</view>
+        </view>
+        <view wx:if="{{item.definition}}" class="note-def">{{item.definition}}</view>
+        <view class="note-content">{{item.content}}</view>
+        <view wx:if="{{item.origin}}" class="note-origin">来源 · {{item.origin}}</view>
+      </view>
+    </view>
+
+    <view class="notes-foot">
+      <text wx:if="{{loadingMore}}">加载中…</text>
+      <text wx:elif="{{hasMore}}">上拉加载更多</text>
+      <text wx:else>已经到底了</text>
+    </view>
+  </block>
+
+  <view wx:if="{{error}}" class="notes-error">{{error}}</view>
+
+  <view class="footer-brand">PsyPrac · AP Psychology</view>
+</view>

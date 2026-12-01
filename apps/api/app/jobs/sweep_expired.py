@@ -11,6 +11,7 @@ from app.content.store import ContentStore
 from app.core.config import get_settings
 from app.core.db import SessionLocal
 from app.core.time import as_utc, utcnow
+from app.services.account_merge_jobs import process_pending_merge_jobs
 from app.services.exam_engine import GRACE_SECONDS, submit_section
 from app.users.models import Attempt, AttemptSection, AttemptSectionPause, User
 
@@ -21,6 +22,12 @@ logger = logging.getLogger("jobs.sweep_expired")
 def run_once() -> int:
     settings = get_settings()
     store = ContentStore(settings.resolve_content_dir(), settings)
+    try:
+        merged = process_pending_merge_jobs()
+        if merged:
+            logger.info("processed %s account merge jobs", merged)
+    except Exception:  # noqa: BLE001
+        logger.exception("failed to process account merge jobs")
     db = SessionLocal()
     count = 0
     try:

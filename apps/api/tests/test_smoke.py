@@ -398,6 +398,375 @@ def test_wechat_bind_email_merges_virtual_account(client, monkeypatch):
     assert me.json()["user"]["id"] == target_id
 
 
+def test_flashcard_wordbook_and_concept_notes(client):
+    login(client)
+    card = client.get("/api/v1/flashcards/preview?limit=1").json()["cards"][0]
+    payload = {
+        "concept_id": card["concept_id"],
+        "term": card["term"],
+        "definition": card["definition"],
+        "quote": card["quote"],
+        "ipa": card.get("ipa"),
+        "audio_url": card.get("audio_url"),
+        "origin": card.get("topic"),
+        "ap_unit": card.get("ap_unit"),
+        "topic": card.get("topic"),
+        "stars": card.get("stars") or 0,
+        "added_at": 1700000000000,
+    }
+    added = client.post("/api/v1/me/wordbook", json=payload)
+    assert added.status_code == 200, added.text
+    assert added.json()["concept_id"] == card["concept_id"]
+
+    listed = client.get("/api/v1/me/wordbook?limit=20").json()
+    assert listed["total"] == 1
+    assert listed["items"][0]["term"] == card["term"]
+
+    # Syncing a duplicate must keep the existing target row, while a new
+    # concept is inserted.
+    other = dict(payload)
+    other["concept_id"] = "manual-sync-concept"
+    other["term"] = "Manual Sync"
+    other["definition"] = "new"
+    synced = client.post(
+        "/api/v1/me/wordbook/sync",
+        json={"items": [dict(payload, definition="must not overwrite"), other]},
+    )
+    assert synced.status_code == 200, synced.text
+    assert synced.json()["added"] == 1
+    again = client.get("/api/v1/me/wordbook?limit=20").json()
+    assert again["total"] == 2
+    target = next(
+        item for item in again["items"] if item["concept_id"] == card["concept_id"]
+    )
+    assert target["definition"] == card["definition"]
+
+    note = client.post(
+        "/api/v1/me/notes",
+        json={
+            "target_type": "concept",
+            "target_id": card["concept_id"],
+            "content": "联想：correlation 不等于 causation",
+        },
+    )
+    assert note.status_code == 200, note.text
+    notes = client.get(
+        "/api/v1/me/notes",
+        params={
+            "target_type": "concept",
+            "target_id": card["concept_id"],
+            "limit": 10,
+        },
+    ).json()
+    assert len(notes) == 1
+    assert notes[0]["concept"]["term"] == card["term"]
+    counts = client.get("/api/v1/me/notes/counts").json()
+    assert counts["concept"] >= 1
+
+    removed = client.delete(f"/api/v1/me/wordbook/{card['concept_id']}")
+    assert removed.status_code == 200
+    assert client.get("/api/v1/me/wordbook?limit=20").json()["total"] == 1
+
+
+def test_account_merge_wordbook_note_and_review_conflicts(client):
+    import uuid as uuid_module
+
+    from app.core.db import SessionLocal
+    from app.core.time import utcnow
+    from app.services.account_merge import merge_users
+    from app.users.models import (
+        FlashcardReview,
+        Note,
+        User,
+        UserWordbook,
+    )
+
+    suffix = uuid_module.uuid4().hex[:8]
+    concept_id = f"merge-concept-{suffix}"
+    with SessionLocal() as db:
+        target = User(email=f"merge-word-target-{suffix}@example.com", status="active")
+        source = User(nickname=f"merge-word-source-{suffix}", status="active")
+        db.add_all([target, source])
+        db.flush()
+        db.add_all(
+            [
+                UserWordbook(
+                    user_id=target.id,
+                    concept_id=concept_id,
+                    term="Target",
+                    definition="target definition",
+                ),
+                UserWordbook(
+                    user_id=source.id,
+                    concept_id=concept_id,
+                    term="Source",
+                    definition="source definition",
+                ),
+                UserWordbook(
+                    user_id=source.id,
+                    concept_id=f"unique-{suffix}",
+                    term="Unique",
+                    definition="unique definition",
+                ),
+                Note(
+                    user_id=target.id,
+                    target_type="question",
+                    target_id="same-question",
+                    content="target note",
+                ),
+                Note(
+                    user_id=source.id,
+                    target_type="question",
+                    target_id="same-question",
+                    content="source note",
+                ),
+                Note(
+                    user_id=source.id,
+                    target_type="concept",
+                    target_id=concept_id,
+                    content="unique concept note",
+                ),
+                FlashcardReview(
+                    user_id=target.id,
+                    concept_id=concept_id,
+                    box=2,
+                    seen_count=3,
+                    known_count=2,
+                    last_reviewed_at=utcnow(),
+                ),
+                FlashcardReview(
+                    user_id=source.id,
+                    concept_id=concept_id,
+                    box=1,
+                    seen_count=2,
+                    known_count=1,
+                    last_reviewed_at=utcnow(),
+                ),
+            ]
+        )
+        db.commit()
+        merge_users(db, source, target)
+        db.commit()
+
+        target_word = db.scalar(
+            select(UserWordbook).where(
+                UserWordbook.user_id == target.id,
+                UserWordbook.concept_id == concept_id,
+            )
+        )
+        assert target_word is not None
+        assert target_word.definition == "target definition"
+        assert db.scalar(
+            select(UserWordbook).where(
+                UserWordbook.user_id == target.id,
+                UserWordbook.concept_id == f"unique-{suffix}",
+            )
+        ) is not None
+
+        same_note = db.scalar(
+            select(Note).where(
+                Note.user_id == target.id,
+                Note.target_type == "question",
+                Note.target_id == "same-question",
+            )
+        )
+        assert same_note is not None
+        assert same_note.content == "target note"
+        assert db.scalar(
+            select(Note).where(
+                Note.user_id == target.id,
+                Note.target_type == "concept",
+                Note.target_id == concept_id,
+            )
+        ) is not None
+
+        review = db.get(FlashcardReview, (target.id, concept_id))
+        assert review is not None
+        assert review.box == 2
+        assert review.seen_count == 5
+        assert review.known_count == 3
+        assert db.get(User, source.id).status == "merged"
+
+
+def test_one_session_per_device_type(client):
+    import secrets
+
+    email = f"devices-{secrets.randbelow(10**8)}@example.com"
+    sent = client.post(
+        "/api/v1/auth/email/code",
+        json={"email": email, "purpose": "register"},
+    )
+    assert sent.status_code == 200, sent.text
+    registered = client.post(
+        "/api/v1/auth/email/register",
+        json={"email": email, "code": "246810", "password": "device-password-123"},
+        headers={"X-Device-Type": "desktop"},
+    )
+    assert registered.status_code == 200, registered.text
+    desktop_one = registered.json()["token"]
+    client.cookies.clear()
+
+    def login_device(device_type: str) -> str:
+        response = client.post(
+            "/api/v1/auth/email/login",
+            json={"email": email, "password": "device-password-123"},
+            headers={"X-Device-Type": device_type},
+        )
+        assert response.status_code == 200, response.text
+        client.cookies.clear()
+        return response.json()["token"]
+
+    def me(token: str) -> int:
+        return client.get(
+            "/api/v1/auth/me",
+            headers={"Authorization": f"Bearer {token}"},
+        ).status_code
+
+    desktop_two = login_device("desktop")
+    assert me(desktop_one) == 401
+    assert me(desktop_two) == 200
+
+    phone_one = login_device("phone")
+    assert me(phone_one) == 200
+    assert me(desktop_two) == 200
+
+    phone_two = login_device("phone")
+    assert me(phone_one) == 401
+    assert me(phone_two) == 200
+    assert me(desktop_two) == 200
+
+    tablet = login_device("tablet")
+    assert me(tablet) == 200
+    assert me(phone_two) == 200
+    assert me(desktop_two) == 200
+
+    desktop_three = login_device("desktop")
+    assert me(desktop_two) == 401
+    assert me(desktop_three) == 200
+    assert me(phone_two) == 200
+    assert me(tablet) == 200
+
+
+def test_email_bind_merges_local_wordbook_and_notes(client, monkeypatch):
+    import secrets
+
+    from app.core.db import SessionLocal
+    from app.users.models import AccountMergeJob, Note, User, UserWordbook
+
+    email = f"bind-merge-{secrets.randbelow(10**8)}@example.com"
+    sent = client.post(
+        "/api/v1/auth/email/code", json={"email": email, "purpose": "register"}
+    )
+    assert sent.status_code == 200, sent.text
+    registered = client.post(
+        "/api/v1/auth/email/register",
+        json={"email": email, "code": "246810", "password": "bind-merge-password"},
+    )
+    assert registered.status_code == 200, registered.text
+    target_id = registered.json()["user"]["id"]
+    client.cookies.clear()
+
+    _enable_wechat(monkeypatch, f"openid-bind-merge-{secrets.randbelow(10**8)}")
+    virtual = client.post("/api/v1/auth/wechat/login", json={"code": "login-code"})
+    assert virtual.status_code == 200, virtual.text
+    virtual_id = virtual.json()["user"]["id"]
+    virtual_token = virtual.json()["token"]
+    client.cookies.clear()
+
+    with SessionLocal() as db:
+        db.add_all(
+            [
+                Note(
+                    user_id=target_id,
+                    target_type="question",
+                    target_id="same-question",
+                    content="target note",
+                ),
+                Note(
+                    user_id=virtual_id,
+                    target_type="question",
+                    target_id="same-question",
+                    content="source note",
+                ),
+                UserWordbook(
+                    user_id=target_id,
+                    concept_id="same-word",
+                    term="Target Word",
+                    definition="target definition",
+                ),
+            ]
+        )
+        db.commit()
+
+    sent = client.post(
+        "/api/v1/me/email/code",
+        json={"email": email},
+        headers={"Authorization": f"Bearer {virtual_token}"},
+    )
+    assert sent.status_code == 200, sent.text
+    bound = client.post(
+        "/api/v1/me/email/bind",
+        json={
+            "email": email,
+            "code": "246810",
+            "wordbook": [
+                {
+                    "concept_id": "same-word",
+                    "term": "Local Word",
+                    "definition": "local definition",
+                },
+                {
+                    "concept_id": "local-only",
+                    "term": "Local Only",
+                    "definition": "only in the mini program",
+                },
+            ],
+        },
+        headers={"Authorization": f"Bearer {virtual_token}"},
+    )
+    assert bound.status_code == 200, bound.text
+    body = bound.json()
+    assert body["merged"] is True
+    assert body["merge_pending"] is True
+    assert body["user"]["id"] == target_id
+
+    with SessionLocal() as db:
+        source = db.get(User, virtual_id)
+        assert source is not None
+        assert source.status == "merged"
+        assert source.merged_into_id == target_id
+        same_word = db.scalar(
+            select(UserWordbook).where(
+                UserWordbook.user_id == target_id,
+                UserWordbook.concept_id == "same-word",
+            )
+        )
+        assert same_word is not None
+        assert same_word.definition == "target definition"
+        assert db.scalar(
+            select(UserWordbook).where(
+                UserWordbook.user_id == target_id,
+                UserWordbook.concept_id == "local-only",
+            )
+        ) is not None
+        note = db.scalar(
+            select(Note).where(
+                Note.user_id == target_id,
+                Note.target_type == "question",
+                Note.target_id == "same-question",
+            )
+        )
+        assert note is not None
+        assert note.content == "target note"
+        job = db.scalar(
+            select(AccountMergeJob).where(
+                AccountMergeJob.source_user_id == virtual_id
+            )
+        )
+        assert job is not None
+        assert job.status == "completed"
+
+
 def test_public_flashcard_preview(client):
     response = client.get("/api/v1/flashcards/preview?limit=20")
     assert response.status_code == 200, response.text
@@ -2103,6 +2472,22 @@ def test_mcq_exam_flow(client):
     wrong_after = client.get("/api/v1/me/wrong-questions?limit=200").json()
     in_wrong_book = any(item["question_id"] == q["question_id"] for item in wrong_after)
     assert in_wrong_book == (not reviewed["is_correct"])
+
+
+def test_exam_submit_adds_blank_mcqs_to_wrong_book(client):
+    login(client)
+    created = client.post(
+        "/api/v1/attempts", json={"paper_id": "psychology-ap-2025", "mode": "mcq"}
+    )
+    assert created.status_code == 200, created.text
+    state = created.json()
+    first = state["questions"][0]["question_id"]
+    submitted = client.post(
+        f"/api/v1/attempts/{state['attempt']['id']}/sections/mcq/submit"
+    )
+    assert submitted.status_code == 200, submitted.text
+    wrong = client.get("/api/v1/me/wrong-questions?limit=200").json()
+    assert any(item["question_id"] == first for item in wrong)
 
 
 def test_exam_pause_and_resume(client):

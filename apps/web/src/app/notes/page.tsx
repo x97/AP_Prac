@@ -45,7 +45,9 @@ export default function NotesPage() {
     return items.filter(
       (n) =>
         n.content.toLowerCase().includes(term) ||
-        (n.question?.stem || "").toLowerCase().includes(term),
+        (n.question?.stem || "").toLowerCase().includes(term) ||
+        (n.concept?.term || "").toLowerCase().includes(term) ||
+        (n.concept?.definition || "").toLowerCase().includes(term),
     );
   }, [items, q]);
 
@@ -135,7 +137,7 @@ export default function NotesPage() {
           <div className="eyebrow">Notebook</div>
           <h1 className="h1">Notebook</h1>
           <p className="muted text-[13px] mt-2">
-            View all question notes here, and open the original question and explanation directly.
+            View question notes and word-card notes here. Question notes open the original question and explanation directly.
           </p>
         </div>
       </div>
@@ -147,7 +149,7 @@ export default function NotesPage() {
         />
         <input
           className="input pl-9"
-          placeholder="Search notes or question text…"
+          placeholder="Search notes, questions, or word cards…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -158,7 +160,7 @@ export default function NotesPage() {
       {filtered && filtered.length === 0 && (
         <div className="card empty">
           <NotebookPen size={26} className="mx-auto mb-2 text-[var(--faint)]" />
-          No notes yet. Write one under a question in practice and it will appear here.
+          No notes yet. Write one under a question in practice, or under a word card in the mini program.
         </div>
       )}
 
@@ -168,7 +170,11 @@ export default function NotesPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span className="badge">
-                  {note.question ? `Q${note.question.display_number}` : note.target_type}
+                  {note.question
+                    ? `Q${note.question.display_number}`
+                    : note.concept
+                      ? "Card"
+                      : note.target_type}
                 </span>
                 <div className="text-[11px] faint mt-1">
                   {new Date(note.updated_at).toLocaleString("zh-CN")}
@@ -189,6 +195,16 @@ export default function NotesPage() {
             {note.question?.stem && (
               <div className="mt-2 text-[12px] muted line-clamp-2" lang="en">
                 {note.question.stem}
+              </div>
+            )}
+            {note.concept && (
+              <div className="mt-2">
+                <div className="text-[13px] font-medium">{note.concept.term}</div>
+                {note.concept.definition && (
+                  <div className="mt-1 text-[12px] muted line-clamp-2" lang="en">
+                    {note.concept.definition}
+                  </div>
+                )}
               </div>
             )}
             <div className="mt-3 text-[14px] whitespace-pre-wrap leading-6">

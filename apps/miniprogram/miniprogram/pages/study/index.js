@@ -32,6 +32,12 @@ Page({
     audioPlaying: false,
     custom: false,
     inWordbook: false,
+    canNote: false,
+    noteDraft: "",
+    noteId: "",
+    noteSaving: false,
+    noteDirty: false,
+    noteStatus: "",
     starSlots: [1, 2, 3, 4, 5],
   },
 
@@ -40,7 +46,7 @@ Page({
     this.units = app.globalData.studyUnits || [];
     this.demoCards = [];
     this.demoIndex = 0;
-    this.setData({ custom: this.custom });
+    this.setData({ custom: this.custom, canNote: api.hasToken() });
     if (this.custom) {
       if (!api.hasToken()) {
         wx.reLaunch({ url: "/pages/login/index" });
@@ -58,10 +64,12 @@ Page({
 
   onHide() {
     this.stopAudio();
+    if (this.data.noteDirty) this.saveNote({ silent: true });
   },
 
   onUnload() {
     this.destroyAudio();
+    if (this.data.noteDirty) this.saveNote({ silent: true });
   },
 
   fetchNext(options) {
@@ -93,6 +101,7 @@ Page({
             done: false,
             audioPlaying: false,
           });
+          this.loadNote(queue.card);
         } else {
           this.finish();
         }
@@ -162,6 +171,7 @@ Page({
       audioPlaying: false,
       inWordbook: card ? wordbook.has(card.concept_id) : false,
     });
+    this.resetNote();
   },
 
   flip() {
@@ -171,6 +181,7 @@ Page({
 
   rate(event) {
     if (this.ratingLock || this.data.rating || !this.data.card) return;
+    if (this.data.noteDirty) this.saveNote({ silent: true });
     const rating =
       event.currentTarget.dataset.rating === "known" ? "known" : "again";
     if (this.data.offline) {
@@ -224,6 +235,7 @@ Page({
       pendingNext: false,
       inWordbook: false,
     });
+    this.resetNote();
   },
 
   retryNext() {
@@ -255,12 +267,125 @@ Page({
     if (wordbook.has(card.concept_id)) {
       wordbook.remove(card.concept_id);
       this.setData({ inWordbook: false });
+      if (api.hasToken()) api.removeWordbook(card.concept_id).catch(() => {});
       wx.showToast({ title: "已移出生词本", icon: "none" });
       return;
     }
     wordbook.add(card);
     this.setData({ inWordbook: true });
+    if (api.hasToken()) api.addWordbook(card).catch(() => {});
     wx.showToast({ title: "已加入生词本", icon: "none" });
+  },
+
+  resetNote() {
+    this.noteRequestId = (this.noteRequestId || 0) + 1;
+    this.setData({
+      noteDraft: "",
+      noteId: "",
+      noteSaving: false,
+      noteDirty: false,
+      noteStatus: "",
+    });
+  },
+
+  loadNote(card) {
+    if (!card || !api.hasToken()) {
+      this.resetNote();
+      return;
+    }
+    const conceptId = card.concept_id;
+    const requestId = (this.noteRequestId || 0) + 1;
+    this.noteRequestId = requestId;
+    this.setData({
+      noteDraft: "",
+      noteId: "",
+      noteSaving: false,
+      noteDirty: false,
+      noteStatus: "",
+    });
+    api.getNotes({ targetType: "concept", targetId: conceptId, limit: 1 }).then(
+      (notes) => {
+        if (this.noteRequestId !== requestId) return;
+        if (!this.data.card || this.data.card.concept_id !== conceptId) return;
+        const note = (notes || [])[0];
+        this.setData({
+          noteId: note ? note.id : "",
+          noteDraft: note ? note.content : "",
+          noteDirty: false,
+          noteStatus: "",
+        });
+      },
+      () => {
+        // The card remains usable even if its note cannot be loaded.
+      },
+    );
+  },
+
+  onNoteInput(event) {
+    this.setData({
+      noteDraft: event.detail.value,
+      noteDirty: true,
+      noteStatus: "",
+    });
+  },
+
+  saveNote(options) {
+    const opts = options || {};
+    const card = this.data.card;
+    if (!card || !api.hasToken()) return Promise.resolve();
+    const conceptId = card.concept_id;
+    const content = (this.data.noteDraft || "").trim();
+    if (!content) {
+      const noteId = this.data.noteId;
+      if (!noteId) {
+        this.setData({ noteDirty: false, noteStatus: "" });
+        return Promise.resolve();
+      }
+      this.setData({ noteSaving: true });
+      return api.deleteNote(noteId).then(
+        () => {
+          if (this.data.card && this.data.card.concept_id === conceptId) {
+            this.setData({
+              noteId: "",
+              noteSaving: false,
+              noteDirty: false,
+              noteStatus: "已清空",
+            });
+          }
+        },
+        (err) => {
+          this.setData({ noteSaving: false });
+          if (!opts.silent) {
+            wx.showToast({
+              title: (err && err.message) || "清空笔记失败",
+              icon: "none",
+            });
+          }
+        },
+      );
+    }
+    this.setData({ noteSaving: true });
+    return api.saveNote("concept", conceptId, content).then(
+      (res) => {
+        if (this.data.card && this.data.card.concept_id === conceptId) {
+          this.setData({
+            noteId: res.id,
+            noteSaving: false,
+            noteDirty: false,
+            noteStatus: "已保存",
+          });
+        }
+      },
+      (err) => {
+        this.setData({ noteSaving: false });
+        if (!opts.silent) {
+          wx.showToast({
+            title: (err && err.message) || "保存笔记失败",
+            icon: "none",
+          });
+        }
+      },
+    );
   },
 
   playAudio() {
