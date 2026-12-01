@@ -59,7 +59,7 @@
   </view>
 
   <block wx:elif="{{card}}">
-    <view class="card-stage">
+    <view class="card-stage {{cardAnim}}">
       <view class="flashcard {{flipped ? 'is-flipped' : ''}}" bindtap="flip">
         <view class="flashcard-inner">
           <view class="flashcard-face flashcard-front">
