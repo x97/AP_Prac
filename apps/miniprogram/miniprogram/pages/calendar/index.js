@@ -520,14 +520,14 @@ Page({
     ctx.setShadow(0, 4, 12, "rgba(16, 42, 107, 0.2)");
     ctx.setFillStyle("#FFFFFF");
     ctx.beginPath();
-    ctx.arc(504, barTop + 84, 78, 0, Math.PI * 2);
+    ctx.arc(504, barTop + 84, 62, 0, Math.PI * 2);
     ctx.fill();
     ctx.setShadow(0, 0, 0, "rgba(0, 0, 0, 0)");
 
     const qrPath = this.qrPath || QR_SRC;
     if (qrPath) {
       try {
-        ctx.drawImage(qrPath, 450, barTop + 30, 108, 108);
+        ctx.drawImage(qrPath, 461, barTop + 41, 86, 86);
       } catch (e) {
         console.warn("poster QR draw failed", e);
       }

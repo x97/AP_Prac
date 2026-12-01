@@ -62,11 +62,16 @@
     <view
       class="card-stage"
       bindtouchstart="onCardTouchStart"
-      bindtouchmove="onCardTouchMove"
+      catchtouchmove="onCardTouchMove"
       bindtouchend="onCardTouchEnd"
       bindtouchcancel="onCardTouchCancel"
     >
-      <view class="card-stack-bg" aria-hidden="true"></view>
+      <view class="card-stack-bg" aria-hidden="true">
+        <view wx:if="{{nextCard}}" class="stack-card-face">
+          <view class="card-term">{{nextCard.term}}</view>
+          <view wx:if="{{nextCard.ipa}}" class="card-ipa">/{{nextCard.ipa}}/</view>
+        </view>
+      </view>
       <view
         class="card-drag {{cardDragging ? 'is-dragging' : ''}} {{cardLeaving ? 'is-leaving' : ''}} {{cardSettling ? 'is-settling' : ''}}"
         style="transform: translate3d({{cardDragX}}px, {{cardDragY}}px, 0) rotate({{cardDragRotate}}deg);"

@@ -24,6 +24,7 @@ Page({
     error: "",
     offline: false,
     card: null,
+    nextCard: null,
     queue: { ...EMPTY_QUEUE },
     flipped: false,
     done: false,
@@ -199,6 +200,7 @@ Page({
     this.swipedAt = 0;
     this.setData({
       card,
+      nextCard: (this.pendingCards && this.pendingCards[0]) || null,
       flipped: false,
       done: false,
       loading: false,
@@ -251,7 +253,11 @@ Page({
               !this.ratedCardIds.has(item.concept_id),
           );
           if (additions.length) {
+            const hadPending = (this.pendingCards || []).length > 0;
             this.pendingCards = (this.pendingCards || []).concat(additions);
+            if (!hadPending) {
+              this.setData({ nextCard: this.pendingCards[0] || null });
+            }
           }
         },
         () => {},
@@ -310,6 +316,7 @@ Page({
     this.swipedAt = 0;
     this.setData({
       card,
+      nextCard: this.demoCards[index + 1] || null,
       flipped: false,
       done: !card,
       loading: false,
@@ -415,7 +422,7 @@ Page({
     const showHint = !this.swipeReversed && sameDirection;
     this.setData({
       cardDragX: dx,
-      cardDragY: Math.abs(dx) * 0.06,
+      cardDragY: 0,
       cardDragRotate: Math.max(-11, Math.min(11, dx / 16)),
       cardLeaving: false,
       cardDragging: true,
@@ -505,7 +512,7 @@ Page({
     this.setData(ratingData);
     const exitTransform = {
       cardDragX: direction * width * 1.2,
-      cardDragY: (this.data.cardDragY || 0) + 70,
+      cardDragY: 0,
       cardDragRotate: direction * 17,
     };
     const moveOut = () => this.setData(exitTransform);
@@ -570,6 +577,7 @@ Page({
     this.setData({
       done: true,
       card: null,
+      nextCard: null,
       flipped: false,
       loading: false,
       rating: "",
@@ -604,6 +612,7 @@ Page({
       known: 0,
       again: 0,
       done: false,
+      nextCard: null,
       error: "",
       pendingNext: false,
       rating: "",
