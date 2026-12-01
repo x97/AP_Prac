@@ -266,10 +266,9 @@ Page({
     return true;
   },
 
-  updateQueueAfterRating() {
-    if (this.data.offline || !this.data.card) return;
+  updateQueueAfterRating(reason) {
+    if (this.data.offline) return;
     const queue = { ...this.data.queue };
-    const reason = this.data.card.queue_reason;
     if (reason === "due") {
       queue.due = Math.max(0, Number(queue.due || 0) - 1);
     } else if (reason === "new") {
@@ -522,49 +521,36 @@ Page({
       return;
     }
 
+    const ratedCard = this.data.card;
+    const queueReason = ratedCard.queue_reason || "";
     const saver = this.custom
-      ? api.reviewCustomCard(this.data.card.concept_id, rating)
-      : api.reviewCard(this.data.card.concept_id, rating);
+      ? api.reviewCustomCard(ratedCard.concept_id, rating)
+      : api.reviewCard(ratedCard.concept_id, rating);
     saver.then(
-      () => {
-        this.bumpRating(rating);
-        this.updateQueueAfterRating();
-        const wait = Math.max(0, exitMs - (Date.now() - startedAt));
-        setTimeout(() => {
-          if (this.advanceToNextCard()) {
-            this.ratingLock = false;
-            return;
-          }
-          this.fetchNext({ silent: true }).then(() => {
-            this.ratingLock = false;
-            this.setData({ rating: "" });
-          });
-        }, wait);
-      },
+      () => this.updateQueueAfterRating(queueReason),
       (err) => {
-        this.ratingLock = false;
-        this.setData({
-          rating: "",
-          cardLeaving: false,
-          cardSettling: false,
-          swipeHint: "",
-          swipeOpacity: 0,
-          swipeScale: 0.75,
-          cardDragging: false,
-          cardDragX: 0,
-          cardDragY: 0,
-          cardDragRotate: 0,
-        });
         if (err && err.authRequired) {
           api.clearSession();
           wx.reLaunch({ url: "/pages/login/index" });
           return;
         }
         const message = (err && err.message) || "保存进度失败";
-        this.setData({ error: message });
-        wx.showToast({ title: message, icon: "none" });
+        wx.showToast({ title: `${message}，稍后会再次出现`, icon: "none" });
       },
     );
+
+    // Swipe away immediately; the review request continues in the background
+    // so a slow network never leaves an empty card slot.
+    const wait = Math.max(0, exitMs - (Date.now() - startedAt));
+    setTimeout(() => {
+      this.bumpRating(rating);
+      this.ratingLock = false;
+      if (this.advanceToNextCard()) return;
+      this.fetchNext({ silent: true }).then(() => {
+        this.ratingLock = false;
+        this.setData({ rating: "" });
+      });
+    }, wait);
   },
 
   bumpRating(rating) {
