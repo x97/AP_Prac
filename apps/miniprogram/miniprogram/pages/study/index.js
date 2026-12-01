@@ -65,6 +65,10 @@ Page({
     } catch (e) {
       this.windowWidth = 375;
     }
+    this.swipeThreshold = Math.max(
+      70,
+      Math.min(110, this.windowWidth * 0.2),
+    );
     this.setData({ custom: this.custom, canNote: api.hasToken() });
     if (api.hasToken()) this.loadNoteMap();
     if (this.custom) {
@@ -257,6 +261,8 @@ Page({
       at: Date.now(),
     };
     this.lastDragAt = 0;
+    this.swipeDirection = 0;
+    this.swipeReversed = false;
     this.setData({ cardDragging: true, cardLeaving: false });
   },
 
@@ -266,7 +272,10 @@ Page({
     if (!start || !touch) return;
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
-    if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.2) {
+    const horizontal =
+      Math.abs(dx) >= 12 && Math.abs(dx) >= Math.abs(dy) * 1.2;
+    if (!horizontal) {
+      if (this.swipeDirection) this.swipeReversed = true;
       if (this.data.cardDragX !== 0 || this.data.swipeHint) {
         this.setData({
           cardDragging: false,
@@ -284,16 +293,25 @@ Page({
     if (now - (this.lastDragAt || 0) < 16) return;
     this.lastDragAt = now;
     this.swipedAt = now;
-    const progress = Math.min(1, Math.abs(dx) / 80);
+    if (!this.swipeDirection) {
+      this.swipeDirection = dx < 0 ? -1 : 1;
+    } else if (dx * this.swipeDirection < 0) {
+      this.swipeReversed = true;
+    }
+    const progress = Math.min(
+      1,
+      Math.abs(dx) / (this.swipeThreshold || 80),
+    );
+    const canceled = this.swipeReversed;
     this.setData({
       cardDragX: dx,
       cardDragY: Math.abs(dx) * 0.06,
       cardDragRotate: Math.max(-11, Math.min(11, dx / 16)),
       cardLeaving: false,
       cardDragging: true,
-      swipeHint: dx < 0 ? "again" : "known",
-      swipeOpacity: progress,
-      swipeScale: 0.75 + progress * 0.25,
+      swipeHint: canceled ? "" : dx < 0 ? "again" : "known",
+      swipeOpacity: canceled ? 0 : progress,
+      swipeScale: 0.75 + (canceled ? 0 : progress * 0.25),
     });
   },
 
@@ -310,16 +328,20 @@ Page({
     if (!touch) return;
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
+    const threshold = this.swipeThreshold || 80;
     const valid =
       Date.now() - start.at <= 900 &&
-      Math.abs(dx) >= 60 &&
+      !this.swipeReversed &&
+      Boolean(this.swipeDirection) &&
+      dx * this.swipeDirection > 0 &&
+      Math.abs(dx) >= threshold &&
       Math.abs(dx) >= Math.abs(dy) * 1.2;
     if (!valid) {
       this.resetSwipe();
       return;
     }
     this.swipedAt = Date.now();
-    this.submitRating(dx < 0 ? "again" : "known");
+    this.submitRating(this.swipeDirection < 0 ? "again" : "known");
   },
 
   resetSwipe() {
