@@ -412,7 +412,45 @@ def test_flashcard_activity_calendar(client):
     today = shanghai_date(utcnow()).isoformat()
     assert activity["streak_days"] >= 1
     assert activity["total_days"] >= 1
-    assert any(item["day"] == today for item in activity["days"])
+    today_row = next(item for item in activity["days"] if item["day"] == today)
+    assert today_row["reviews"] >= 1
+    assert today_row["known"] >= 1
+    assert today_row["answered"] == 0
+
+
+def test_flashcard_activity_backfill_from_legacy(client):
+    from datetime import timedelta
+
+    from app.core.db import SessionLocal
+    from app.core.time import shanghai_date, utcnow
+    from app.services import activity_rollup
+    from app.users.models import FlashcardReview, User
+
+    phone = login(client)
+    yesterday_at = utcnow() - timedelta(days=1)
+    yesterday = shanghai_date(yesterday_at)
+    with SessionLocal() as db:
+        user = db.scalar(select(User).where(User.phone == phone))
+        assert user is not None
+        db.add(
+            FlashcardReview(
+                user_id=user.id,
+                concept_id="legacy-backfill-concept",
+                box=1,
+                seen_count=1,
+                known_count=1,
+                last_rating="known",
+                last_reviewed_at=yesterday_at,
+            )
+        )
+        db.commit()
+        activity_rollup.backfill_history(db)
+        db.commit()
+
+    activity = client.get("/api/v1/flashcards/activity").json()
+    row = next(item for item in activity["days"] if item["day"] == yesterday.isoformat())
+    assert row["reviews"] >= 1
+    assert row["known"] >= 1
 
 
 def test_flashcard_wordbook_and_concept_notes(client):

@@ -131,6 +131,19 @@
   background: rgba(63, 116, 82, 0.2);
 }
 
+.streak-split {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  margin-top: 10rpx;
+  color: #6b7d70;
+  font-size: 20rpx;
+}
+
+.split-dot {
+  color: #a3b3a8;
+}
+
 .cal-actions {
   display: flex;
   gap: 18rpx;
@@ -205,6 +218,44 @@
   line-height: 1.6;
 }
 
+.cal-legend {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  margin-top: 24rpx;
+  padding: 0 6rpx;
+  color: var(--muted);
+  font-size: 20rpx;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.legend-dot {
+  width: 18rpx;
+  height: 18rpx;
+  border-radius: 50%;
+}
+
+.legend-card {
+  background: #2f7d4e;
+}
+
+.legend-question {
+  background: #e8f0ff;
+  box-shadow: inset 0 0 0 1rpx #b9ccff;
+}
+
+.legend-hint {
+  flex: 1;
+  color: var(--faint);
+  font-size: 19rpx;
+  text-align: right;
+}
+
 .months {
   display: flex;
   flex-direction: column;
@@ -275,17 +326,43 @@
   line-height: 1;
 }
 
-.day-circle.is-active {
+.day-circle.is-flashcard {
   background: #2f7d4e;
   color: #ffffff;
   font-weight: 600;
+}
+
+.day-circle.is-question {
+  background: #e8f0ff;
+  color: #2f5be8;
+  font-weight: 600;
+}
+
+.day-circle.is-flashcard.is-question {
+  position: relative;
+}
+
+.day-circle.is-flashcard.is-question::after {
+  content: "";
+  position: absolute;
+  right: 5rpx;
+  bottom: 5rpx;
+  width: 11rpx;
+  height: 11rpx;
+  border: 1rpx solid #ffffff;
+  border-radius: 50%;
+  background: #8db7ff;
 }
 
 .day-circle.is-today {
   box-shadow: 0 0 0 2rpx #2f7d4e;
 }
 
-.day-circle.is-active.is-today {
+.day-circle.is-question.is-today {
+  box-shadow: 0 0 0 2rpx #2f5be8;
+}
+
+.day-circle.is-flashcard.is-today {
   box-shadow: 0 0 0 2rpx #ffffff, 0 0 0 4rpx #2f7d4e;
 }
 

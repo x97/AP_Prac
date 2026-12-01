@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, Iterable, Optional
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.content.store import ContentStore
@@ -174,7 +174,13 @@ def streak_days(db: Session, user_id: str) -> int:
         row.day
         for row in db.scalars(
             select(UserDailyStat)
-            .where(UserDailyStat.user_id == user_id)
+            .where(
+                UserDailyStat.user_id == user_id,
+                or_(
+                    UserDailyStat.answered > 0,
+                    UserDailyStat.flashcard_reviews > 0,
+                ),
+            )
             .order_by(UserDailyStat.day.desc())
             .limit(60)
         )
@@ -374,20 +380,33 @@ def activity_days(
     by_day = {row.day: row for row in rows}
     out: list[dict[str, Any]] = []
     total_answered = 0
+    total_flashcards = 0
     active_days = 0
     for offset in range(days):
         day = start + timedelta(days=offset)
         row = by_day.get(day)
         answered = int(row.answered) if row else 0
         correct = int(row.correct) if row else 0
+        flashcard_reviews = int(row.flashcard_reviews) if row else 0
+        flashcard_known = int(row.flashcard_known) if row else 0
         total_answered += answered
-        if answered:
+        total_flashcards += flashcard_reviews
+        if answered or flashcard_reviews:
             active_days += 1
-        out.append({"day": day.isoformat(), "answered": answered, "correct": correct})
+        out.append(
+            {
+                "day": day.isoformat(),
+                "answered": answered,
+                "correct": correct,
+                "flashcard_reviews": flashcard_reviews,
+                "flashcard_known": flashcard_known,
+            }
+        )
     return out, {
         "days": days,
         "active_days": active_days,
         "total_answered": total_answered,
+        "total_flashcards": total_flashcards,
     }
 
 

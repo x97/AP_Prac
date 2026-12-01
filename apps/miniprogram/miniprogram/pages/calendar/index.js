@@ -44,13 +44,17 @@ function buildMonth(year, month, dayMap, today, index) {
   for (let day = 1; day <= total; day += 1) {
     const key = dayKey(year, month, day);
     const stat = dayMap[key];
-    if (stat) activeDays += 1;
+    const reviews = stat ? Number(stat.reviews || 0) : 0;
+    const answered = stat ? Number(stat.answered || 0) : 0;
+    if (reviews || answered) activeDays += 1;
     cells.push({
       key,
       blank: false,
       day,
-      active: Boolean(stat),
-      reviews: stat ? Number(stat.reviews || 0) : 0,
+      reviews,
+      answered,
+      flashcard: reviews > 0,
+      question: answered > 0,
       today: key === today,
       future: key > today,
     });
@@ -125,6 +129,8 @@ Page({
     streakDays: 0,
     bestStreak: 0,
     totalDays: 0,
+    totalReviews: 0,
+    totalAnswered: 0,
     months: [],
     weekdays: WEEKDAYS,
     savingPoster: false,
@@ -157,12 +163,20 @@ Page({
         const activity = data || {};
         this.activity = activity;
         const months = buildMonths(activity);
+        let totalReviews = 0;
+        let totalAnswered = 0;
+        (activity.days || []).forEach((item) => {
+          totalReviews += Number(item.reviews || 0);
+          totalAnswered += Number(item.answered || 0);
+        });
         this.setData({
           loading: false,
           error: "",
           streakDays: Number(activity.streak_days || 0),
           bestStreak: Number(activity.best_streak || 0),
           totalDays: Number(activity.total_days || 0),
+          totalReviews,
+          totalAnswered,
           months,
           todayLabel: this.formatDayLabel(activity.today || todayKey()),
         });
@@ -197,8 +211,8 @@ Page({
     const streak = Number(this.data.streakDays || 0);
     return {
       title: streak
-        ? `我在 PsyPrac 连续打卡 ${streak} 天，一起背 AP Psychology 单词卡`
-        : "一起用 PsyPrac 背 AP Psychology 单词卡",
+        ? `我在 PsyPrac 连续学习打卡 ${streak} 天，一起来学 AP Psychology`
+        : "一起用 PsyPrac 学 AP Psychology",
       path: "/pages/cards/index",
     };
   },
@@ -330,12 +344,26 @@ Page({
         const row = Math.floor(index / 7);
         const cx = startX + col * cellWidth;
         const cy = gridTop + row * rowHeight + 18;
-        if (cell.active) {
+        if (cell.flashcard) {
           ctx.setFillStyle("#2F7D4E");
           ctx.beginPath();
           ctx.arc(cx, cy, 17, 0, Math.PI * 2);
           ctx.fill();
           ctx.setFillStyle("#FFFFFF");
+          ctx.setFontSize(16);
+          ctx.fillText(String(cell.day), cx, cy + 6);
+          if (cell.question) {
+            ctx.setFillStyle("#8DB7FF");
+            ctx.beginPath();
+            ctx.arc(cx + 12, cy - 12, 5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (cell.question) {
+          ctx.setFillStyle("#E8F0FF");
+          ctx.beginPath();
+          ctx.arc(cx, cy, 17, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.setFillStyle("#2F5BE8");
           ctx.setFontSize(16);
           ctx.fillText(String(cell.day), cx, cy + 6);
         } else {
@@ -354,9 +382,10 @@ Page({
     }
 
     ctx.setFillStyle("#9AA1AC");
-    ctx.setFontSize(15);
+    ctx.setFontSize(14);
     ctx.setTextAlign("center");
-    ctx.fillText("每天一点，记住更多 · psyprac.com", 300, 786);
+    ctx.fillText("绿色 单词卡 · 蓝色 做题 · 每天一点，记住更多", 300, 778);
+    ctx.fillText("PsyPrac · psyprac.com", 300, 798);
 
     ctx.draw(false, () => setTimeout(done, 80));
   },

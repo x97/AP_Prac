@@ -93,6 +93,8 @@ def _merge_daily_stats(db: Session, source_id: str, target_id: str) -> int:
             continue
         existing.answered += row.answered
         existing.correct += row.correct
+        existing.flashcard_reviews += row.flashcard_reviews
+        existing.flashcard_known += row.flashcard_known
         db.delete(row)
     return len(rows)
 

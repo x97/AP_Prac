@@ -6,13 +6,20 @@ type ActivityDay = {
   day: string;
   answered: number;
   correct: number;
+  flashcard_reviews?: number;
+  flashcard_known?: number;
 };
 
 type Summary = {
   days: number;
   active_days: number;
   total_answered: number;
+  total_flashcards?: number;
 };
+
+function activityCount(day: ActivityDay) {
+  return day.answered + (day.flashcard_reviews || 0);
+}
 
 const MONTHS = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -64,6 +71,8 @@ export function ActivityHeatmap({
           day: key,
           answered: 0,
           correct: 0,
+          flashcard_reviews: 0,
+          flashcard_known: 0,
         },
       );
       if (week.length === 1) {
@@ -83,7 +92,7 @@ export function ActivityHeatmap({
       while (week.length < 7) week.push(null);
       weeks.push({ days: week });
     }
-    const maxCount = Math.max(1, ...activity.map((item) => item.answered));
+    const maxCount = Math.max(1, ...activity.map((item) => activityCount(item)));
     return { weeks, months, maxCount };
   }, [activity]);
 
@@ -107,10 +116,12 @@ export function ActivityHeatmap({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="eyebrow">Activity</div>
-          <h2 className="h2 mt-1">Practice Heatmap</h2>
+          <h2 className="h2 mt-1">Learning Heatmap</h2>
         </div>
         <div className="text-right text-[11px] faint leading-5">
-          <div>{summary.total_answered} reviews in the past year</div>
+          <div>
+            {summary.total_answered + (summary.total_flashcards || 0)} activities in the past year
+          </div>
           <div>
             Active {summary.active_days} days · Streak {streakDays} days
           </div>
@@ -151,8 +162,10 @@ export function ActivityHeatmap({
                       day ? (
                         <span
                           key={day.day}
-                          className={`heat-cell heat-${level(day.answered)}`}
-                          title={`${day.day} · ${day.answered} reviews · ${day.correct} correct`}
+                          className={`heat-cell heat-${level(activityCount(day))}`}
+                          title={`${day.day} · ${day.answered} questions · ${
+                            day.flashcard_reviews || 0
+                          } cards`}
                         />
                       ) : (
                         <span key={`empty-${dayIndex}`} className="heat-cell heat-empty" />
@@ -166,7 +179,7 @@ export function ActivityHeatmap({
 
           <div className="flex items-center justify-between mt-3 gap-3">
             <span className="text-[10.5px] faint">
-              Each square is one day. Darker means more reviews.
+              Each square is one day. Darker means more study activity.
             </span>
             <div className="heat-legend">
               <span>Less</span>

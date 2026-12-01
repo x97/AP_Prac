@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections import defaultdict
 from datetime import date, timedelta
 from typing import Any
 
@@ -8,25 +7,59 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.time import shanghai_date, utcnow
-from app.users.models import FlashcardDailyStat, FlashcardReview, UserFlashcard
+from app.users.models import FlashcardDailyStat, UserDailyStat
+
+
+def _daily_row(db: Session, user_id: str, day: date) -> UserDailyStat:
+    row = db.get(UserDailyStat, (user_id, day))
+    if row is not None:
+        return row
+    row = next(
+        (
+            obj
+            for obj in db.new
+            if isinstance(obj, UserDailyStat)
+            and obj.user_id == user_id
+            and obj.day == day
+        ),
+        None,
+    )
+    if row is None:
+        row = UserDailyStat(
+            user_id=user_id,
+            day=day,
+            answered=0,
+            correct=0,
+            flashcard_reviews=0,
+            flashcard_known=0,
+        )
+        db.add(row)
+    return row
 
 
 def record_review_day(db: Session, user_id: str, rating: str) -> None:
-    """Accumulate one reviewed card into the user's daily study log."""
+    """Accumulate one reviewed card into the unified daily study log."""
     day = shanghai_date(utcnow())
-    row = db.get(FlashcardDailyStat, (user_id, day))
-    if not row:
-        row = FlashcardDailyStat(
+    daily = _daily_row(db, user_id, day)
+    daily.flashcard_reviews += 1
+    if rating == "known":
+        daily.flashcard_known += 1
+
+    # Keep the raw flashcard ledger for one-time history backfills and account
+    # merges. Request-time calendar reads use user_daily_stats only.
+    ledger = db.get(FlashcardDailyStat, (user_id, day))
+    if not ledger:
+        ledger = FlashcardDailyStat(
             user_id=user_id,
             day=day,
             reviews=0,
             known=0,
         )
-        db.add(row)
-    row.reviews += 1
+        db.add(ledger)
+    ledger.reviews += 1
     if rating == "known":
-        row.known += 1
-    row.updated_at = utcnow()
+        ledger.known += 1
+    ledger.updated_at = utcnow()
 
 
 def _streaks(active: set[date]) -> tuple[int, int]:
@@ -54,49 +87,36 @@ def _streaks(active: set[date]) -> tuple[int, int]:
 
 
 def activity(db: Session, user_id: str) -> dict[str, Any]:
-    days: dict[date, dict[str, int]] = defaultdict(
-        lambda: {"reviews": 0, "known": 0}
-    )
+    """Return the calendar from the single pre-aggregated daily table.
+
+    Question answers and flashcard reviews are both accumulated in
+    ``user_daily_stats`` as they happen, so this is one indexed user query.
+    """
+    days = []
+    active: set[date] = set()
     for row in db.scalars(
-        select(FlashcardDailyStat).where(FlashcardDailyStat.user_id == user_id)
+        select(UserDailyStat)
+        .where(UserDailyStat.user_id == user_id)
+        .order_by(UserDailyStat.day)
     ):
-        days[row.day]["reviews"] = max(days[row.day]["reviews"], row.reviews)
-        days[row.day]["known"] = max(days[row.day]["known"], row.known)
-
-    # Older data only kept the latest review date per card. Include those
-    # dates as a fallback until the daily log accumulates going forward.
-    for reviewed_at, last_rating in db.execute(
-        select(FlashcardReview.last_reviewed_at, FlashcardReview.last_rating).where(
-            FlashcardReview.user_id == user_id,
-            FlashcardReview.last_reviewed_at.is_not(None),
+        reviews = int(row.flashcard_reviews or 0)
+        answered = int(row.answered or 0)
+        if reviews <= 0 and answered <= 0:
+            continue
+        active.add(row.day)
+        days.append(
+            {
+                "day": row.day.isoformat(),
+                "reviews": reviews,
+                "known": int(row.flashcard_known or 0),
+                "answered": answered,
+                "correct": int(row.correct or 0),
+            }
         )
-    ):
-        day = shanghai_date(reviewed_at)
-        days[day]["reviews"] = max(days[day]["reviews"], 1)
-        if last_rating == "known":
-            days[day]["known"] = max(days[day]["known"], 1)
-    for reviewed_at, last_rating in db.execute(
-        select(UserFlashcard.last_reviewed_at, UserFlashcard.last_rating).where(
-            UserFlashcard.user_id == user_id,
-            UserFlashcard.last_reviewed_at.is_not(None),
-        )
-    ):
-        day = shanghai_date(reviewed_at)
-        days[day]["reviews"] = max(days[day]["reviews"], 1)
-        if last_rating == "known":
-            days[day]["known"] = max(days[day]["known"], 1)
 
-    active = {day for day, counts in days.items() if counts["reviews"] > 0}
     current, best = _streaks(active)
     return {
-        "days": [
-            {
-                "day": day.isoformat(),
-                "reviews": counts["reviews"],
-                "known": counts["known"],
-            }
-            for day, counts in sorted(days.items())
-        ],
+        "days": days,
         "streak_days": current,
         "best_streak": best,
         "total_days": len(active),

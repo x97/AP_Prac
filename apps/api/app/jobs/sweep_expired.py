@@ -11,6 +11,7 @@ from app.content.store import ContentStore
 from app.core.config import get_settings
 from app.core.db import SessionLocal
 from app.core.time import as_utc, utcnow
+from app.services import activity_rollup
 from app.services.account_merge_jobs import process_pending_merge_jobs
 from app.services.exam_engine import GRACE_SECONDS, submit_section
 from app.users.models import Attempt, AttemptSection, AttemptSectionPause, User
@@ -60,6 +61,14 @@ def run_once() -> int:
                 db.rollback()
     finally:
         db.close()
+
+    try:
+        rolled = activity_rollup.run_scheduled()
+        if rolled:
+            logger.info("activity rollup: %s", rolled)
+    except Exception:  # noqa: BLE001
+        logger.exception("failed to roll up daily activity")
+
     logger.info("swept %s expired sections", count)
     return count
 

@@ -99,6 +99,24 @@ def _ensure_session_columns(bind) -> None:  # noqa: ANN001
         bind.execute(text("ALTER TABLE sessions ADD COLUMN device_type VARCHAR(16)"))
 
 
+def _ensure_user_daily_stat_columns(bind) -> None:  # noqa: ANN001
+    from sqlalchemy import inspect
+
+    if "user_daily_stats" not in inspect(bind).get_table_names():
+        return
+    existing = {
+        column["name"] for column in inspect(bind).get_columns("user_daily_stats")
+    }
+    for name in ("flashcard_reviews", "flashcard_known"):
+        if name not in existing:
+            bind.execute(
+                text(
+                    f"ALTER TABLE user_daily_stats ADD COLUMN {name} "
+                    "INTEGER NOT NULL DEFAULT 0"
+                )
+            )
+
+
 def init_db() -> None:
     # Import models so metadata is populated before create_all.
     from app.users import models  # noqa: F401
@@ -117,6 +135,7 @@ def init_db() -> None:
                 Base.metadata.create_all(bind=conn)
                 _ensure_user_profile_columns(conn)
                 _ensure_session_columns(conn)
+                _ensure_user_daily_stat_columns(conn)
             finally:
                 conn.execute(
                     text("SELECT pg_advisory_unlock(:key)"),
@@ -129,3 +148,4 @@ def init_db() -> None:
     with engine.begin() as conn:
         _ensure_user_profile_columns(conn)
         _ensure_session_columns(conn)
+        _ensure_user_daily_stat_columns(conn)

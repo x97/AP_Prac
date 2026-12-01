@@ -424,6 +424,12 @@ class UserDailyStat(Base):
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     answered: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     correct: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    flashcard_reviews: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
+    )
+    flashcard_known: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
+    )
 
 
 class FlashcardReview(Base):
@@ -457,6 +463,19 @@ class FlashcardDailyStat(Base):
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     reviews: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     known: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+
+class ActivityRollupState(Base):
+    __tablename__ = "activity_rollup_state"
+
+    key: Mapped[str] = mapped_column(String(32), primary_key=True)
+    history_backfilled_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True)
+    )
+    last_rollup_day: Mapped[Optional[date]] = mapped_column(Date)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
     )

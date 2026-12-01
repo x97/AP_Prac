@@ -297,11 +297,14 @@ export type Dashboard = {
     day: string;
     answered: number;
     correct: number;
+    flashcard_reviews: number;
+    flashcard_known: number;
   }>;
   activity_summary: {
     days: number;
     active_days: number;
     total_answered: number;
+    total_flashcards: number;
   };
   units: PracticeGroup[];
   continue: {

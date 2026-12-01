@@ -2,7 +2,7 @@
   <view class="cal-head">
     <view class="eyebrow">CHECK-IN</view>
     <view class="page-title">学习日历</view>
-    <view class="cal-sub">翻过的每一张卡，都会在这里留下痕迹。</view>
+    <view class="cal-sub">做题和翻卡，都会在这里留下痕迹。</view>
   </view>
 
   <block wx:if="{{loading}}">
@@ -46,6 +46,11 @@
           <text class="meta-label">累计打卡</text>
         </view>
       </view>
+      <view class="streak-split">
+        <text>单词卡 {{totalReviews}} 次</text>
+        <text class="split-dot">·</text>
+        <text>做题 {{totalAnswered}} 道</text>
+      </view>
     </view>
 
     <view class="cal-actions">
@@ -57,9 +62,21 @@
       </button>
     </view>
 
+    <view class="cal-legend">
+      <view class="legend-item">
+        <view class="legend-dot legend-card"></view>
+        <text>单词卡</text>
+      </view>
+      <view class="legend-item">
+        <view class="legend-dot legend-question"></view>
+        <text>做题</text>
+      </view>
+      <view class="legend-hint">同一天两者都有时，绿点右下角带蓝点</view>
+    </view>
+
     <view wx:if="{{totalDays === 0}}" class="cal-empty card">
       <view class="empty-title">还没有打卡记录</view>
-      <view class="empty-sub">去单词卡页面翻几张卡，今天就会亮起来。</view>
+      <view class="empty-sub">去背几张单词卡，或者做一组题，今天就会亮起来。</view>
     </view>
 
     <view class="months">
@@ -81,7 +98,7 @@
           >
             <view
               wx:if="{{!cell.blank}}"
-              class="day-circle {{cell.active ? 'is-active' : ''}} {{cell.today ? 'is-today' : ''}} {{cell.future ? 'is-future' : ''}}"
+              class="day-circle {{cell.flashcard ? 'is-flashcard' : ''}} {{cell.question ? 'is-question' : ''}} {{cell.today ? 'is-today' : ''}} {{cell.future ? 'is-future' : ''}}"
             >
               <text>{{cell.day}}</text>
             </view>
@@ -90,7 +107,7 @@
       </view>
     </view>
 
-    <view class="cal-note">打卡记录按北京时间统计，每次复习单词卡都会计入当天。</view>
+    <view class="cal-note">按北京时间统计，做题和复习单词卡都会计入当天。</view>
     <view class="footer-brand">PsyPrac · AP Psychology</view>
   </block>
 
