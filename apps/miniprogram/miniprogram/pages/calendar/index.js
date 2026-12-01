@@ -531,12 +531,12 @@ Page({
     ctx.setFontSize(27);
     ctx.fillText("PsyPrac词汇助手", 44, barTop + 60);
 
-    ctx.setFillStyle("#2F5BE8");
-    ctx.setFontSize(17);
+    ctx.setFillStyle("#FFFFFF");
+    ctx.font = "bold 17px sans-serif";
     ctx.fillText("专注心理学", 44, barTop + 88);
 
     ctx.setFillStyle("#102A6B");
-    ctx.setFontSize(16);
+    ctx.font = "normal 16px sans-serif";
     ctx.fillText("长按识别二维码开始学习", 44, barTop + 128);
 
     ctx.draw(false, () => setTimeout(done, 80));
