@@ -3,6 +3,8 @@ const api = require("../../services/api");
 const WEEKDAYS = ["一", "二", "三", "四", "五", "六", "日"];
 const POSTER_WIDTH = 600;
 const POSTER_HEIGHT = 840;
+const POSTER_BAR_HEIGHT = 168;
+const QR_SRC = "/assets/images/miniapp-qr.jpg";
 
 function pad2(value) {
   return String(value).padStart(2, "0");
@@ -122,7 +124,33 @@ Page({
       wx.redirectTo({ url: "/pages/login/index" });
       return;
     }
+    this.preloadQr();
     this.loadActivity();
+  },
+
+  preloadQr() {
+    wx.getImageInfo({
+      src: QR_SRC,
+      success: (res) => {
+        this.qrPath = res.path;
+      },
+      fail: () => {},
+    });
+  },
+
+  ensureQr(done) {
+    if (this.qrPath) {
+      done();
+      return;
+    }
+    wx.getImageInfo({
+      src: QR_SRC,
+      success: (res) => {
+        this.qrPath = res.path;
+        done();
+      },
+      fail: () => done(),
+    });
   },
 
   loadActivity() {
@@ -307,25 +335,67 @@ Page({
     }
     this.setData({ savingPoster: true });
     wx.showLoading({ title: "正在生成海报", mask: true });
-    this.drawPoster(() => {
-      wx.canvasToTempFilePath(
-        {
-          canvasId: "posterCanvas",
-          x: 0,
-          y: 0,
-          width: POSTER_WIDTH,
-          height: POSTER_HEIGHT,
-          destWidth: POSTER_WIDTH * 2,
-          destHeight: POSTER_HEIGHT * 2,
-          success: (res) => this.savePosterFile(res.tempFilePath),
-          fail: () => {
-            wx.hideLoading();
-            this.setData({ savingPoster: false });
-            wx.showToast({ title: "海报生成失败，请重试", icon: "none" });
+    this.ensureQr(() => {
+      this.drawPoster(() => {
+        wx.canvasToTempFilePath(
+          {
+            canvasId: "posterCanvas",
+            x: 0,
+            y: 0,
+            width: POSTER_WIDTH,
+            height: POSTER_HEIGHT,
+            destWidth: POSTER_WIDTH * 2,
+            destHeight: POSTER_HEIGHT * 2,
+            success: (res) => this.writeNamedPoster(res.tempFilePath),
+            fail: () => {
+              wx.hideLoading();
+              this.setData({ savingPoster: false });
+              wx.showToast({ title: "海报生成失败，请重试", icon: "none" });
+            },
           },
-        },
-        this,
-      );
+          this,
+        );
+      });
+    });
+  },
+
+  writeNamedPoster(tempFilePath) {
+    let user = null;
+    try {
+      const app = getApp();
+      user = app && app.globalData && app.globalData.user;
+    } catch (e) {
+      user = null;
+    }
+    const userPart =
+      String((user && user.id) || "member")
+        .replace(/[^A-Za-z0-9_-]/g, "")
+        .slice(0, 12) || "member";
+    const now = new Date();
+    const stamp = [
+      now.getFullYear(),
+      pad2(now.getMonth() + 1),
+      pad2(now.getDate()),
+      "_",
+      pad2(now.getHours()),
+      pad2(now.getMinutes()),
+      pad2(now.getSeconds()),
+      "_",
+      String(now.getMilliseconds()).padStart(3, "0"),
+    ].join("");
+    const target = `${wx.env.USER_DATA_PATH}/PsyPrac_${userPart}_${stamp}.png`;
+    const fs = wx.getFileSystemManager();
+    fs.readFile({
+      filePath: tempFilePath,
+      success: (res) => {
+        fs.writeFile({
+          filePath: target,
+          data: res.data,
+          success: () => this.savePosterFile(target),
+          fail: () => this.savePosterFile(tempFilePath),
+        });
+      },
+      fail: () => this.savePosterFile(tempFilePath),
     });
   },
 
@@ -335,21 +405,18 @@ Page({
     const streak = Number(this.data.streakDays || 0);
     const total = Number(this.data.totalDays || 0);
     const best = Number(this.data.bestStreak || 0);
+    const barTop = POSTER_HEIGHT - POSTER_BAR_HEIGHT;
 
     ctx.setFillStyle("#F7F6F2");
     ctx.fillRect(0, 0, POSTER_WIDTH, POSTER_HEIGHT);
 
     ctx.setFillStyle("#EEF4EA");
     ctx.beginPath();
-    ctx.arc(548, 88, 132, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.setFillStyle("#F3F0E8");
-    ctx.beginPath();
-    ctx.arc(42, 770, 116, 0, Math.PI * 2);
+    ctx.arc(548, 88, 118, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.setFillStyle("#FFFFFF");
-    drawRoundRect(ctx, 32, 32, 536, 776, 28);
+    drawRoundRect(ctx, 28, 20, 544, 632, 28);
     ctx.fill();
     ctx.setStrokeStyle("#E6E2D9");
     ctx.setLineWidth(1);
@@ -358,92 +425,128 @@ Page({
     ctx.setTextAlign("left");
     ctx.setFillStyle("#6B7280");
     ctx.setFontSize(18);
-    ctx.fillText("PSYPRAC · AP PSYCHOLOGY", 68, 78);
+    ctx.fillText("PSYPRAC · AP PSYCHOLOGY", 64, 64);
 
     ctx.setFillStyle("#1C1F24");
     ctx.setFontSize(42);
-    ctx.fillText("单词卡打卡", 66, 128);
+    ctx.fillText("单词卡打卡", 62, 108);
 
     ctx.setFillStyle("#9AA1AC");
     ctx.setFontSize(17);
-    ctx.fillText(this.data.todayLabel || "", 68, 158);
+    ctx.fillText(this.data.todayLabel || "", 64, 136);
 
     ctx.setFillStyle("#EAF6EC");
-    drawRoundRect(ctx, 64, 184, 472, 172, 24);
+    drawRoundRect(ctx, 60, 154, 480, 138, 22);
     ctx.fill();
 
     ctx.setFillStyle("#1F6B3A");
     ctx.setFontSize(18);
-    ctx.fillText("连续打卡", 92, 222);
+    ctx.fillText("连续打卡", 88, 186);
 
     ctx.setFillStyle("#1F6B3A");
-    ctx.setFontSize(92);
+    ctx.setFontSize(82);
     const streakText = String(streak);
     const streakWidth = ctx.measureText(streakText).width;
-    ctx.fillText(streakText, 90, 310);
-    ctx.setFontSize(26);
-    ctx.fillText("天", 90 + streakWidth + 10, 310);
+    ctx.fillText(streakText, 86, 254);
+    ctx.setFontSize(24);
+    ctx.fillText("天", 86 + streakWidth + 10, 254);
 
     ctx.setFillStyle("#4F8D64");
     ctx.setFontSize(17);
-    ctx.fillText(`最长 ${best} 天  ·  累计 ${total} 天`, 92, 338);
+    ctx.fillText(`最长 ${best} 天  ·  累计 ${total} 天`, 88, 280);
 
     ctx.setStrokeStyle("#E6E2D9");
     ctx.setLineWidth(1);
     ctx.beginPath();
-    ctx.moveTo(68, 382);
-    ctx.lineTo(532, 382);
+    ctx.moveTo(64, 308);
+    ctx.lineTo(536, 308);
     ctx.stroke();
 
     ctx.setFillStyle("#1C1F24");
     ctx.setFontSize(24);
-    ctx.fillText(month ? month.label : "", 68, 420);
+    ctx.fillText(month ? month.label : "", 64, 344);
 
     if (month) {
       ctx.setFillStyle("#9AA1AC");
       ctx.setFontSize(15);
       ctx.setTextAlign("center");
-      const cellWidth = 66;
-      const startX = 76 + cellWidth / 2;
+      const cellWidth = 68;
+      const startX = 96;
       WEEKDAYS.forEach((label, index) => {
-        ctx.fillText(label, startX + index * cellWidth, 458);
+        ctx.fillText(label, startX + index * cellWidth, 378);
       });
 
-      const rowHeight = 45;
-      const gridTop = 486;
+      const rowHeight = 37;
+      const gridTop = 400;
       month.cells.forEach((cell, index) => {
         if (cell.blank) return;
         const col = index % 7;
         const row = Math.floor(index / 7);
         const cx = startX + col * cellWidth;
-        const cy = gridTop + row * rowHeight + 18;
+        const cy = gridTop + row * rowHeight + 15;
         if (cell.active) {
           ctx.setFillStyle("#2F7D4E");
           ctx.beginPath();
-          ctx.arc(cx, cy, 17, 0, Math.PI * 2);
+          ctx.arc(cx, cy, 15, 0, Math.PI * 2);
           ctx.fill();
           ctx.setFillStyle("#FFFFFF");
-          ctx.setFontSize(16);
-          ctx.fillText(String(cell.day), cx, cy + 6);
+          ctx.setFontSize(15);
+          ctx.fillText(String(cell.day), cx, cy + 5);
         } else {
           ctx.setFillStyle(cell.future ? "#C9CDD4" : "#6B7280");
-          ctx.setFontSize(16);
-          ctx.fillText(String(cell.day), cx, cy + 6);
+          ctx.setFontSize(15);
+          ctx.fillText(String(cell.day), cx, cy + 5);
         }
         if (cell.today) {
           ctx.setStrokeStyle("#2F7D4E");
           ctx.setLineWidth(1.5);
           ctx.beginPath();
-          ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+          ctx.arc(cx, cy, 20, 0, Math.PI * 2);
           ctx.stroke();
         }
       });
     }
 
-    ctx.setFillStyle("#9AA1AC");
-    ctx.setFontSize(15);
-    ctx.setTextAlign("center");
-    ctx.fillText("PsyPrac · psyprac.com", 300, 788);
+    const gradient = ctx.createLinearGradient(0, barTop, POSTER_WIDTH, POSTER_HEIGHT);
+    gradient.addColorStop(0, "#2F5BE8");
+    gradient.addColorStop(0.55, "#2450D8");
+    gradient.addColorStop(1, "#163A96");
+    ctx.setFillStyle(gradient);
+    ctx.fillRect(0, barTop, POSTER_WIDTH, POSTER_BAR_HEIGHT);
+
+    ctx.setFillStyle("rgba(255, 255, 255, 0.08)");
+    ctx.beginPath();
+    ctx.arc(570, barTop + 16, 92, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(510, POSTER_HEIGHT + 12, 74, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.setFillStyle("#FFFFFF");
+    drawRoundRect(ctx, 32, barTop + 20, 128, 128, 20);
+    ctx.fill();
+    if (this.qrPath) {
+      ctx.drawImage(this.qrPath, 42, barTop + 30, 108, 108);
+    } else {
+      ctx.setFillStyle("#2F5BE8");
+      ctx.setFontSize(18);
+      ctx.setTextAlign("center");
+      ctx.fillText("PsyPrac", 96, barTop + 92);
+    }
+
+    ctx.setTextAlign("left");
+    ctx.setFillStyle("#FFFFFF");
+    ctx.setFontSize(27);
+    ctx.fillText("PsyPrac词汇助手", 184, barTop + 60);
+
+    ctx.setFillStyle("#C9D8FF");
+    ctx.setFontSize(17);
+    ctx.fillText("专注心理学", 184, barTop + 88);
+
+    ctx.setFillStyle("#FFFFFF");
+    ctx.setFontSize(16);
+    ctx.fillText("长按识别二维码开始学习", 184, barTop + 128);
+
     ctx.draw(false, () => setTimeout(done, 80));
   },
 
