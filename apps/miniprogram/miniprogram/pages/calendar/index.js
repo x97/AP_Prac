@@ -410,8 +410,6 @@ Page({
     const ctx = wx.createCanvasContext("posterCanvas", this);
     const month = this.data.currentMonth;
     const streak = Number(this.data.streakDays || 0);
-    const total = Number(this.data.totalDays || 0);
-    const best = Number(this.data.bestStreak || 0);
     const barTop = POSTER_HEIGHT - POSTER_BAR_HEIGHT;
 
     ctx.setFillStyle("#F7F6F2");
@@ -448,8 +446,8 @@ Page({
     ctx.fillText("天", 42 + streakWidth + 10, 254);
 
     ctx.setFillStyle("#5D78B8");
-    ctx.setFontSize(17);
-    ctx.fillText(`最长 ${best} 天  ·  累计 ${total} 天`, 44, 286);
+    ctx.setFontSize(18);
+    ctx.fillText(`本月打卡 ${month ? month.activeDays : 0} 天`, 44, 286);
 
     ctx.setFillStyle("#1C1F24");
     ctx.setFontSize(24);
