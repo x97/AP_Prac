@@ -106,7 +106,7 @@ Page({
             done: false,
             audioPlaying: false,
           });
-          this.animateCard(this.lastRating);
+          this.animateCard();
           this.loadNote(queue.card);
         } else {
           this.finish();
@@ -177,24 +177,22 @@ Page({
       audioPlaying: false,
       inWordbook: card ? wordbook.has(card.concept_id) : false,
     });
-    this.animateCard(this.lastRating);
+    this.animateCard();
     this.resetNote();
   },
 
-  animateCard(rating) {
+  animateCard() {
     if (this.cardAnimTimer) {
       clearTimeout(this.cardAnimTimer);
       this.cardAnimTimer = null;
     }
     this.setData({ cardAnim: "" });
     const apply = () => {
-      this.setData({
-        cardAnim: rating === "again" ? "is-in-left" : "is-in-right",
-      });
+      this.setData({ cardAnim: "is-turning" });
       this.cardAnimTimer = setTimeout(() => {
         this.setData({ cardAnim: "" });
         this.cardAnimTimer = null;
-      }, 300);
+      }, 380);
     };
     if (typeof wx.nextTick === "function") {
       wx.nextTick(apply);
@@ -249,7 +247,6 @@ Page({
 
   bumpRating(rating) {
     const key = rating === "known" ? "known" : "again";
-    this.lastRating = rating;
     this.setData({ [key]: this.data[key] + 1, flipped: false });
   },
 
@@ -275,7 +272,6 @@ Page({
 
   restart() {
     this.ratingLock = false;
-    this.lastRating = undefined;
     this.setData({
       known: 0,
       again: 0,

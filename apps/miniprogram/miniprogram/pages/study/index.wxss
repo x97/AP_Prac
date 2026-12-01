@@ -71,33 +71,22 @@
   margin-top: 8rpx;
 }
 
-.card-stage.is-in-right {
-  animation: card-in-right 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+.card-stage.is-turning {
+  transform-origin: left center;
+  animation: card-page-turn 360ms cubic-bezier(0.22, 0.75, 0.28, 1) both;
 }
 
-.card-stage.is-in-left {
-  animation: card-in-left 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-@keyframes card-in-right {
-  from {
+@keyframes card-page-turn {
+  0% {
     opacity: 0;
-    transform: translate3d(40rpx, 12rpx, 0) scale(0.97);
+    transform: perspective(1600rpx) rotateY(78deg) translateX(-14rpx) scale(0.985);
   }
-  to {
+  20% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
   }
-}
-
-@keyframes card-in-left {
-  from {
-    opacity: 0;
-    transform: translate3d(-40rpx, 12rpx, 0) scale(0.97);
-  }
-  to {
+  100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: perspective(1600rpx) rotateY(0deg) translateX(0) scale(1);
   }
 }
 
