@@ -435,20 +435,31 @@ Page({
     ctx.fillText(`单词卡打卡 · ${month ? month.year : ""}`, 44, 152);
 
     ctx.setFillStyle("#5D78B8");
-    ctx.setFontSize(18);
-    ctx.fillText("连续打卡", 44, 196);
+    ctx.setFontSize(17);
+    ctx.fillText("连续打卡", 44, 198);
+    ctx.fillText("打卡", 338, 198);
+
+    ctx.setStrokeStyle("#E3E9F8");
+    ctx.setLineWidth(1);
+    ctx.beginPath();
+    ctx.moveTo(308, 186);
+    ctx.lineTo(308, 276);
+    ctx.stroke();
 
     ctx.setFillStyle("#2F5BE8");
-    ctx.setFontSize(90);
+    ctx.setFontSize(72);
     const streakText = String(streak);
     const streakWidth = ctx.measureText(streakText).width;
-    ctx.fillText(streakText, 42, 268);
-    ctx.setFontSize(24);
-    ctx.fillText("天", 42 + streakWidth + 10, 268);
+    ctx.fillText(streakText, 42, 264);
+    ctx.setFontSize(22);
+    ctx.fillText("天", 42 + streakWidth + 10, 264);
 
-    ctx.setFillStyle("#5D78B8");
-    ctx.setFontSize(18);
-    ctx.fillText(`打卡 ${month ? month.activeDays : 0} 天`, 44, 300);
+    const monthDaysText = String(month ? month.activeDays : 0);
+    ctx.setFontSize(72);
+    const monthDaysWidth = ctx.measureText(monthDaysText).width;
+    ctx.fillText(monthDaysText, 336, 264);
+    ctx.setFontSize(22);
+    ctx.fillText("天", 336 + monthDaysWidth + 10, 264);
 
     if (month) {
       ctx.setFillStyle("#9AA1AC");
