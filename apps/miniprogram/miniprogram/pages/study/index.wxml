@@ -180,18 +180,16 @@
         hover-class="btn-hover"
         data-rating="again"
         bindtap="rate"
-        disabled="{{rating}}"
       >
-        {{rating === 'again' ? '保存中…' : '还不熟'}}
+        还不熟
       </button>
       <button
         class="btn btn-primary action-known"
         hover-class="btn-hover"
         data-rating="known"
         bindtap="rate"
-        disabled="{{rating}}"
       >
-        {{rating === 'known' ? '保存中…' : '认识了'}}
+        认识了
       </button>
     </view>
   </block>

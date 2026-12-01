@@ -4,7 +4,7 @@ const WEEKDAYS = ["一", "二", "三", "四", "五", "六", "日"];
 const POSTER_WIDTH = 600;
 const POSTER_HEIGHT = 840;
 const POSTER_BAR_HEIGHT = 168;
-const QR_SRC = "/assets/images/miniapp-qr.jpg";
+const QR_SRC = "/assets/images/miniapp-qr-circle.png";
 
 function pad2(value) {
   return String(value).padStart(2, "0");
@@ -527,7 +527,7 @@ Page({
     const qrPath = this.qrPath || QR_SRC;
     if (qrPath) {
       try {
-        ctx.drawImage(qrPath, 461, barTop + 41, 86, 86);
+        ctx.drawImage(qrPath, 442, barTop + 22, 124, 124);
       } catch (e) {
         console.warn("poster QR draw failed", e);
       }

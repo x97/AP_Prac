@@ -87,7 +87,7 @@
 
   <image
     class="poster-qr-source"
-    src="/assets/images/miniapp-qr.jpg"
+    src="/assets/images/miniapp-qr-circle.png"
     mode="aspectFit"
   />
   <canvas
