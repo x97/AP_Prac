@@ -470,7 +470,9 @@
 }
 
 .card-note-entry.is-back {
+  right: auto;
   bottom: 24rpx;
+  left: 30rpx;
 }
 
 .card-note-icon {

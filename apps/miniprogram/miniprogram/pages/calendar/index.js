@@ -410,7 +410,7 @@ Page({
     ctx.setFillStyle("#F7F6F2");
     ctx.fillRect(0, 0, POSTER_WIDTH, POSTER_HEIGHT);
 
-    ctx.setFillStyle("#EEF4EA");
+    ctx.setFillStyle("#EDF1FF");
     ctx.beginPath();
     ctx.arc(548, 88, 118, 0, Math.PI * 2);
     ctx.fill();
@@ -435,15 +435,15 @@ Page({
     ctx.setFontSize(17);
     ctx.fillText(this.data.todayLabel || "", 64, 136);
 
-    ctx.setFillStyle("#EAF6EC");
+    ctx.setFillStyle("#EDF1FF");
     drawRoundRect(ctx, 60, 154, 480, 138, 22);
     ctx.fill();
 
-    ctx.setFillStyle("#1F6B3A");
+    ctx.setFillStyle("#2F5BE8");
     ctx.setFontSize(18);
     ctx.fillText("连续打卡", 88, 186);
 
-    ctx.setFillStyle("#1F6B3A");
+    ctx.setFillStyle("#1F3C88");
     ctx.setFontSize(82);
     const streakText = String(streak);
     const streakWidth = ctx.measureText(streakText).width;
@@ -451,7 +451,7 @@ Page({
     ctx.setFontSize(24);
     ctx.fillText("天", 86 + streakWidth + 10, 254);
 
-    ctx.setFillStyle("#4F8D64");
+    ctx.setFillStyle("#5D78B8");
     ctx.setFontSize(17);
     ctx.fillText(`最长 ${best} 天  ·  累计 ${total} 天`, 88, 280);
 
@@ -485,7 +485,7 @@ Page({
         const cx = startX + col * cellWidth;
         const cy = gridTop + row * rowHeight + 15;
         if (cell.active) {
-          ctx.setFillStyle("#2F7D4E");
+          ctx.setFillStyle("#2F5BE8");
           ctx.beginPath();
           ctx.arc(cx, cy, 15, 0, Math.PI * 2);
           ctx.fill();
@@ -498,7 +498,7 @@ Page({
           ctx.fillText(String(cell.day), cx, cy + 5);
         }
         if (cell.today) {
-          ctx.setStrokeStyle("#2F7D4E");
+          ctx.setStrokeStyle("#2F5BE8");
           ctx.setLineWidth(1.5);
           ctx.beginPath();
           ctx.arc(cx, cy, 20, 0, Math.PI * 2);
@@ -507,45 +507,45 @@ Page({
       });
     }
 
-    const gradient = ctx.createLinearGradient(0, barTop, POSTER_WIDTH, POSTER_HEIGHT);
+    const gradient = ctx.createLinearGradient(0, barTop, POSTER_WIDTH, barTop);
     gradient.addColorStop(0, "#2F5BE8");
-    gradient.addColorStop(0.55, "#2450D8");
-    gradient.addColorStop(1, "#163A96");
+    gradient.addColorStop(0.45, "#4F7BF0");
+    gradient.addColorStop(1, "#A9C8FF");
     ctx.setFillStyle(gradient);
     ctx.fillRect(0, barTop, POSTER_WIDTH, POSTER_BAR_HEIGHT);
 
-    ctx.setFillStyle("rgba(255, 255, 255, 0.08)");
+    ctx.setFillStyle("rgba(255, 255, 255, 0.1)");
     ctx.beginPath();
-    ctx.arc(570, barTop + 16, 92, 0, Math.PI * 2);
+    ctx.arc(50, barTop + 154, 82, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(510, POSTER_HEIGHT + 12, 74, 0, Math.PI * 2);
+    ctx.arc(418, barTop + 34, 58, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.setFillStyle("#FFFFFF");
-    drawRoundRect(ctx, 32, barTop + 20, 128, 128, 20);
+    drawRoundRect(ctx, 440, barTop + 20, 128, 128, 20);
     ctx.fill();
     if (this.qrPath) {
-      ctx.drawImage(this.qrPath, 42, barTop + 30, 108, 108);
+      ctx.drawImage(this.qrPath, 450, barTop + 30, 108, 108);
     } else {
       ctx.setFillStyle("#2F5BE8");
       ctx.setFontSize(18);
       ctx.setTextAlign("center");
-      ctx.fillText("PsyPrac", 96, barTop + 92);
+      ctx.fillText("PsyPrac", 504, barTop + 92);
     }
 
     ctx.setTextAlign("left");
     ctx.setFillStyle("#FFFFFF");
     ctx.setFontSize(27);
-    ctx.fillText("PsyPrac词汇助手", 184, barTop + 60);
+    ctx.fillText("PsyPrac词汇助手", 44, barTop + 60);
 
-    ctx.setFillStyle("#C9D8FF");
+    ctx.setFillStyle("#EAF1FF");
     ctx.setFontSize(17);
-    ctx.fillText("专注心理学", 184, barTop + 88);
+    ctx.fillText("专注心理学", 44, barTop + 88);
 
     ctx.setFillStyle("#FFFFFF");
     ctx.setFontSize(16);
-    ctx.fillText("长按识别二维码开始学习", 184, barTop + 128);
+    ctx.fillText("长按识别二维码开始学习", 44, barTop + 128);
 
     ctx.draw(false, () => setTimeout(done, 80));
   },

@@ -133,17 +133,17 @@
 }
 
 .day-circle.is-active {
-  background: #2f7d4e;
+  background: var(--primary);
   color: #ffffff;
   font-weight: 600;
 }
 
 .day-circle.is-today {
-  box-shadow: 0 0 0 2rpx #2f7d4e;
+  box-shadow: 0 0 0 2rpx var(--primary);
 }
 
 .day-circle.is-active.is-today {
-  box-shadow: 0 0 0 2rpx #ffffff, 0 0 0 4rpx #2f7d4e;
+  box-shadow: 0 0 0 2rpx #ffffff, 0 0 0 4rpx var(--primary);
 }
 
 .day-circle.is-future {
@@ -228,10 +228,10 @@
   justify-content: space-between;
   gap: 18rpx;
   padding: 26rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));
-  border-top: 1rpx solid #d9e9db;
+  border-top: 1rpx solid #dbe4ff;
   border-radius: 28rpx 28rpx 0 0;
-  background: linear-gradient(135deg, #edf7ee 0%, #f8fbf4 100%);
-  box-shadow: 0 -10rpx 30rpx rgba(31, 107, 58, 0.07);
+  background: linear-gradient(135deg, #edf1ff 0%, #f8faff 100%);
+  box-shadow: 0 -10rpx 30rpx rgba(47, 91, 232, 0.08);
 }
 
 .bp-copy {
@@ -240,7 +240,7 @@
 }
 
 .bp-label {
-  color: #3f7452;
+  color: #3f5f9e;
   font-size: 21rpx;
   font-weight: 600;
   line-height: 1.3;
@@ -254,7 +254,7 @@
 }
 
 .bp-num {
-  color: #1f6b3a;
+  color: var(--primary);
   font-family: "Times New Roman", "Songti SC", "STSong", Georgia, serif;
   font-size: 76rpx;
   font-weight: 600;
@@ -263,14 +263,14 @@
 }
 
 .bp-unit {
-  color: #3f7452;
+  color: #3f5f9e;
   font-size: 24rpx;
   font-weight: 600;
 }
 
 .bp-meta {
   margin-top: 6rpx;
-  color: #6b7d70;
+  color: #6b7fa8;
   font-size: 19rpx;
   line-height: 1.4;
 }
@@ -290,18 +290,18 @@
   height: 68rpx;
   min-height: 68rpx;
   padding: 0 12rpx;
-  border: 1rpx solid #cfe5d4;
+  border: 1rpx solid #d5e0ff;
   border-radius: 16rpx;
-  background: rgba(255, 255, 255, 0.86);
-  color: #1f6b3a;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--primary);
   font-size: 22rpx;
   font-weight: 600;
   line-height: 1;
 }
 
 .bp-btn-primary {
-  border-color: #2f7d4e;
-  background: #2f7d4e;
+  border-color: var(--primary);
+  background: var(--primary);
   color: #ffffff;
 }
 

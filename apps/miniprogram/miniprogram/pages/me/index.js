@@ -137,15 +137,40 @@ Page({
     wx.navigateTo({ url: "/pages/calendar/index" });
   },
 
+  isDevtools() {
+    try {
+      const info = wx.getDeviceInfo ? wx.getDeviceInfo() : wx.getSystemInfoSync();
+      return info && info.platform === "devtools";
+    } catch (e) {
+      return false;
+    }
+  },
+
   onOfficialAccount() {
-    if (typeof wx.openOfficialAccountProfile === "function") {
-      wx.openOfficialAccountProfile({
-        username: OFFICIAL_ACCOUNT_ID,
-        fail: () => this.copyOfficialAccount(),
-      });
+    if (typeof wx.openOfficialAccountProfile !== "function") {
+      if (this.isDevtools()) {
+        wx.showToast({ title: "开发者工具不支持跳转公众号", icon: "none" });
+        return;
+      }
+      this.copyOfficialAccount();
       return;
     }
-    this.copyOfficialAccount();
+    try {
+      wx.openOfficialAccountProfile({
+        username: OFFICIAL_ACCOUNT_ID,
+        fail: (err) => {
+          console.warn("openOfficialAccountProfile failed", err);
+          if (this.isDevtools()) {
+            wx.showToast({ title: "开发者工具不支持跳转公众号", icon: "none" });
+            return;
+          }
+          this.copyOfficialAccount();
+        },
+      });
+    } catch (err) {
+      console.warn("openOfficialAccountProfile threw", err);
+      this.copyOfficialAccount();
+    }
   },
 
   copyOfficialAccount() {
