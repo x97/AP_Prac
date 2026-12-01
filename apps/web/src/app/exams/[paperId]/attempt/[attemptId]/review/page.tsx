@@ -48,7 +48,7 @@ export default function ReviewPage() {
     let alive = true;
     Promise.all([
       apiGet<BookmarkType[]>("/me/bookmarks?limit=200").catch(() => []),
-      apiGet<Note[]>("/me/notes?target_type=question&limit=200").catch(() => []),
+      apiGet<Note[]>("/me/notes?target_type=question&limit=200&with_context=false").catch(() => []),
     ]).then(([bookmarks, notes]) => {
       if (!alive) return;
       setBookmarkSet(new Set(bookmarks.map((item) => item.question_id)));

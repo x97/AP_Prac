@@ -909,6 +909,31 @@ def remove_wordbook(
     return {"concept_id": concept_id, "removed": True}
 
 
+@router.get("/me/notes/map")
+def note_map(
+    target_type: str = Query(default="concept", max_length=16),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Lightweight map used by the study deck.
+
+    The mini program loads every note for the card type once per session
+    instead of querying the notes table after each card.
+    """
+    rows = db.execute(
+        select(Note.target_id, Note.id, Note.content).where(
+            Note.user_id == user.id,
+            Note.target_type == target_type,
+        )
+    ).all()
+    return {
+        "notes": {
+            str(target_id): {"id": note_id, "content": content}
+            for target_id, note_id, content in rows
+        }
+    }
+
+
 @router.get("/me/notes/counts")
 def note_counts(
     db: Session = Depends(get_db),
@@ -936,6 +961,7 @@ def notes(
     q: Optional[str] = None,
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
+    with_context: bool = Query(default=True),
     db: Session = Depends(get_db),
     store: ContentStore = Depends(get_store),
     user: User = Depends(get_current_user),
@@ -954,10 +980,13 @@ def notes(
             .limit(limit)
         )
     )
-    question_ids = [n.target_id for n in rows if n.target_type == "question"]
-    summaries = _question_summaries(store, question_ids)
-    concept_ids = [n.target_id for n in rows if n.target_type == "concept"]
-    concepts = _concept_summaries(db, store, user.id, concept_ids)
+    summaries = {}
+    concepts = {}
+    if with_context:
+        question_ids = [n.target_id for n in rows if n.target_type == "question"]
+        summaries = _question_summaries(store, question_ids)
+        concept_ids = [n.target_id for n in rows if n.target_type == "concept"]
+        concepts = _concept_summaries(db, store, user.id, concept_ids)
     out = []
     for n in rows:
         item = {
@@ -968,10 +997,14 @@ def notes(
             "created_at": n.created_at,
             "updated_at": n.updated_at,
         }
-        if n.target_type == "question":
-            item["question"] = summaries.get(n.target_id)
-        elif n.target_type == "concept":
-            item["concept"] = concepts.get(n.target_id)
+        if with_context and n.target_type == "question":
+            question = summaries.get(n.target_id)
+            if question:
+                item["question"] = question
+        elif with_context and n.target_type == "concept":
+            concept = concepts.get(n.target_id)
+            if concept:
+                item["concept"] = concept
         out.append(item)
     return out
 

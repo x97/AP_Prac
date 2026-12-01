@@ -584,6 +584,7 @@ function getNotes(params) {
   if (opts.targetType) parts.push(`target_type=${encodeURIComponent(opts.targetType)}`);
   if (opts.targetId) parts.push(`target_id=${encodeURIComponent(opts.targetId)}`);
   if (opts.q) parts.push(`q=${encodeURIComponent(opts.q)}`);
+  if (opts.withContext === false) parts.push("with_context=false");
   parts.push(`limit=${opts.limit || 20}`);
   parts.push(`offset=${opts.offset || 0}`);
   return request(`/api/v1/me/notes?${parts.join("&")}`);
@@ -591,6 +592,12 @@ function getNotes(params) {
 
 function getNoteCounts() {
   return request("/api/v1/me/notes/counts");
+}
+
+function getNoteMap(targetType) {
+  return request(
+    `/api/v1/me/notes/map?target_type=${encodeURIComponent(targetType || "concept")}`,
+  );
 }
 
 function saveNote(targetType, targetId, content) {
@@ -647,6 +654,7 @@ module.exports = {
   syncWordbook,
   refreshWordbookCache,
   getNotes,
+  getNoteMap,
   getNoteCounts,
   saveNote,
   deleteNote,

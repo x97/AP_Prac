@@ -48,6 +48,7 @@ Page({
     this.demoCards = [];
     this.demoIndex = 0;
     this.setData({ custom: this.custom, canNote: api.hasToken() });
+    if (api.hasToken()) this.loadNoteMap();
     if (this.custom) {
       if (!api.hasToken()) {
         wx.reLaunch({ url: "/pages/login/index" });
@@ -287,41 +288,59 @@ Page({
     });
   },
 
+  loadNoteMap() {
+    if (!api.hasToken()) return;
+    api.getNoteMap("concept").then(
+      (data) => {
+        this.noteMap = (data && data.notes) || {};
+        this.noteMapLoaded = true;
+        this.applyCurrentNote();
+      },
+      () => {
+        this.noteMap = {};
+        this.noteMapLoaded = true;
+        this.applyCurrentNote();
+      },
+    );
+  },
+
+  applyCurrentNote() {
+    const card = this.data.card;
+    if (!card) return;
+    const note = this.noteMap ? this.noteMap[card.concept_id] : null;
+    this.setData({
+      noteId: note ? note.id : "",
+      noteContent: note ? note.content : "",
+      noteDraft: note ? note.content : "",
+      noteLoaded: true,
+      noteOpen: false,
+    });
+  },
+
   loadNote(card) {
     if (!card || !api.hasToken()) {
       this.resetNote();
       return;
     }
-    const conceptId = card.concept_id;
-    const requestId = (this.noteRequestId || 0) + 1;
-    this.noteRequestId = requestId;
+    if (!this.noteMapLoaded) {
+      this.setData({
+        noteContent: "",
+        noteDraft: "",
+        noteId: "",
+        noteSaving: false,
+        noteOpen: false,
+        noteLoaded: false,
+      });
+      return;
+    }
+    const note = this.noteMap ? this.noteMap[card.concept_id] : null;
     this.setData({
-      noteContent: "",
-      noteDraft: "",
-      noteId: "",
-      noteSaving: false,
+      noteId: note ? note.id : "",
+      noteContent: note ? note.content : "",
+      noteDraft: note ? note.content : "",
+      noteLoaded: true,
       noteOpen: false,
-      noteLoaded: false,
     });
-    api.getNotes({ targetType: "concept", targetId: conceptId, limit: 1 }).then(
-      (notes) => {
-        if (this.noteRequestId !== requestId) return;
-        if (!this.data.card || this.data.card.concept_id !== conceptId) return;
-        const note = (notes || [])[0];
-        this.setData({
-          noteId: note ? note.id : "",
-          noteContent: note ? note.content : "",
-          noteDraft: note ? note.content : "",
-          noteLoaded: true,
-        });
-      },
-      () => {
-        // The card remains usable even if its note cannot be loaded.
-        if (this.noteRequestId === requestId) {
-          this.setData({ noteLoaded: true });
-        }
-      },
-    );
   },
 
   openNoteEditor() {
@@ -364,6 +383,7 @@ Page({
       api.deleteNote(noteId).then(
         () => {
           if (this.data.card && this.data.card.concept_id === conceptId) {
+            if (this.noteMap) delete this.noteMap[conceptId];
             this.setData({
               noteId: "",
               noteContent: "",
@@ -388,6 +408,8 @@ Page({
     api.saveNote("concept", conceptId, content).then(
       (res) => {
         if (this.data.card && this.data.card.concept_id === conceptId) {
+          if (!this.noteMap) this.noteMap = {};
+          this.noteMap[conceptId] = { id: res.id, content };
           this.setData({
             noteId: res.id,
             noteContent: content,

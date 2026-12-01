@@ -460,6 +460,20 @@ def test_flashcard_wordbook_and_concept_notes(client):
     ).json()
     assert len(notes) == 1
     assert notes[0]["concept"]["term"] == card["term"]
+    light = client.get(
+        "/api/v1/me/notes",
+        params={
+            "target_type": "concept",
+            "target_id": card["concept_id"],
+            "limit": 1,
+            "with_context": "false",
+        },
+    ).json()
+    assert light and "concept" not in light[0]
+    note_map = client.get(
+        "/api/v1/me/notes/map", params={"target_type": "concept"}
+    ).json()
+    assert note_map["notes"][card["concept_id"]]["content"] == note.json()["content"]
     counts = client.get("/api/v1/me/notes/counts").json()
     assert counts["concept"] >= 1
 

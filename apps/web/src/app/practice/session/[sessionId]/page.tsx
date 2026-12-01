@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { KnowledgeRail } from "@/components/KnowledgeRail";
 import { QuestionView } from "@/components/QuestionView";
@@ -105,6 +105,7 @@ export default function PracticeSessionPage() {
   const [noteDraft, setNoteDraft] = useState("");
   const [savingNote, setSavingNote] = useState(false);
   const [noteSaved, setNoteSaved] = useState(false);
+  const noteTouchedRef = useRef(false);
   const [qaTab, setQaTab] = useState<"qa" | "notes">("qa");
   const [starFilter, setStarFilter] = useState<number | null>(null);
 
@@ -112,7 +113,7 @@ export default function PracticeSessionPage() {
     let alive = true;
     Promise.all([
       apiGet<SessionPayload>(`/practice-sessions/${sessionId}`),
-      apiGet<Note[]>("/me/notes?target_type=question&limit=200").catch(() => []),
+      apiGet<Note[]>("/me/notes?target_type=question&limit=200&with_context=false").catch(() => []),
       apiGet<Array<{ question_id: string }>>("/me/bookmarks?limit=200").catch(() => []),
     ])
       .then(([session, notes, bookmarks]) => {
@@ -173,11 +174,20 @@ export default function PracticeSessionPage() {
 
   useEffect(() => {
     if (!currentId) return;
+    noteTouchedRef.current = false;
     setNoteDraft(notesMap[currentId]?.content || "");
     setNoteSaved(false);
     // Only reinitialize when the question changes; saving a note should keep "Saved".
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentId]);
+
+  useEffect(() => {
+    // The notes request may resolve after the question list is rendered.
+    // Fill the editor when that happens, unless the student already typed.
+    if (!currentId || noteTouchedRef.current) return;
+    const content = notesMap[currentId]?.content || "";
+    if (content) setNoteDraft(content);
+  }, [currentId, notesMap]);
 
   useEffect(() => {
     if (!currentId || !data) {
@@ -543,6 +553,7 @@ export default function PracticeSessionPage() {
         placeholder={t("记下易错点、关键词或自己的理解…")}
         value={noteDraft}
         onChange={(e) => {
+          noteTouchedRef.current = true;
           setNoteDraft(e.target.value);
           setNoteSaved(false);
         }}
