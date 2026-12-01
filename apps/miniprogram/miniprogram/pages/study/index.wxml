@@ -62,7 +62,9 @@
     <view
       class="card-stage {{cardAnim}}"
       bindtouchstart="onCardTouchStart"
+      bindtouchmove="onCardTouchMove"
       bindtouchend="onCardTouchEnd"
+      bindtouchcancel="onCardTouchCancel"
     >
       <view class="flashcard {{flipped ? 'is-flipped' : ''}}" bindtap="flip">
         <view class="flashcard-inner">
@@ -137,6 +139,15 @@
             </view>
           </view>
         </view>
+      </view>
+
+      <view wx:if="{{swipeHint}}" class="swipe-hint is-{{swipeHint}}">
+        <image
+          class="swipe-hint-icon"
+          src="{{swipeHint === 'again' ? '/assets/icons/swipe-again.svg' : '/assets/icons/swipe-known.svg'}}"
+          mode="aspectFit"
+        />
+        <text class="swipe-hint-text">{{swipeHint === 'again' ? '还不熟' : '认识了'}}</text>
       </view>
     </view>
 

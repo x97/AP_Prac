@@ -135,6 +135,60 @@
   }
 }
 
+.swipe-hint {
+  position: absolute;
+  top: 22rpx;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6rpx;
+  pointer-events: none;
+  animation: swipe-hint-in 120ms ease-out both;
+}
+
+.swipe-hint.is-again {
+  right: 24rpx;
+}
+
+.swipe-hint.is-known {
+  left: 24rpx;
+}
+
+.swipe-hint-icon {
+  width: 64rpx;
+  height: 64rpx;
+}
+
+.swipe-hint-text {
+  padding: 2rpx 10rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.88);
+  font-size: 20rpx;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.swipe-hint.is-again .swipe-hint-text {
+  color: var(--danger);
+}
+
+.swipe-hint.is-known .swipe-hint-text {
+  color: var(--primary);
+}
+
+@keyframes swipe-hint-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 .audio-btn {
   display: flex;
   align-items: center;

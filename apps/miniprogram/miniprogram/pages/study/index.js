@@ -40,6 +40,7 @@ Page({
     noteOpen: false,
     noteLoaded: false,
     cardAnim: "",
+    swipeHint: "",
     starSlots: [1, 2, 3, 4, 5],
   },
 
@@ -100,12 +101,14 @@ Page({
         });
         if (queue.card) {
           this.stopAudio();
+          this.swipedAt = 0;
           this.setData({
             card: queue.card,
             flipped: false,
             done: false,
             audioPlaying: false,
             cardAnim: "",
+            swipeHint: "",
           });
           this.animateCard(this.ratingDirection);
           this.loadNote(queue.card);
@@ -127,6 +130,7 @@ Page({
             error: message,
             pendingNext: silent,
             cardAnim: "",
+            swipeHint: "",
           });
           return false;
         }
@@ -141,6 +145,7 @@ Page({
           error: message,
           pendingNext: silent,
           cardAnim: "",
+          swipeHint: "",
         });
         return false;
       },
@@ -170,6 +175,7 @@ Page({
   showDemoCard(index) {
     const card = this.demoCards[index] || null;
     this.stopAudio();
+    this.swipedAt = 0;
     this.setData({
       card,
       flipped: false,
@@ -180,6 +186,7 @@ Page({
       audioPlaying: false,
       inWordbook: card ? wordbook.has(card.concept_id) : false,
       cardAnim: "",
+      swipeHint: "",
     });
     this.animateCard(this.ratingDirection);
     this.resetNote();
@@ -215,6 +222,26 @@ Page({
       y: touch.clientY,
       at: Date.now(),
     };
+    if (this.data.swipeHint) this.setData({ swipeHint: "" });
+  },
+
+  onCardTouchMove(event) {
+    const start = this.cardTouch;
+    const touch = event.touches && event.touches[0];
+    if (!start || !touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.2) {
+      if (this.data.swipeHint) this.setData({ swipeHint: "" });
+      return;
+    }
+    const hint = dx < 0 ? "again" : "known";
+    if (this.data.swipeHint !== hint) this.setData({ swipeHint: hint });
+  },
+
+  onCardTouchCancel() {
+    this.cardTouch = null;
+    if (this.data.swipeHint) this.setData({ swipeHint: "" });
   },
 
   onCardTouchEnd(event) {
@@ -225,8 +252,14 @@ Page({
     if (!touch) return;
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
-    if (Date.now() - start.at > 900) return;
-    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    const valid =
+      Date.now() - start.at <= 900 &&
+      Math.abs(dx) >= 60 &&
+      Math.abs(dx) >= Math.abs(dy) * 1.2;
+    if (!valid) {
+      if (this.data.swipeHint) this.setData({ swipeHint: "" });
+      return;
+    }
     this.swipedAt = Date.now();
     this.submitRating(dx < 0 ? "again" : "known");
   },
@@ -283,7 +316,7 @@ Page({
       },
       (err) => {
         this.ratingLock = false;
-        this.setData({ rating: "", cardAnim: "" });
+        this.setData({ rating: "", cardAnim: "", swipeHint: "" });
         if (err && err.authRequired) {
           api.clearSession();
           wx.reLaunch({ url: "/pages/login/index" });
@@ -312,6 +345,7 @@ Page({
       pendingNext: false,
       inWordbook: false,
       cardAnim: "",
+      swipeHint: "",
     });
     this.resetNote();
   },
@@ -332,6 +366,7 @@ Page({
       error: "",
       pendingNext: false,
       rating: "",
+      swipeHint: "",
     });
     if (this.data.offline) {
       this.demoIndex = 0;
