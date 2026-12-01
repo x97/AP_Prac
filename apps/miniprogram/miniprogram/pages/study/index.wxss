@@ -71,89 +71,67 @@
   margin-top: 8rpx;
 }
 
-.card-stage.is-turning {
-  transform-origin: right center;
-  animation: card-page-turn 760ms cubic-bezier(0.28, 0.02, 0.2, 1) both;
+.card-stage.is-out-left {
+  animation: card-out-left 260ms cubic-bezier(0.4, 0, 0.2, 1) both;
   will-change: transform, opacity;
 }
 
-.card-stage.is-turning::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 2;
-  border-radius: 28rpx;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0) 38%,
-    rgba(255, 255, 255, 0.5) 53%,
-    rgba(74, 58, 32, 0.16) 61%,
-    rgba(74, 58, 32, 0) 76%
-  );
-  pointer-events: none;
-  animation: card-page-curl 760ms cubic-bezier(0.28, 0.02, 0.2, 1) both;
+.card-stage.is-out-right {
+  animation: card-out-right 260ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  will-change: transform, opacity;
 }
 
-.card-stage.is-turning::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 3;
-  border-radius: 28rpx;
-  background: linear-gradient(
-    270deg,
-    rgba(74, 58, 32, 0.24) 0%,
-    rgba(74, 58, 32, 0.08) 22%,
-    rgba(74, 58, 32, 0) 48%
-  );
-  pointer-events: none;
-  animation: card-page-shade 760ms cubic-bezier(0.28, 0.02, 0.2, 1) both;
+.card-stage.is-in-right {
+  animation: card-in-right 300ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
+  will-change: transform, opacity;
 }
 
-@keyframes card-page-turn {
-  0% {
-    opacity: 0;
-    transform: perspective(1500rpx) rotateY(-88deg) translateX(12rpx) scale(0.99);
-  }
-  10% {
+.card-stage.is-in-left {
+  animation: card-in-left 300ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes card-out-left {
+  from {
     opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
   }
-  55% {
-    opacity: 1;
-    transform: perspective(1500rpx) rotateY(-22deg) translateX(4rpx) scale(0.997);
-  }
-  100% {
-    opacity: 1;
-    transform: perspective(1500rpx) rotateY(0deg) translateX(0) scale(1);
+  to {
+    opacity: 0;
+    transform: translate3d(-110%, 0, 0) rotate(-5deg);
   }
 }
 
-@keyframes card-page-curl {
-  0% {
-    opacity: 0.9;
-    transform: translateX(68%);
+@keyframes card-out-right {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
   }
-  100% {
+  to {
     opacity: 0;
-    transform: translateX(-72%);
+    transform: translate3d(110%, 0, 0) rotate(5deg);
   }
 }
 
-@keyframes card-page-shade {
-  0% {
-    opacity: 0.85;
-  }
-  55% {
-    opacity: 0.32;
-  }
-  100% {
+@keyframes card-in-right {
+  from {
     opacity: 0;
+    transform: translate3d(100%, 0, 0) rotate(4deg);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+@keyframes card-in-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-100%, 0, 0) rotate(-4deg);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
   }
 }
 

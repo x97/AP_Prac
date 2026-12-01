@@ -105,8 +105,9 @@ Page({
             flipped: false,
             done: false,
             audioPlaying: false,
+            cardAnim: "",
           });
-          this.animateCard();
+          this.animateCard(this.ratingDirection);
           this.loadNote(queue.card);
         } else {
           this.finish();
@@ -125,6 +126,7 @@ Page({
             loading: false,
             error: message,
             pendingNext: silent,
+            cardAnim: "",
           });
           return false;
         }
@@ -138,6 +140,7 @@ Page({
           loading: false,
           error: message,
           pendingNext: silent,
+          cardAnim: "",
         });
         return false;
       },
@@ -176,23 +179,26 @@ Page({
       rating: "",
       audioPlaying: false,
       inWordbook: card ? wordbook.has(card.concept_id) : false,
+      cardAnim: "",
     });
-    this.animateCard();
+    this.animateCard(this.ratingDirection);
     this.resetNote();
   },
 
-  animateCard() {
+  animateCard(rating) {
     if (this.cardAnimTimer) {
       clearTimeout(this.cardAnimTimer);
       this.cardAnimTimer = null;
     }
     this.setData({ cardAnim: "" });
     const apply = () => {
-      this.setData({ cardAnim: "is-turning" });
+      this.setData({
+        cardAnim: rating === "again" ? "is-in-right" : "is-in-left",
+      });
       this.cardAnimTimer = setTimeout(() => {
         this.setData({ cardAnim: "" });
         this.cardAnimTimer = null;
-      }, 800);
+      }, 320);
     };
     if (typeof wx.nextTick === "function") {
       wx.nextTick(apply);
@@ -201,38 +207,83 @@ Page({
     }
   },
 
+  onCardTouchStart(event) {
+    const touch = event.touches && event.touches[0];
+    if (!touch) return;
+    this.cardTouch = {
+      x: touch.clientX,
+      y: touch.clientY,
+      at: Date.now(),
+    };
+  },
+
+  onCardTouchEnd(event) {
+    const start = this.cardTouch;
+    this.cardTouch = null;
+    if (!start) return;
+    const touch = event.changedTouches && event.changedTouches[0];
+    if (!touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Date.now() - start.at > 900) return;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    this.swipedAt = Date.now();
+    this.submitRating(dx < 0 ? "again" : "known");
+  },
+
   flip() {
     if (!this.data.card) return;
+    if (this.swipedAt && Date.now() - this.swipedAt < 350) return;
     this.setData({ flipped: !this.data.flipped });
   },
 
   rate(event) {
-    if (this.ratingLock || this.data.rating || !this.data.card) return;
     const rating =
       event.currentTarget.dataset.rating === "known" ? "known" : "again";
+    this.submitRating(rating);
+  },
+
+  submitRating(rating) {
+    if (this.ratingLock || this.data.rating || !this.data.card) return;
+    this.ratingLock = true;
+    this.ratingDirection = rating;
+    const outClass = rating === "again" ? "is-out-left" : "is-out-right";
+    const startedAt = Date.now();
+    const exitMs = 260;
+    this.setData({
+      rating,
+      error: "",
+      pendingNext: false,
+      cardAnim: outClass,
+    });
+
     if (this.data.offline) {
-      this.ratingLock = true;
       setTimeout(() => {
         this.ratingLock = false;
-      }, 240);
-      this.bumpRating(rating);
-      this.demoIndex += 1;
-      this.showDemoCard(this.demoIndex);
+        this.bumpRating(rating);
+        this.demoIndex += 1;
+        this.showDemoCard(this.demoIndex);
+      }, exitMs);
       return;
     }
-    this.setData({ rating, error: "", pendingNext: false });
+
     const saver = this.custom
       ? api.reviewCustomCard(this.data.card.concept_id, rating)
       : api.reviewCard(this.data.card.concept_id, rating);
     saver.then(
       () => {
         this.bumpRating(rating);
-        return this.fetchNext({ silent: true }).then(() => {
-          this.setData({ rating: "" });
-        });
+        const wait = Math.max(0, exitMs - (Date.now() - startedAt));
+        setTimeout(() => {
+          this.fetchNext({ silent: true }).then(() => {
+            this.ratingLock = false;
+            this.setData({ rating: "" });
+          });
+        }, wait);
       },
       (err) => {
-        this.setData({ rating: "" });
+        this.ratingLock = false;
+        this.setData({ rating: "", cardAnim: "" });
         if (err && err.authRequired) {
           api.clearSession();
           wx.reLaunch({ url: "/pages/login/index" });
@@ -272,6 +323,8 @@ Page({
 
   restart() {
     this.ratingLock = false;
+    this.ratingDirection = undefined;
+    this.swipedAt = 0;
     this.setData({
       known: 0,
       again: 0,
