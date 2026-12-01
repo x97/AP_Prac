@@ -119,14 +119,6 @@
             <view class="card-term">{{card.term}}</view>
             <view wx:if="{{card.ipa}}" class="card-ipa">/{{card.ipa}}/</view>
             <view class="card-hint">轻触卡片翻面</view>
-            <view
-              wx:if="{{canNote && noteLoaded}}"
-              class="card-note-entry"
-              catchtap="openNoteEditor"
-            >
-              <image class="card-note-icon" src="/assets/icons/note.svg" mode="aspectFit" />
-              <text>添加笔记</text>
-            </view>
           </view>
 
           <view class="flashcard-face flashcard-back">
@@ -139,15 +131,15 @@
             <view wx:if="{{card.showQuote}}" class="card-quote">
               {{card.quote}}
             </view>
-            <view
-              wx:if="{{canNote && noteLoaded}}"
-              class="card-note-entry is-back"
-              catchtap="openNoteEditor"
-            >
-              <image class="card-note-icon" src="/assets/icons/note.svg" mode="aspectFit" />
-              <text>添加笔记</text>
-            </view>
           </view>
+        </view>
+        <view
+          wx:if="{{canNote && noteLoaded}}"
+          class="card-note-entry"
+          catchtap="openNoteEditor"
+        >
+          <image class="card-note-icon" src="/assets/icons/note.svg" mode="aspectFit" />
+          <text>添加笔记</text>
         </view>
       </view>
 

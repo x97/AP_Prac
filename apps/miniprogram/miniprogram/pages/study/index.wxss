@@ -477,7 +477,7 @@ page {
   position: absolute;
   right: 30rpx;
   bottom: 26rpx;
-  z-index: 2;
+  z-index: 10;
   display: flex;
   align-items: center;
   gap: 8rpx;
@@ -485,12 +485,6 @@ page {
   color: var(--muted);
   font-size: 21rpx;
   line-height: 1.2;
-}
-
-.card-note-entry.is-back {
-  right: auto;
-  bottom: 24rpx;
-  left: 30rpx;
 }
 
 .card-note-icon {
