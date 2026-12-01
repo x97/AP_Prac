@@ -309,10 +309,22 @@
   opacity: 0.82;
 }
 
-.poster-canvas {
+.poster-canvas,
+.poster-qr-source {
   position: fixed;
   top: 0;
   left: -3000px;
   z-index: -1;
   pointer-events: none;
+}
+
+.poster-canvas {
+  width: 600px;
+  height: 840px;
+}
+
+.poster-qr-source {
+  width: 1px;
+  height: 1px;
+  opacity: 0;
 }

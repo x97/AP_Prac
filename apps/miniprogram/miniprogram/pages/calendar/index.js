@@ -132,7 +132,7 @@ Page({
     wx.getImageInfo({
       src: QR_SRC,
       success: (res) => {
-        this.qrPath = res.path;
+        this.qrPath = this.normalizeQrPath(res.path);
       },
       fail: () => {},
     });
@@ -146,7 +146,7 @@ Page({
     wx.getImageInfo({
       src: QR_SRC,
       success: (res) => {
-        this.qrPath = res.path;
+        this.qrPath = this.normalizeQrPath(res.path);
         done();
       },
       fail: () => done(),
@@ -399,6 +399,13 @@ Page({
     });
   },
 
+  normalizeQrPath(path) {
+    const value = String(path || "");
+    if (!value) return "";
+    if (/^(https?:|wxfile:|file:|\/)/.test(value)) return value;
+    return `/${value}`;
+  },
+
   drawPoster(done) {
     const ctx = wx.createCanvasContext("posterCanvas", this);
     const month = this.data.currentMonth;
@@ -412,59 +419,41 @@ Page({
 
     ctx.setFillStyle("#EDF1FF");
     ctx.beginPath();
-    ctx.arc(548, 88, 118, 0, Math.PI * 2);
+    ctx.arc(548, 76, 104, 0, Math.PI * 2);
     ctx.fill();
-
-    ctx.setFillStyle("#FFFFFF");
-    drawRoundRect(ctx, 28, 20, 544, 632, 28);
-    ctx.fill();
-    ctx.setStrokeStyle("#E6E2D9");
-    ctx.setLineWidth(1);
-    ctx.stroke();
 
     ctx.setTextAlign("left");
     ctx.setFillStyle("#6B7280");
     ctx.setFontSize(18);
-    ctx.fillText("PSYPRAC · AP PSYCHOLOGY", 64, 64);
+    ctx.fillText("PSYPRAC · AP PSYCHOLOGY", 44, 56);
 
     ctx.setFillStyle("#1C1F24");
     ctx.setFontSize(42);
-    ctx.fillText("单词卡打卡", 62, 108);
+    ctx.fillText("单词卡打卡", 42, 102);
 
     ctx.setFillStyle("#9AA1AC");
     ctx.setFontSize(17);
-    ctx.fillText(this.data.todayLabel || "", 64, 136);
+    ctx.fillText(this.data.todayLabel || "", 44, 132);
 
-    ctx.setFillStyle("#EDF1FF");
-    drawRoundRect(ctx, 60, 154, 480, 138, 22);
-    ctx.fill();
+    ctx.setFillStyle("#5D78B8");
+    ctx.setFontSize(18);
+    ctx.fillText("连续打卡", 44, 182);
 
     ctx.setFillStyle("#2F5BE8");
-    ctx.setFontSize(18);
-    ctx.fillText("连续打卡", 88, 186);
-
-    ctx.setFillStyle("#1F3C88");
-    ctx.setFontSize(82);
+    ctx.setFontSize(90);
     const streakText = String(streak);
     const streakWidth = ctx.measureText(streakText).width;
-    ctx.fillText(streakText, 86, 254);
+    ctx.fillText(streakText, 42, 254);
     ctx.setFontSize(24);
-    ctx.fillText("天", 86 + streakWidth + 10, 254);
+    ctx.fillText("天", 42 + streakWidth + 10, 254);
 
     ctx.setFillStyle("#5D78B8");
     ctx.setFontSize(17);
-    ctx.fillText(`最长 ${best} 天  ·  累计 ${total} 天`, 88, 280);
-
-    ctx.setStrokeStyle("#E6E2D9");
-    ctx.setLineWidth(1);
-    ctx.beginPath();
-    ctx.moveTo(64, 308);
-    ctx.lineTo(536, 308);
-    ctx.stroke();
+    ctx.fillText(`最长 ${best} 天  ·  累计 ${total} 天`, 44, 286);
 
     ctx.setFillStyle("#1C1F24");
     ctx.setFontSize(24);
-    ctx.fillText(month ? month.label : "", 64, 344);
+    ctx.fillText(month ? month.label : "", 44, 338);
 
     if (month) {
       ctx.setFillStyle("#9AA1AC");
@@ -473,11 +462,11 @@ Page({
       const cellWidth = 68;
       const startX = 96;
       WEEKDAYS.forEach((label, index) => {
-        ctx.fillText(label, startX + index * cellWidth, 378);
+        ctx.fillText(label, startX + index * cellWidth, 372);
       });
 
-      const rowHeight = 37;
-      const gridTop = 400;
+      const rowHeight = 38;
+      const gridTop = 394;
       month.cells.forEach((cell, index) => {
         if (cell.blank) return;
         const col = index % 7;
@@ -507,43 +496,46 @@ Page({
       });
     }
 
-    const gradient = ctx.createLinearGradient(0, barTop, POSTER_WIDTH, barTop);
+    const gradient = ctx.createLinearGradient(0, POSTER_HEIGHT, 0, barTop);
     gradient.addColorStop(0, "#2F5BE8");
-    gradient.addColorStop(0.45, "#4F7BF0");
-    gradient.addColorStop(1, "#A9C8FF");
+    gradient.addColorStop(0.55, "#4F7BF0");
+    gradient.addColorStop(1, "#B7D0FF");
     ctx.setFillStyle(gradient);
     ctx.fillRect(0, barTop, POSTER_WIDTH, POSTER_BAR_HEIGHT);
 
-    ctx.setFillStyle("rgba(255, 255, 255, 0.1)");
+    ctx.setFillStyle("rgba(255, 255, 255, 0.12)");
     ctx.beginPath();
-    ctx.arc(50, barTop + 154, 82, 0, Math.PI * 2);
+    ctx.arc(56, barTop + 20, 78, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(418, barTop + 34, 58, 0, Math.PI * 2);
+    ctx.arc(420, barTop + 158, 64, 0, Math.PI * 2);
     ctx.fill();
 
+    ctx.setShadow(0, 4, 12, "rgba(16, 42, 107, 0.2)");
     ctx.setFillStyle("#FFFFFF");
     drawRoundRect(ctx, 440, barTop + 20, 128, 128, 20);
     ctx.fill();
-    if (this.qrPath) {
-      ctx.drawImage(this.qrPath, 450, barTop + 30, 108, 108);
-    } else {
-      ctx.setFillStyle("#2F5BE8");
-      ctx.setFontSize(18);
-      ctx.setTextAlign("center");
-      ctx.fillText("PsyPrac", 504, barTop + 92);
+    ctx.setShadow(0, 0, 0, "rgba(0, 0, 0, 0)");
+
+    const qrPath = this.qrPath || QR_SRC;
+    if (qrPath) {
+      try {
+        ctx.drawImage(qrPath, 450, barTop + 30, 108, 108);
+      } catch (e) {
+        console.warn("poster QR draw failed", e);
+      }
     }
 
     ctx.setTextAlign("left");
-    ctx.setFillStyle("#FFFFFF");
+    ctx.setFillStyle("#102A6B");
     ctx.setFontSize(27);
     ctx.fillText("PsyPrac词汇助手", 44, barTop + 60);
 
-    ctx.setFillStyle("#EAF1FF");
+    ctx.setFillStyle("#2F5BE8");
     ctx.setFontSize(17);
     ctx.fillText("专注心理学", 44, barTop + 88);
 
-    ctx.setFillStyle("#FFFFFF");
+    ctx.setFillStyle("#102A6B");
     ctx.setFontSize(16);
     ctx.fillText("长按识别二维码开始学习", 44, barTop + 128);
 

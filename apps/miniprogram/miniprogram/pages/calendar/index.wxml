@@ -85,6 +85,11 @@
     </view>
   </block>
 
+  <image
+    class="poster-qr-source"
+    src="/assets/images/miniapp-qr.jpg"
+    mode="aspectFit"
+  />
   <canvas
     canvas-id="posterCanvas"
     class="poster-canvas"
