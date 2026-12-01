@@ -66,8 +66,8 @@ Page({
       this.windowWidth = 375;
     }
     this.swipeThreshold = Math.max(
-      48,
-      Math.min(72, this.windowWidth * 0.15),
+      70,
+      Math.min(110, this.windowWidth * 0.2),
     );
     this.setData({ custom: this.custom, canNote: api.hasToken() });
     if (api.hasToken()) this.loadNoteMap();
@@ -275,7 +275,6 @@ Page({
     const horizontal =
       Math.abs(dx) >= 12 && Math.abs(dx) >= Math.abs(dy) * 1.2;
     if (!horizontal) {
-      if (this.swipeDirection) this.swipeReversed = true;
       if (this.data.cardDragX !== 0 || this.data.swipeHint) {
         this.setData({
           cardDragging: false,
@@ -295,23 +294,30 @@ Page({
     this.swipedAt = now;
     if (!this.swipeDirection) {
       this.swipeDirection = dx < 0 ? -1 : 1;
-    } else if (dx * this.swipeDirection < 0) {
+    } else if (dx * this.swipeDirection < -12) {
+      // A small jitter around the start point is not a reversal. Require the
+      // finger to move meaningfully past the start in the opposite direction.
       this.swipeReversed = true;
     }
+    const sameDirection = dx * this.swipeDirection > 0;
     const progress = Math.min(
       1,
       Math.abs(dx) / (this.swipeThreshold || 80),
     );
-    const canceled = this.swipeReversed;
+    const showHint = !this.swipeReversed && sameDirection;
     this.setData({
       cardDragX: dx,
       cardDragY: Math.abs(dx) * 0.06,
       cardDragRotate: Math.max(-11, Math.min(11, dx / 16)),
       cardLeaving: false,
       cardDragging: true,
-      swipeHint: canceled ? "" : dx < 0 ? "again" : "known",
-      swipeOpacity: canceled ? 0 : progress,
-      swipeScale: 0.75 + (canceled ? 0 : progress * 0.25),
+      swipeHint: showHint
+        ? this.swipeDirection < 0
+          ? "again"
+          : "known"
+        : "",
+      swipeOpacity: showHint ? progress : 0,
+      swipeScale: 0.75 + (showHint ? progress * 0.25 : 0),
     });
   },
 
