@@ -192,7 +192,7 @@ Page({
       this.cardAnimTimer = setTimeout(() => {
         this.setData({ cardAnim: "" });
         this.cardAnimTimer = null;
-      }, 380);
+      }, 720);
     };
     if (typeof wx.nextTick === "function") {
       wx.nextTick(apply);

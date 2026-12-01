@@ -73,20 +73,56 @@
 
 .card-stage.is-turning {
   transform-origin: left center;
-  animation: card-page-turn 360ms cubic-bezier(0.22, 0.75, 0.28, 1) both;
+  animation: card-page-turn 680ms cubic-bezier(0.33, 0.02, 0.2, 1) both;
+  will-change: transform, opacity;
+}
+
+.card-stage.is-turning::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  border-radius: 28rpx;
+  background: linear-gradient(
+    90deg,
+    rgba(74, 58, 32, 0.2) 0%,
+    rgba(74, 58, 32, 0.07) 18%,
+    rgba(74, 58, 32, 0) 44%
+  );
+  pointer-events: none;
+  animation: card-page-shade 680ms cubic-bezier(0.33, 0.02, 0.2, 1) both;
 }
 
 @keyframes card-page-turn {
   0% {
     opacity: 0;
-    transform: perspective(1600rpx) rotateY(78deg) translateX(-14rpx) scale(0.985);
+    transform: perspective(1500rpx) rotateY(88deg) translateX(-10rpx) scale(0.99);
   }
-  20% {
+  10% {
     opacity: 1;
+  }
+  55% {
+    opacity: 1;
+    transform: perspective(1500rpx) rotateY(22deg) translateX(-3rpx) scale(0.997);
   }
   100% {
     opacity: 1;
-    transform: perspective(1600rpx) rotateY(0deg) translateX(0) scale(1);
+    transform: perspective(1500rpx) rotateY(0deg) translateX(0) scale(1);
+  }
+}
+
+@keyframes card-page-shade {
+  0% {
+    opacity: 0.85;
+  }
+  55% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 0;
   }
 }
 
