@@ -33,11 +33,12 @@ Page({
     custom: false,
     inWordbook: false,
     canNote: false,
+    noteContent: "",
     noteDraft: "",
     noteId: "",
     noteSaving: false,
-    noteDirty: false,
-    noteStatus: "",
+    noteOpen: false,
+    noteLoaded: false,
     starSlots: [1, 2, 3, 4, 5],
   },
 
@@ -64,12 +65,10 @@ Page({
 
   onHide() {
     this.stopAudio();
-    if (this.data.noteDirty) this.saveNote({ silent: true });
   },
 
   onUnload() {
     this.destroyAudio();
-    if (this.data.noteDirty) this.saveNote({ silent: true });
   },
 
   fetchNext(options) {
@@ -181,7 +180,6 @@ Page({
 
   rate(event) {
     if (this.ratingLock || this.data.rating || !this.data.card) return;
-    if (this.data.noteDirty) this.saveNote({ silent: true });
     const rating =
       event.currentTarget.dataset.rating === "known" ? "known" : "again";
     if (this.data.offline) {
@@ -280,11 +278,12 @@ Page({
   resetNote() {
     this.noteRequestId = (this.noteRequestId || 0) + 1;
     this.setData({
+      noteContent: "",
       noteDraft: "",
       noteId: "",
       noteSaving: false,
-      noteDirty: false,
-      noteStatus: "",
+      noteOpen: false,
+      noteLoaded: false,
     });
   },
 
@@ -297,11 +296,12 @@ Page({
     const requestId = (this.noteRequestId || 0) + 1;
     this.noteRequestId = requestId;
     this.setData({
+      noteContent: "",
       noteDraft: "",
       noteId: "",
       noteSaving: false,
-      noteDirty: false,
-      noteStatus: "",
+      noteOpen: false,
+      noteLoaded: false,
     });
     api.getNotes({ targetType: "concept", targetId: conceptId, limit: 1 }).then(
       (notes) => {
@@ -310,80 +310,100 @@ Page({
         const note = (notes || [])[0];
         this.setData({
           noteId: note ? note.id : "",
+          noteContent: note ? note.content : "",
           noteDraft: note ? note.content : "",
-          noteDirty: false,
-          noteStatus: "",
+          noteLoaded: true,
         });
       },
       () => {
         // The card remains usable even if its note cannot be loaded.
+        if (this.noteRequestId === requestId) {
+          this.setData({ noteLoaded: true });
+        }
       },
     );
   },
 
-  onNoteInput(event) {
+  openNoteEditor() {
+    if (!api.hasToken() || !this.data.card) return;
     this.setData({
-      noteDraft: event.detail.value,
-      noteDirty: true,
-      noteStatus: "",
+      noteOpen: true,
+      noteDraft: this.data.noteContent || "",
     });
   },
 
-  saveNote(options) {
-    const opts = options || {};
+  cancelNote() {
+    this.setData({
+      noteOpen: false,
+      noteDraft: this.data.noteContent || "",
+    });
+  },
+
+  noop() {},
+
+  onNoteInput(event) {
+    this.setData({ noteDraft: event.detail.value });
+  },
+
+  saveNote() {
     const card = this.data.card;
-    if (!card || !api.hasToken()) return Promise.resolve();
+    if (!card || !api.hasToken() || this.data.noteSaving) return;
     const conceptId = card.concept_id;
     const content = (this.data.noteDraft || "").trim();
     if (!content) {
       const noteId = this.data.noteId;
       if (!noteId) {
-        this.setData({ noteDirty: false, noteStatus: "" });
-        return Promise.resolve();
+        this.setData({
+          noteOpen: false,
+          noteContent: "",
+          noteDraft: "",
+        });
+        return;
       }
       this.setData({ noteSaving: true });
-      return api.deleteNote(noteId).then(
+      api.deleteNote(noteId).then(
         () => {
           if (this.data.card && this.data.card.concept_id === conceptId) {
             this.setData({
               noteId: "",
+              noteContent: "",
+              noteDraft: "",
               noteSaving: false,
-              noteDirty: false,
-              noteStatus: "已清空",
+              noteOpen: false,
             });
+            wx.showToast({ title: "笔记已清空", icon: "none" });
           }
         },
         (err) => {
           this.setData({ noteSaving: false });
-          if (!opts.silent) {
-            wx.showToast({
-              title: (err && err.message) || "清空笔记失败",
-              icon: "none",
-            });
-          }
+          wx.showToast({
+            title: (err && err.message) || "清空笔记失败",
+            icon: "none",
+          });
         },
       );
+      return;
     }
     this.setData({ noteSaving: true });
-    return api.saveNote("concept", conceptId, content).then(
+    api.saveNote("concept", conceptId, content).then(
       (res) => {
         if (this.data.card && this.data.card.concept_id === conceptId) {
           this.setData({
             noteId: res.id,
+            noteContent: content,
+            noteDraft: content,
             noteSaving: false,
-            noteDirty: false,
-            noteStatus: "已保存",
+            noteOpen: false,
           });
+          wx.showToast({ title: "笔记已保存", icon: "none" });
         }
       },
       (err) => {
         this.setData({ noteSaving: false });
-        if (!opts.silent) {
-          wx.showToast({
-            title: (err && err.message) || "保存笔记失败",
-            icon: "none",
-          });
-        }
+        wx.showToast({
+          title: (err && err.message) || "保存笔记失败",
+          icon: "none",
+        });
       },
     );
   },

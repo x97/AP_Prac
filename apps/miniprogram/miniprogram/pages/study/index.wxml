@@ -103,6 +103,14 @@
             <view class="card-term">{{card.term}}</view>
             <view wx:if="{{card.ipa}}" class="card-ipa">/{{card.ipa}}/</view>
             <view class="card-hint">轻触卡片翻面</view>
+            <view
+              wx:if="{{canNote && noteLoaded}}"
+              class="card-note-entry"
+              catchtap="openNoteEditor"
+            >
+              <image class="card-note-icon" src="/assets/icons/note.svg" mode="aspectFit" />
+              <text>添加笔记</text>
+            </view>
           </view>
 
           <view class="flashcard-face flashcard-back">
@@ -114,6 +122,14 @@
             <view class="card-def">{{card.definition || card.quote}}</view>
             <view wx:if="{{card.showQuote}}" class="card-quote">
               {{card.quote}}
+            </view>
+            <view
+              wx:if="{{canNote && noteLoaded}}"
+              class="card-note-entry is-back"
+              catchtap="openNoteEditor"
+            >
+              <image class="card-note-icon" src="/assets/icons/note.svg" mode="aspectFit" />
+              <text>添加笔记</text>
             </view>
           </view>
         </view>
@@ -148,27 +164,31 @@
         {{rating === 'known' ? '保存中…' : '认识了'}}
       </button>
     </view>
+  </block>
 
-    <view wx:if="{{canNote}}" class="study-note">
-      <view class="study-note-head">
-        <text class="study-note-label">笔记</text>
-        <text wx:if="{{noteStatus}}" class="study-note-status">{{noteStatus}}</text>
-      </view>
+  <view wx:if="{{noteOpen}}" class="note-editor-mask" catchtap="cancelNote">
+    <view class="note-editor" catchtap="noop">
       <textarea
-        class="study-note-input"
+        class="note-editor-input"
         value="{{noteDraft}}"
         bindinput="onNoteInput"
         placeholder="记下这个词的联想、例句或易错点…"
         maxlength="2000"
-        auto-height
+        focus="{{noteOpen}}"
         show-confirm-bar="{{false}}"
       ></textarea>
-      <view class="study-note-actions">
-        <text class="study-note-hint">保存在当前单词卡下</text>
+      <view class="note-editor-actions">
         <button
-          class="btn study-note-save"
+          class="btn note-editor-cancel"
           hover-class="btn-hover"
-          bindtap="saveNote"
+          catchtap="cancelNote"
+        >
+          取消
+        </button>
+        <button
+          class="btn btn-primary note-editor-save"
+          hover-class="btn-hover"
+          catchtap="saveNote"
           loading="{{noteSaving}}"
           disabled="{{noteSaving}}"
         >
@@ -176,5 +196,5 @@
         </button>
       </view>
     </view>
-  </block>
+  </view>
 </view>
