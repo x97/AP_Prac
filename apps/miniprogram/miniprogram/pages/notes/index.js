@@ -20,6 +20,10 @@ Page({
     loadingMore: false,
     hasMore: false,
     error: "",
+    noteOpen: false,
+    editing: null,
+    noteDraft: "",
+    noteSaving: false,
   },
 
   onLoad() {
@@ -104,6 +108,91 @@ Page({
         this.setData({
           loadingMore: false,
           error: (err && err.message) || "加载更多失败",
+        });
+      },
+    );
+  },
+
+  openNote(event) {
+    const id = event.currentTarget.dataset.id;
+    const note = this.data.items.find((item) => item.id === id);
+    if (!note) return;
+    this.setData({
+      noteOpen: true,
+      editing: note,
+      noteDraft: note.content || "",
+      noteSaving: false,
+    });
+  },
+
+  closeNote() {
+    if (this.data.noteSaving) return;
+    this.setData({
+      noteOpen: false,
+      editing: null,
+      noteDraft: "",
+    });
+  },
+
+  noop() {},
+
+  onNoteInput(event) {
+    this.setData({ noteDraft: event.detail.value });
+  },
+
+  saveNote() {
+    const note = this.data.editing;
+    if (!note || this.data.noteSaving) return;
+    const content = (this.data.noteDraft || "").trim();
+    if (!content) {
+      this.setData({ noteSaving: true });
+      api.deleteNote(note.id).then(
+        () => {
+          const items = this.data.items.filter((item) => item.id !== note.id);
+          this.setData({
+            items,
+            total: Math.max(0, this.data.total - 1),
+            noteOpen: false,
+            editing: null,
+            noteDraft: "",
+            noteSaving: false,
+          });
+          wx.showToast({ title: "笔记已删除", icon: "none" });
+        },
+        (err) => {
+          this.setData({ noteSaving: false });
+          wx.showToast({
+            title: (err && err.message) || "删除笔记失败",
+            icon: "none",
+          });
+        },
+      );
+      return;
+    }
+    this.setData({ noteSaving: true });
+    api.saveNote("concept", note.target_id, content).then(
+      (res) => {
+        const updated = this.decorate({
+          ...note,
+          content: res.content,
+          updated_at: res.updated_at,
+        });
+        this.setData({
+          items: this.data.items.map((item) =>
+            item.id === note.id ? updated : item,
+          ),
+          noteOpen: false,
+          editing: null,
+          noteDraft: "",
+          noteSaving: false,
+        });
+        wx.showToast({ title: "笔记已保存", icon: "none" });
+      },
+      (err) => {
+        this.setData({ noteSaving: false });
+        wx.showToast({
+          title: (err && err.message) || "保存笔记失败",
+          icon: "none",
         });
       },
     );

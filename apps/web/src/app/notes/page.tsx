@@ -31,6 +31,10 @@ export default function NotesPage() {
   const [savingNote, setSavingNote] = useState(false);
   const [noteSaved, setNoteSaved] = useState(false);
   const [noteError, setNoteError] = useState<string | null>(null);
+  const [editNote, setEditNote] = useState<Note | null>(null);
+  const [editDraft, setEditDraft] = useState("");
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
 
   useEffect(() => {
     apiGet<Note[]>("/me/notes?limit=200")
@@ -88,6 +92,57 @@ export default function NotesPage() {
     setDetailError(null);
     setNoteSaved(false);
     setNoteError(null);
+  }
+
+  function openConceptNote(note: Note) {
+    if (note.question) {
+      void openQuestion(note);
+      return;
+    }
+    setEditNote(note);
+    setEditDraft(note.content);
+    setEditError(null);
+  }
+
+  function closeConceptNote() {
+    if (editSaving) return;
+    setEditNote(null);
+    setEditDraft("");
+    setEditError(null);
+  }
+
+  async function saveConceptNote() {
+    if (!editNote || editSaving) return;
+    const content = editDraft.trim();
+    setEditSaving(true);
+    setEditError(null);
+    try {
+      if (!content) {
+        await apiDelete(`/me/notes/${editNote.id}`);
+        setItems((prev) => (prev ? prev.filter((item) => item.id !== editNote.id) : prev));
+      } else {
+        const updated = await apiPatch<{
+          id: string;
+          content: string;
+          updated_at: string;
+        }>(`/me/notes/${editNote.id}`, { content });
+        setItems((prev) =>
+          prev
+            ? prev.map((item) =>
+                item.id === editNote.id
+                  ? { ...item, content: updated.content, updated_at: updated.updated_at }
+                  : item,
+              )
+            : prev,
+        );
+      }
+      setEditNote(null);
+      setEditDraft("");
+    } catch (e) {
+      setEditError(e instanceof Error ? e.message : "Failed to save note");
+    } finally {
+      setEditSaving(false);
+    }
   }
 
   async function saveOpenNote() {
@@ -207,9 +262,14 @@ export default function NotesPage() {
                 )}
               </div>
             )}
-            <div className="mt-3 text-[14px] whitespace-pre-wrap leading-6">
+            <button
+              type="button"
+              className="mt-3 text-left text-[14px] whitespace-pre-wrap leading-6 line-clamp-2"
+              onClick={() => openConceptNote(note)}
+              title="Open note"
+            >
               {note.content}
-            </div>
+            </button>
             {note.question && (
               <div className="mt-auto pt-3 flex justify-end">
                 <button
@@ -320,6 +380,53 @@ export default function NotesPage() {
             </div>
           </div>
         )}
+      </Modal>
+
+      <Modal
+        open={Boolean(editNote)}
+        onClose={closeConceptNote}
+        title={editNote?.concept?.term || "Note"}
+        narrow
+      >
+        {editNote?.concept?.definition && (
+          <p className="muted text-[13px] leading-6 mb-3" lang="en">
+            {editNote.concept.definition}
+          </p>
+        )}
+        {editNote?.concept?.quote && (
+          <p className="faint text-[12px] leading-5 mb-3" lang="en">
+            {editNote.concept.quote}
+          </p>
+        )}
+        <textarea
+          className="input min-h-[160px] resize-y leading-6"
+          value={editDraft}
+          onChange={(event) => {
+            setEditDraft(event.target.value);
+            setEditError(null);
+          }}
+          maxLength={20000}
+          placeholder="Note the tricky part, key terms, or your own understanding…"
+        />
+        {editError && (
+          <div className="feedback feedback-bad mt-2 text-[12px]">{editError}</div>
+        )}
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <span className="text-[10.5px] faint">{editDraft.length} / 20000</span>
+          <div className="flex gap-2">
+            <button className="btn btn-sm" onClick={closeConceptNote} disabled={editSaving}>
+              Cancel
+            </button>
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={saveConceptNote}
+              disabled={editSaving || !editNote || editDraft === editNote.content}
+            >
+              {editSaving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
+              Save Note
+            </button>
+          </div>
+        </div>
       </Modal>
     </div>
   );

@@ -173,7 +173,7 @@
         value="{{noteDraft}}"
         bindinput="onNoteInput"
         placeholder="记下这个词的联想、例句或易错点…"
-        maxlength="2000"
+        maxlength="20000"
         focus="{{noteOpen}}"
         show-confirm-bar="{{false}}"
       ></textarea>

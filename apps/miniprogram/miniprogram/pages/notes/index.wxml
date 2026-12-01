@@ -12,7 +12,7 @@
 
   <view wx:elif="{{!items.length}}" class="notes-empty card">
     <view class="empty-title">还没有单词卡笔记</view>
-    <view class="empty-sub">背卡时在「还不熟 / 认识了」下面记一笔，就会出现在这里。</view>
+    <view class="empty-sub">背卡时点卡片右下角「添加笔记」，记下的内容会出现在这里。</view>
     <button class="btn btn-primary empty-btn" hover-class="btn-hover" bindtap="goCards">
       去背卡
     </button>
@@ -20,7 +20,13 @@
 
   <block wx:else>
     <view class="notes-list">
-      <view wx:for="{{items}}" wx:key="id" class="note-card card">
+      <view
+        wx:for="{{items}}"
+        wx:key="id"
+        class="note-card card"
+        data-id="{{item.id}}"
+        bindtap="openNote"
+      >
         <view class="note-head">
           <view class="note-term">{{item.term}}</view>
           <view class="note-date">{{item.updatedLabel}}</view>
@@ -39,6 +45,40 @@
   </block>
 
   <view wx:if="{{error}}" class="notes-error">{{error}}</view>
+
+  <view wx:if="{{noteOpen}}" class="notes-modal-mask" catchtap="closeNote">
+    <view class="notes-modal" catchtap="noop">
+      <view class="notes-modal-term">{{editing.term}}</view>
+      <view wx:if="{{editing.definition}}" class="notes-modal-def">{{editing.definition}}</view>
+      <view wx:if="{{editing.origin}}" class="notes-modal-origin">来源 · {{editing.origin}}</view>
+      <textarea
+        class="notes-modal-input"
+        value="{{noteDraft}}"
+        bindinput="onNoteInput"
+        placeholder="记下这个词的联想、例句或易错点…"
+        maxlength="20000"
+        show-confirm-bar="{{false}}"
+      ></textarea>
+      <view class="notes-modal-actions">
+        <button
+          class="btn notes-modal-cancel"
+          hover-class="btn-hover"
+          catchtap="closeNote"
+        >
+          取消
+        </button>
+        <button
+          class="btn btn-primary notes-modal-save"
+          hover-class="btn-hover"
+          catchtap="saveNote"
+          loading="{{noteSaving}}"
+          disabled="{{noteSaving}}"
+        >
+          保存笔记
+        </button>
+      </view>
+    </view>
+  </view>
 
   <view class="footer-brand">PsyPrac · AP Psychology</view>
 </view>
