@@ -213,6 +213,7 @@ def get_deck(
 
 @router.get("/next")
 def next_card(
+    limit: int = Query(default=1, ge=1, le=20),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
@@ -238,15 +239,25 @@ def next_card(
             due.append(card)
 
     due.sort(key=lambda card: as_utc(card.next_due_at) if card.next_due_at else now)
-    chosen = due[0] if due else (new[0] if new else None)
+    due_ids = {card.id for card in due}
+    chosen = due[:limit]
+    remaining = limit - len(chosen)
+    if remaining > 0 and new:
+        chosen.extend(new[:remaining])
+    payloads = []
+    for card in chosen:
+        payload = _study_payload(card)
+        payload["queue_reason"] = "due" if card.id in due_ids else "new"
+        payloads.append(payload)
     future_due = sorted(
         as_utc(card.next_due_at)
         for card in cards
         if card.next_due_at and as_utc(card.next_due_at) > now
     )
     return {
-        "card": _study_payload(chosen) if chosen else None,
-        "reason": "due" if due else ("new" if new else None),
+        "card": payloads[0] if payloads else None,
+        "cards": payloads,
+        "reason": payloads[0]["queue_reason"] if payloads else None,
         "due": len(due),
         "new_today": 0,
         "new_limit": len(new),
@@ -254,7 +265,7 @@ def next_card(
         "new_limit_reached": False,
         "reviewed_today": reviewed_today,
         "total": len(cards),
-        "caught_up": chosen is None,
+        "caught_up": not payloads,
         "next_due_at": future_due[0].isoformat() if future_due else None,
     }
 

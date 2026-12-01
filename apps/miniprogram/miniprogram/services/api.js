@@ -334,17 +334,23 @@ function getPreview(limit, units) {
   }));
 }
 
-function getNext(units, minStars) {
+function getNext(units, minStars, limit) {
   const parts = ["client=miniprogram"];
   if (units && units.length) {
     parts.push(`units=${encodeURIComponent(units.join(","))}`);
   }
   if (minStars) parts.push(`min_stars=${minStars}`);
+  if (limit) parts.push(`limit=${limit}`);
   const query = `?${parts.join("&")}`;
-  return request(`/api/v1/flashcards/next${query}`).then((data) => ({
-    ...data,
-    card: data.card ? normalizeCard(data.card) : null,
-  }));
+  return request(`/api/v1/flashcards/next${query}`).then((data) => {
+    const cards = (data.cards || []).map(normalizeCard);
+    const card = data.card ? normalizeCard(data.card) : cards[0] || null;
+    return {
+      ...data,
+      card,
+      cards: cards.length ? cards : card ? [card] : [],
+    };
+  });
 }
 
 function reviewCard(conceptId, rating) {
@@ -394,13 +400,19 @@ function deleteMyCard(cardId) {
   });
 }
 
-function getCustomNext() {
-  return request("/api/v1/flashcards/custom/next").then((data) => ({
-    ...data,
-    card: data.card
-      ? { ...normalizeCard(data.card), origin: "我的卡片", custom: true }
-      : null,
-  }));
+function getCustomNext(limit) {
+  const suffix = limit ? `?limit=${limit}` : "";
+  return request(`/api/v1/flashcards/custom/next${suffix}`).then((data) => {
+    const normalize = (card) =>
+      card ? { ...normalizeCard(card), origin: "我的卡片", custom: true } : null;
+    const cards = (data.cards || []).map(normalize);
+    const card = normalize(data.card) || cards[0] || null;
+    return {
+      ...data,
+      card,
+      cards: cards.length ? cards : card ? [card] : [],
+    };
+  });
 }
 
 function reviewCustomCard(cardId, rating) {

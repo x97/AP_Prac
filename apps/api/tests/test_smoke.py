@@ -2174,6 +2174,22 @@ def test_miniprogram_next_has_no_daily_new_limit(client, monkeypatch):
     assert mobile["card"] is not None
 
 
+def test_miniprogram_next_prefetches_multiple_cards(client):
+    login(client)
+    data = client.get(
+        "/api/v1/flashcards/next?client=miniprogram&limit=4"
+    ).json()
+    assert len(data["cards"]) == 4
+    assert data["card"]["concept_id"] == data["cards"][0]["concept_id"]
+    ids = [card["concept_id"] for card in data["cards"]]
+    assert len(set(ids)) == len(ids)
+    assert all(card["queue_reason"] in {"due", "new"} for card in data["cards"])
+
+    single = client.get("/api/v1/flashcards/next").json()
+    assert len(single["cards"]) == 1
+    assert single["card"]["concept_id"] == single["cards"][0]["concept_id"]
+
+
 def test_flashcard_continuous_queue(client):
     login(client)
     first = client.get("/api/v1/flashcards/next")

@@ -519,7 +519,8 @@ Page({
 
     ctx.setShadow(0, 4, 12, "rgba(16, 42, 107, 0.2)");
     ctx.setFillStyle("#FFFFFF");
-    drawRoundRect(ctx, 440, barTop + 20, 128, 128, 20);
+    ctx.beginPath();
+    ctx.arc(504, barTop + 84, 78, 0, Math.PI * 2);
     ctx.fill();
     ctx.setShadow(0, 0, 0, "rgba(0, 0, 0, 0)");
 

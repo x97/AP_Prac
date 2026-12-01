@@ -298,6 +298,7 @@ def next_card(
     units: Optional[str] = Query(default=None),
     min_stars: int = Query(default=0, ge=0, le=5),
     client: Optional[str] = Query(default=None),
+    limit: int = Query(default=1, ge=1, le=20),
     db: Session = Depends(get_db),
     store: ContentStore = Depends(get_store),
     user: User = Depends(get_current_user),
@@ -373,23 +374,26 @@ def next_card(
         )
     )
 
-    chosen: Optional[str] = None
-    reason: Optional[str] = None
-    if due:
-        chosen = due[0]
-        reason = "due"
-    elif new and new_remaining > 0:
-        chosen = new[0]
-        reason = "new"
+    due_ids = set(due)
+    chosen_ids = due[:limit]
+    remaining = limit - len(chosen_ids)
+    if remaining > 0 and new and new_remaining > 0:
+        chosen_ids.extend(new[: min(remaining, new_remaining)])
 
-    card = None
-    if chosen is not None:
-        details = {
-            item["cluster_id"]: item
-            for item in store.get_flashcard_concepts([chosen])
-        }
-        if chosen in details:
-            card = _card_payload(details[chosen], reviews.get(chosen))
+    details = {
+        item["cluster_id"]: item
+        for item in store.get_flashcard_concepts(chosen_ids)
+    }
+    cards = []
+    for concept_id in chosen_ids:
+        detail = details.get(concept_id)
+        if detail is None:
+            continue
+        payload = _card_payload(detail, reviews.get(concept_id))
+        payload["queue_reason"] = "due" if concept_id in due_ids else "new"
+        cards.append(payload)
+    card = cards[0] if cards else None
+    reason = card["queue_reason"] if card else None
 
     future_due = sorted(
         as_utc(review.next_due_at)
@@ -398,6 +402,7 @@ def next_card(
     )
     return {
         "card": card,
+        "cards": cards,
         "reason": reason,
         "due": len(due),
         "new_today": new_today,

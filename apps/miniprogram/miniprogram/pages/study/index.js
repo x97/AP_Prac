@@ -3,6 +3,8 @@ const wordbook = require("../../services/wordbook");
 
 const app = getApp();
 
+const PREFETCH_BATCH = 5;
+
 const EMPTY_QUEUE = {
   due: 0,
   new_today: 0,
@@ -57,6 +59,8 @@ Page({
     this.units = app.globalData.studyUnits || [];
     this.demoCards = [];
     this.demoIndex = 0;
+    this.pendingCards = [];
+    this.prefetching = false;
     try {
       const info =
         typeof wx.getWindowInfo === "function"
@@ -111,44 +115,31 @@ Page({
     const silent = Boolean(opts.silent);
     if (!silent) this.setData({ loading: true, error: "" });
     const loader = this.custom
-      ? api.getCustomNext()
-      : api.getNext(this.units);
+      ? api.getCustomNext(PREFETCH_BATCH)
+      : api.getNext(this.units, 0, PREFETCH_BATCH);
     return loader.then(
       (queue) => {
         const nextQueue = { ...EMPTY_QUEUE, ...queue };
         delete nextQueue.card;
-        const inWordbook = queue.card
-          ? wordbook.has(queue.card.concept_id)
-          : false;
+        delete nextQueue.cards;
+        const cards =
+          queue.cards && queue.cards.length
+            ? queue.cards
+            : queue.card
+              ? [queue.card]
+              : [];
+        this.pendingCards = cards.slice(1);
         this.setData({
           loading: false,
           queue: nextQueue,
           error: "",
           pendingNext: false,
-          inWordbook,
         });
-        if (queue.card) {
-          this.stopAudio();
-          this.swipedAt = 0;
-          this.setData({
-            card: queue.card,
-            flipped: false,
-            done: false,
-            audioPlaying: false,
-            cardLeaving: false,
-            cardSettling: false,
-            swipeHint: "",
-            swipeOpacity: 0,
-            swipeScale: 0.75,
-            cardDragX: 0,
-            cardDragY: 0,
-            cardDragRotate: 0,
-            cardDragging: true,
-          });
-          this.settleCard();
-          this.maybeShowGestureHint();
-          this.loadNote(queue.card);
+        if (cards.length) {
+          this.showCard(cards[0]);
+          if (this.pendingCards.length < 2) this.prefetchMore();
         } else {
+          this.pendingCards = [];
           this.finish();
         }
         return true;
@@ -202,12 +193,100 @@ Page({
     );
   },
 
+  showCard(card, animate) {
+    this.stopAudio();
+    this.swipedAt = 0;
+    this.setData({
+      card,
+      flipped: false,
+      done: false,
+      loading: false,
+      pendingNext: false,
+      rating: "",
+      audioPlaying: false,
+      inWordbook: card ? wordbook.has(card.concept_id) : false,
+      cardLeaving: false,
+      cardSettling: false,
+      swipeHint: "",
+      swipeOpacity: 0,
+      swipeScale: 0.75,
+      cardDragX: 0,
+      cardDragY: 0,
+      cardDragRotate: 0,
+      cardDragging: true,
+    });
+    if (animate === false) {
+      this.setData({ cardSettling: false });
+    } else {
+      this.settleCard();
+    }
+    this.maybeShowGestureHint();
+    this.loadNote(card);
+  },
+
+  prefetchMore() {
+    if (this.prefetching || this.data.offline || !api.hasToken()) return;
+    this.prefetching = true;
+    const loader = this.custom
+      ? api.getCustomNext(PREFETCH_BATCH)
+      : api.getNext(this.units, 0, PREFETCH_BATCH);
+    loader
+      .then(
+        (queue) => {
+          const cards =
+            queue.cards && queue.cards.length
+              ? queue.cards
+              : queue.card
+                ? [queue.card]
+                : [];
+          const existing = new Set(
+            (this.pendingCards || []).map((item) => item.concept_id),
+          );
+          if (this.data.card) existing.add(this.data.card.concept_id);
+          const additions = cards.filter(
+            (item) => item && !existing.has(item.concept_id),
+          );
+          if (additions.length) {
+            this.pendingCards = (this.pendingCards || []).concat(additions);
+          }
+        },
+        () => {},
+      )
+      .catch(() => {})
+      .then(() => {
+        this.prefetching = false;
+      });
+  },
+
+  advanceToNextCard() {
+    if (!this.pendingCards || !this.pendingCards.length) return false;
+    const next = this.pendingCards.shift();
+    this.showCard(next, false);
+    if (this.pendingCards.length < 2) this.prefetchMore();
+    return true;
+  },
+
+  updateQueueAfterRating() {
+    if (this.data.offline || !this.data.card) return;
+    const queue = { ...this.data.queue };
+    const reason = this.data.card.queue_reason;
+    if (reason === "due") {
+      queue.due = Math.max(0, Number(queue.due || 0) - 1);
+    } else if (reason === "new") {
+      queue.new_remaining = Math.max(0, Number(queue.new_remaining || 0) - 1);
+      queue.new_today = Number(queue.new_today || 0) + 1;
+    }
+    queue.reviewed_today = Number(queue.reviewed_today || 0) + 1;
+    this.setData({ queue });
+  },
+
   startOffline() {
     if (this.custom) return;
     let cards = app.globalData.studyDeck || [];
     if (!cards.length) cards = api.getDemoDeck(this.units).cards;
     this.demoCards = (cards || []).map(api.normalizeCard);
     this.demoIndex = 0;
+    this.pendingCards = [];
     this.setData({
       offline: true,
       loading: false,
@@ -449,8 +528,13 @@ Page({
     saver.then(
       () => {
         this.bumpRating(rating);
+        this.updateQueueAfterRating();
         const wait = Math.max(0, exitMs - (Date.now() - startedAt));
         setTimeout(() => {
+          if (this.advanceToNextCard()) {
+            this.ratingLock = false;
+            return;
+          }
           this.fetchNext({ silent: true }).then(() => {
             this.ratingLock = false;
             this.setData({ rating: "" });
@@ -490,6 +574,7 @@ Page({
 
   finish() {
     this.stopAudio();
+    this.pendingCards = [];
     this.setData({
       done: true,
       card: null,
@@ -520,6 +605,8 @@ Page({
     this.ratingLock = false;
     this.ratingDirection = undefined;
     this.swipedAt = 0;
+    this.pendingCards = [];
+    this.prefetching = false;
     this.setData({
       known: 0,
       again: 0,
