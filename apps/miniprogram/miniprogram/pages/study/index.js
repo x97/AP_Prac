@@ -48,6 +48,7 @@ Page({
     cardDragY: 0,
     cardDragRotate: 0,
     cardDragging: false,
+    showGestureHint: false,
     starSlots: [1, 2, 3, 4, 5],
   },
 
@@ -69,6 +70,13 @@ Page({
       70,
       Math.min(110, this.windowWidth * 0.2),
     );
+    try {
+      this.gestureHintSeen = Boolean(
+        wx.getStorageSync("ap_study_gesture_seen"),
+      );
+    } catch (e) {
+      this.gestureHintSeen = false;
+    }
     this.setData({ custom: this.custom, canNote: api.hasToken() });
     if (api.hasToken()) this.loadNoteMap();
     if (this.custom) {
@@ -138,6 +146,7 @@ Page({
             cardDragging: true,
           });
           this.settleCard();
+          this.maybeShowGestureHint();
           this.loadNote(queue.card);
         } else {
           this.finish();
@@ -237,7 +246,24 @@ Page({
       cardDragging: true,
     });
     this.settleCard();
+    if (card) this.maybeShowGestureHint();
     this.resetNote();
+  },
+
+  maybeShowGestureHint() {
+    if (this.gestureHintSeen || this.data.showGestureHint) return;
+    this.gestureHintSeen = true;
+    try {
+      wx.setStorageSync("ap_study_gesture_seen", 1);
+    } catch (e) {
+      // Storage can be unavailable; the hint still shows this session.
+    }
+    this.setData({ showGestureHint: true });
+  },
+
+  dismissGestureHint() {
+    if (!this.data.showGestureHint) return;
+    this.setData({ showGestureHint: false });
   },
 
   settleCard() {

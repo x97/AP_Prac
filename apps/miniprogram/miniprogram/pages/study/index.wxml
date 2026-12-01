@@ -222,4 +222,45 @@
       </view>
     </view>
   </view>
+
+  <view
+    wx:if="{{showGestureHint}}"
+    class="gesture-hint-mask"
+    bindtap="dismissGestureHint"
+  >
+    <view class="gesture-hint-card">
+      <view class="gesture-hint-eyebrow">SWIPE</view>
+      <view class="gesture-hint-title">左右滑动切换卡片</view>
+
+      <view class="gesture-hint-row">
+        <view class="gesture-hint-side">
+          <view class="gesture-hint-label is-again">还不熟</view>
+          <view class="gesture-hint-track">
+            <image
+              class="gesture-hand is-left"
+              src="/assets/icons/swipe-hand.svg"
+              mode="aspectFit"
+            />
+          </view>
+          <view class="gesture-hint-dir">左滑</view>
+        </view>
+
+        <view class="gesture-hint-divider"></view>
+
+        <view class="gesture-hint-side">
+          <view class="gesture-hint-label is-known">认识了</view>
+          <view class="gesture-hint-track">
+            <image
+              class="gesture-hand is-right"
+              src="/assets/icons/swipe-hand.svg"
+              mode="aspectFit"
+            />
+          </view>
+          <view class="gesture-hint-dir">右滑</view>
+        </view>
+      </view>
+
+      <view class="gesture-hint-foot">点击任意位置关闭</view>
+    </view>
+  </view>
 </view>
