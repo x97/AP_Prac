@@ -247,13 +247,6 @@
   letter-spacing: 0.12em;
 }
 
-.about-lead {
-  margin-top: 22rpx;
-  color: var(--muted);
-  font-size: 24rpx;
-  line-height: 1.7;
-}
-
 .about-stats {
   display: flex;
   margin-top: 24rpx;

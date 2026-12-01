@@ -104,9 +104,6 @@
             <view class="about-tag">AP PSYCHOLOGY · 2027</view>
           </view>
         </view>
-        <view class="about-lead">
-          一个由 AP Psychology 老师持续维护的练习室。按 CED 的 Unit / Topic 系统练习，把做题、错题、卡片和知识图谱连成一条复习路径。
-        </view>
         <view class="about-stats">
           <view wx:for="{{aboutStats}}" wx:key="label" class="about-stat">
             <text class="about-stat-value">{{item.value}}</text>
