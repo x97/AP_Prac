@@ -39,8 +39,15 @@ Page({
     noteSaving: false,
     noteOpen: false,
     noteLoaded: false,
-    cardAnim: "",
+    cardSettling: false,
+    cardLeaving: false,
     swipeHint: "",
+    swipeOpacity: 0,
+    swipeScale: 0.75,
+    cardDragX: 0,
+    cardDragY: 0,
+    cardDragRotate: 0,
+    cardDragging: false,
     starSlots: [1, 2, 3, 4, 5],
   },
 
@@ -49,6 +56,15 @@ Page({
     this.units = app.globalData.studyUnits || [];
     this.demoCards = [];
     this.demoIndex = 0;
+    try {
+      const info =
+        typeof wx.getWindowInfo === "function"
+          ? wx.getWindowInfo()
+          : wx.getSystemInfoSync();
+      this.windowWidth = Number((info && info.windowWidth) || 375);
+    } catch (e) {
+      this.windowWidth = 375;
+    }
     this.setData({ custom: this.custom, canNote: api.hasToken() });
     if (api.hasToken()) this.loadNoteMap();
     if (this.custom) {
@@ -71,9 +87,9 @@ Page({
   },
 
   onUnload() {
-    if (this.cardAnimTimer) {
-      clearTimeout(this.cardAnimTimer);
-      this.cardAnimTimer = null;
+    if (this.settleTimer) {
+      clearTimeout(this.settleTimer);
+      this.settleTimer = null;
     }
     this.destroyAudio();
   },
@@ -107,10 +123,17 @@ Page({
             flipped: false,
             done: false,
             audioPlaying: false,
-            cardAnim: "",
+            cardLeaving: false,
+            cardSettling: false,
             swipeHint: "",
+            swipeOpacity: 0,
+            swipeScale: 0.75,
+            cardDragX: 0,
+            cardDragY: 0,
+            cardDragRotate: 0,
+            cardDragging: true,
           });
-          this.animateCard(this.ratingDirection);
+          this.settleCard();
           this.loadNote(queue.card);
         } else {
           this.finish();
@@ -129,8 +152,15 @@ Page({
             loading: false,
             error: message,
             pendingNext: silent,
-            cardAnim: "",
+            cardLeaving: false,
+            cardSettling: false,
             swipeHint: "",
+            swipeOpacity: 0,
+            swipeScale: 0.75,
+            cardDragX: 0,
+            cardDragY: 0,
+            cardDragRotate: 0,
+            cardDragging: true,
           });
           return false;
         }
@@ -144,8 +174,15 @@ Page({
           loading: false,
           error: message,
           pendingNext: silent,
-          cardAnim: "",
+          cardLeaving: false,
+          cardSettling: false,
           swipeHint: "",
+          swipeOpacity: 0,
+          swipeScale: 0.75,
+          cardDragging: false,
+          cardDragX: 0,
+          cardDragY: 0,
+          cardDragRotate: 0,
         });
         return false;
       },
@@ -185,33 +222,30 @@ Page({
       rating: "",
       audioPlaying: false,
       inWordbook: card ? wordbook.has(card.concept_id) : false,
-      cardAnim: "",
+      cardLeaving: false,
+      cardSettling: false,
       swipeHint: "",
+      swipeOpacity: 0,
+      swipeScale: 0.75,
+      cardDragX: 0,
+      cardDragY: 0,
+      cardDragRotate: 0,
+      cardDragging: true,
     });
-    this.animateCard(this.ratingDirection);
+    this.settleCard();
     this.resetNote();
   },
 
-  animateCard(rating) {
-    if (this.cardAnimTimer) {
-      clearTimeout(this.cardAnimTimer);
-      this.cardAnimTimer = null;
+  settleCard() {
+    if (this.settleTimer) {
+      clearTimeout(this.settleTimer);
+      this.settleTimer = null;
     }
-    this.setData({ cardAnim: "" });
-    const apply = () => {
-      this.setData({
-        cardAnim: rating === "again" ? "is-in-right" : "is-in-left",
-      });
-      this.cardAnimTimer = setTimeout(() => {
-        this.setData({ cardAnim: "" });
-        this.cardAnimTimer = null;
-      }, 320);
-    };
-    if (typeof wx.nextTick === "function") {
-      wx.nextTick(apply);
-    } else {
-      setTimeout(apply, 16);
-    }
+    this.setData({ cardSettling: true });
+    this.settleTimer = setTimeout(() => {
+      this.setData({ cardSettling: false });
+      this.settleTimer = null;
+    }, 220);
   },
 
   onCardTouchStart(event) {
@@ -222,7 +256,8 @@ Page({
       y: touch.clientY,
       at: Date.now(),
     };
-    if (this.data.swipeHint) this.setData({ swipeHint: "" });
+    this.lastDragAt = 0;
+    this.setData({ cardDragging: true, cardLeaving: false });
   },
 
   onCardTouchMove(event) {
@@ -232,16 +267,39 @@ Page({
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
     if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.2) {
-      if (this.data.swipeHint) this.setData({ swipeHint: "" });
+      if (this.data.cardDragX !== 0 || this.data.swipeHint) {
+        this.setData({
+          cardDragging: false,
+          cardDragX: 0,
+          cardDragY: 0,
+          cardDragRotate: 0,
+          swipeHint: "",
+          swipeOpacity: 0,
+          swipeScale: 0.75,
+        });
+      }
       return;
     }
-    const hint = dx < 0 ? "again" : "known";
-    if (this.data.swipeHint !== hint) this.setData({ swipeHint: hint });
+    const now = Date.now();
+    if (now - (this.lastDragAt || 0) < 16) return;
+    this.lastDragAt = now;
+    this.swipedAt = now;
+    const progress = Math.min(1, Math.abs(dx) / 80);
+    this.setData({
+      cardDragX: dx,
+      cardDragY: Math.abs(dx) * 0.06,
+      cardDragRotate: Math.max(-11, Math.min(11, dx / 16)),
+      cardLeaving: false,
+      cardDragging: true,
+      swipeHint: dx < 0 ? "again" : "known",
+      swipeOpacity: progress,
+      swipeScale: 0.75 + progress * 0.25,
+    });
   },
 
   onCardTouchCancel() {
     this.cardTouch = null;
-    if (this.data.swipeHint) this.setData({ swipeHint: "" });
+    this.resetSwipe();
   },
 
   onCardTouchEnd(event) {
@@ -257,11 +315,23 @@ Page({
       Math.abs(dx) >= 60 &&
       Math.abs(dx) >= Math.abs(dy) * 1.2;
     if (!valid) {
-      if (this.data.swipeHint) this.setData({ swipeHint: "" });
+      this.resetSwipe();
       return;
     }
     this.swipedAt = Date.now();
     this.submitRating(dx < 0 ? "again" : "known");
+  },
+
+  resetSwipe() {
+    this.setData({
+      cardDragging: false,
+      cardDragX: 0,
+      cardDragY: 0,
+      cardDragRotate: 0,
+      swipeHint: "",
+      swipeOpacity: 0,
+      swipeScale: 0.75,
+    });
   },
 
   flip() {
@@ -280,15 +350,34 @@ Page({
     if (this.ratingLock || this.data.rating || !this.data.card) return;
     this.ratingLock = true;
     this.ratingDirection = rating;
-    const outClass = rating === "again" ? "is-out-left" : "is-out-right";
     const startedAt = Date.now();
-    const exitMs = 260;
-    this.setData({
+    const exitMs = 280;
+    const direction = rating === "again" ? -1 : 1;
+    const width = this.windowWidth || 375;
+    const ratingData = {
       rating,
       error: "",
       pendingNext: false,
-      cardAnim: outClass,
-    });
+      cardDragging: false,
+      cardLeaving: true,
+      cardSettling: false,
+    };
+    if (this.data.swipeHint) {
+      ratingData.swipeOpacity = 1;
+      ratingData.swipeScale = 1;
+    }
+    this.setData(ratingData);
+    const exitTransform = {
+      cardDragX: direction * width * 1.2,
+      cardDragY: (this.data.cardDragY || 0) + 70,
+      cardDragRotate: direction * 17,
+    };
+    const moveOut = () => this.setData(exitTransform);
+    if (typeof wx.nextTick === "function") {
+      wx.nextTick(moveOut);
+    } else {
+      setTimeout(moveOut, 16);
+    }
 
     if (this.data.offline) {
       setTimeout(() => {
@@ -316,7 +405,18 @@ Page({
       },
       (err) => {
         this.ratingLock = false;
-        this.setData({ rating: "", cardAnim: "", swipeHint: "" });
+        this.setData({
+          rating: "",
+          cardLeaving: false,
+          cardSettling: false,
+          swipeHint: "",
+          swipeOpacity: 0,
+          swipeScale: 0.75,
+          cardDragging: false,
+          cardDragX: 0,
+          cardDragY: 0,
+          cardDragRotate: 0,
+        });
         if (err && err.authRequired) {
           api.clearSession();
           wx.reLaunch({ url: "/pages/login/index" });
@@ -344,8 +444,15 @@ Page({
       rating: "",
       pendingNext: false,
       inWordbook: false,
-      cardAnim: "",
+      cardLeaving: false,
+      cardSettling: false,
       swipeHint: "",
+      swipeOpacity: 0,
+      swipeScale: 0.75,
+      cardDragging: false,
+      cardDragX: 0,
+      cardDragY: 0,
+      cardDragRotate: 0,
     });
     this.resetNote();
   },
@@ -367,6 +474,12 @@ Page({
       pendingNext: false,
       rating: "",
       swipeHint: "",
+      swipeOpacity: 0,
+      swipeScale: 0.75,
+      cardDragging: false,
+      cardDragX: 0,
+      cardDragY: 0,
+      cardDragRotate: 0,
     });
     if (this.data.offline) {
       this.demoIndex = 0;

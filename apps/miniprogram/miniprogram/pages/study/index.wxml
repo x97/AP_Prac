@@ -60,13 +60,18 @@
 
   <block wx:elif="{{card}}">
     <view
-      class="card-stage {{cardAnim}}"
+      class="card-stage"
       bindtouchstart="onCardTouchStart"
       bindtouchmove="onCardTouchMove"
       bindtouchend="onCardTouchEnd"
       bindtouchcancel="onCardTouchCancel"
     >
-      <view class="flashcard {{flipped ? 'is-flipped' : ''}}" bindtap="flip">
+      <view class="card-stack-bg"></view>
+      <view
+        class="card-drag {{cardDragging ? 'is-dragging' : ''}} {{cardLeaving ? 'is-leaving' : ''}} {{cardSettling ? 'is-settling' : ''}}"
+        style="transform: translate3d({{cardDragX}}px, {{cardDragY}}px, 0) rotate({{cardDragRotate}}deg);"
+      >
+        <view class="flashcard {{flipped ? 'is-flipped' : ''}}" bindtap="flip">
         <view class="flashcard-inner">
           <view class="flashcard-face flashcard-front">
             <view class="card-head">
@@ -141,13 +146,18 @@
         </view>
       </view>
 
-      <view wx:if="{{swipeHint}}" class="swipe-hint is-{{swipeHint}}">
-        <image
-          class="swipe-hint-icon"
-          src="{{swipeHint === 'again' ? '/assets/icons/swipe-again.svg' : '/assets/icons/swipe-known.svg'}}"
-          mode="aspectFit"
-        />
-        <text class="swipe-hint-text">{{swipeHint === 'again' ? '还不熟' : '认识了'}}</text>
+        <view
+          wx:if="{{swipeHint}}"
+          class="swipe-hint is-{{swipeHint}}"
+          style="opacity: {{swipeOpacity}}; transform: scale({{swipeScale}});"
+        >
+          <image
+            class="swipe-hint-icon"
+            src="{{swipeHint === 'again' ? '/assets/icons/swipe-again.svg' : '/assets/icons/swipe-known.svg'}}"
+            mode="aspectFit"
+          />
+          <text class="swipe-hint-text">{{swipeHint === 'again' ? '还不熟' : '认识了'}}</text>
+        </view>
       </view>
     </view>
 
