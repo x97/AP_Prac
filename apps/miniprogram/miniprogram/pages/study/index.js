@@ -61,6 +61,7 @@ Page({
     this.demoIndex = 0;
     this.pendingCards = [];
     this.prefetching = false;
+    this.ratedCardIds = new Set();
     try {
       const info =
         typeof wx.getWindowInfo === "function"
@@ -244,7 +245,10 @@ Page({
           );
           if (this.data.card) existing.add(this.data.card.concept_id);
           const additions = cards.filter(
-            (item) => item && !existing.has(item.concept_id),
+            (item) =>
+              item &&
+              !existing.has(item.concept_id) &&
+              !this.ratedCardIds.has(item.concept_id),
           );
           if (additions.length) {
             this.pendingCards = (this.pendingCards || []).concat(additions);
@@ -523,6 +527,7 @@ Page({
 
     const ratedCard = this.data.card;
     const queueReason = ratedCard.queue_reason || "";
+    this.ratedCardIds.add(ratedCard.concept_id);
     const saver = this.custom
       ? api.reviewCustomCard(ratedCard.concept_id, rating)
       : api.reviewCard(ratedCard.concept_id, rating);
@@ -534,6 +539,7 @@ Page({
           wx.reLaunch({ url: "/pages/login/index" });
           return;
         }
+        this.ratedCardIds.delete(ratedCard.concept_id);
         const message = (err && err.message) || "保存进度失败";
         wx.showToast({ title: `${message}，稍后会再次出现`, icon: "none" });
       },
@@ -593,6 +599,7 @@ Page({
     this.swipedAt = 0;
     this.pendingCards = [];
     this.prefetching = false;
+    this.ratedCardIds = new Set();
     this.setData({
       known: 0,
       again: 0,
