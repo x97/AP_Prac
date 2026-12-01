@@ -302,7 +302,7 @@ export default function NotesPage() {
             )}
             <button
               type="button"
-              className="mt-3 text-left text-[14px] whitespace-pre-wrap leading-6 line-clamp-2"
+              className="mt-3 w-full min-h-[72px] rounded-xl bg-[var(--primary-soft)] px-3 py-2 text-left text-[14px] whitespace-pre-wrap leading-6 line-clamp-2"
               onClick={() => openConceptNote(note)}
               title="Open note"
             >
