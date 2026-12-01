@@ -22,6 +22,7 @@ export default function NotesPage() {
   const { t } = useLanguage();
   const [items, setItems] = useState<Note[] | null>(null);
   const [q, setQ] = useState("");
+  const [noteType, setNoteType] = useState<"all" | "question" | "concept">("all");
   const [error, setError] = useState<string | null>(null);
   const [openNote, setOpenNote] = useState<Note | null>(null);
   const [detail, setDetail] = useState<Feedback | null>(null);
@@ -44,16 +45,29 @@ export default function NotesPage() {
 
   const filtered = useMemo(() => {
     if (!items) return null;
+    const scoped =
+      noteType === "all"
+        ? items
+        : items.filter((note) => note.target_type === noteType);
     const term = q.trim().toLowerCase();
-    if (!term) return items;
-    return items.filter(
+    if (!term) return scoped;
+    return scoped.filter(
       (n) =>
         n.content.toLowerCase().includes(term) ||
         (n.question?.stem || "").toLowerCase().includes(term) ||
         (n.concept?.term || "").toLowerCase().includes(term) ||
         (n.concept?.definition || "").toLowerCase().includes(term),
     );
-  }, [items, q]);
+  }, [items, q, noteType]);
+
+  const typeCounts = useMemo(() => {
+    const counts = { question: 0, concept: 0 };
+    (items || []).forEach((note) => {
+      if (note.target_type === "question") counts.question += 1;
+      if (note.target_type === "concept") counts.concept += 1;
+    });
+    return counts;
+  }, [items]);
 
   async function remove(id: string) {
     if (!window.confirm(t("删除这条笔记？删除后无法恢复。"))) return;
@@ -197,7 +211,7 @@ export default function NotesPage() {
         </div>
       </div>
 
-      <div className="relative mb-4 max-w-md">
+      <div className="relative mb-3 max-w-md">
         <Search
           size={15}
           className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--faint)]"
@@ -210,12 +224,36 @@ export default function NotesPage() {
         />
       </div>
 
+      <div className="mb-4 flex flex-wrap gap-2">
+        {[
+          { key: "all" as const, label: "All" },
+          { key: "question" as const, label: "Question notes" },
+          { key: "concept" as const, label: "Word-card notes" },
+        ].map((option) => (
+          <button
+            key={option.key}
+            className={
+              noteType === option.key ? "btn btn-sm btn-primary" : "btn btn-sm"
+            }
+            onClick={() => setNoteType(option.key)}
+          >
+            {option.label}
+            {option.key === "question" && ` (${typeCounts.question})`}
+            {option.key === "concept" && ` (${typeCounts.concept})`}
+          </button>
+        ))}
+      </div>
+
       {error && <div className="feedback feedback-bad mb-4">{error}</div>}
       {!filtered && <div className="skeleton h-56 w-full" />}
       {filtered && filtered.length === 0 && (
         <div className="card empty">
           <NotebookPen size={26} className="mx-auto mb-2 text-[var(--faint)]" />
-          No notes yet. Write one under a question in practice, or under a word card in the mini program.
+          {noteType === "all"
+            ? "No notes yet. Write one under a question in practice, or under a word card in the mini program."
+            : `No ${noteType === "question" ? "question" : "word-card"} notes${
+                q.trim() ? " match your search" : ""
+              }.`}
         </div>
       )}
 
