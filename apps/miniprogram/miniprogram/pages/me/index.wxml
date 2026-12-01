@@ -40,6 +40,10 @@
       <view class="section-title">账号</view>
     </view>
     <view class="row-group card">
+      <view class="row" bindtap="onOfficialAccount">
+        <view class="row-label">关注公众号</view>
+        <view class="row-value row-action">›</view>
+      </view>
       <view class="row">
         <view class="row-label">登录方式</view>
         <view class="row-value">微信 / 邮箱密码</view>
@@ -80,10 +84,6 @@
       <view class="row-label">体验完整版</view>
       <view class="row-value row-action">›</view>
     </view>
-    <view class="row" bindtap="onOfficialAccount">
-      <view class="row-label">关注公众号</view>
-      <view class="row-value row-action">›</view>
-    </view>
     <view class="row">
       <view class="row-label">版本</view>
       <view class="row-value">0.1.0</view>
@@ -93,4 +93,59 @@
   <view wx:if="{{loggedIn}}" class="logout" bindtap="onLogout">退出登录</view>
 
   <view class="footer-brand">PsyPrac · AP Psychology</view>
+
+  <view wx:if="{{aboutOpen}}" class="modal-mask" catchtap="onCloseAbout">
+    <view class="about-modal" catchtap="noop">
+      <scroll-view scroll-y class="about-scroll">
+        <view class="about-brand">
+          <view class="about-mark">P</view>
+          <view class="about-brand-copy">
+            <view class="about-name">PsyPrac 海外心理</view>
+            <view class="about-tag">AP PSYCHOLOGY · 2027</view>
+          </view>
+        </view>
+        <view class="about-lead">
+          一个由 AP Psychology 老师持续维护的练习室。按 CED 的 Unit / Topic 系统练习，把做题、错题、卡片和知识图谱连成一条复习路径。
+        </view>
+        <view class="about-stats">
+          <view wx:for="{{aboutStats}}" wx:key="label" class="about-stat">
+            <text class="about-stat-value">{{item.value}}</text>
+            <text class="about-stat-label">{{item.label}}</text>
+          </view>
+        </view>
+        <view class="about-features">
+          <view wx:for="{{aboutFeatures}}" wx:key="index" class="about-feature">
+            <view class="about-feature-index">{{item.index}}</view>
+            <view class="about-feature-copy">
+              <view class="about-feature-title">{{item.title}}</view>
+              <view class="about-feature-desc">{{item.desc}}</view>
+            </view>
+          </view>
+        </view>
+        <view class="about-note">目前专注 AP Psychology，其他 AP 科目会在后续逐步加入。</view>
+      </scroll-view>
+      <button class="btn btn-primary about-btn" hover-class="btn-hover" bindtap="onCloseAbout">
+        知道了
+      </button>
+    </view>
+  </view>
+
+  <view wx:if="{{fullVersionOpen}}" class="modal-mask" catchtap="onCloseFullVersion">
+    <view class="full-modal" catchtap="noop">
+      <view class="full-badge">WEB EDITION</view>
+      <view class="full-title">体验完整版</view>
+      <view class="full-desc">
+        在浏览器打开网页版，使用完整题库、真题、错题本、知识图谱与学习日历。
+      </view>
+      <view class="full-url-box" bindtap="onCopyFullVersion">
+        <text class="full-url">https://www.psyprac.com</text>
+        <text class="full-copy">复制</text>
+      </view>
+      <view class="full-hint">小程序内不能直接打开外部网页，复制后到浏览器访问。</view>
+      <button class="btn btn-primary full-primary" hover-class="btn-hover" bindtap="onCopyFullVersion">
+        复制链接
+      </button>
+      <view class="full-cancel" bindtap="onCloseFullVersion">取消</view>
+    </view>
+  </view>
 </view>

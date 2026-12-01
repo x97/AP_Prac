@@ -412,6 +412,8 @@ def test_flashcard_activity_calendar(client):
     today = shanghai_date(utcnow()).isoformat()
     assert activity["streak_days"] >= 1
     assert activity["total_days"] >= 1
+    assert activity["flashcard_streak_days"] >= 1
+    assert activity["flashcard_total_days"] >= 1
     today_row = next(item for item in activity["days"] if item["day"] == today)
     assert today_row["reviews"] >= 1
     assert today_row["known"] >= 1

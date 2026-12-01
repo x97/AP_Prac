@@ -1,6 +1,8 @@
 const api = require("../../services/api");
 const { OFFICIAL_ACCOUNT_ID } = require("../../config");
 
+const FULL_VERSION_URL = "https://www.psyprac.com";
+
 Page({
   data: {
     loggedIn: false,
@@ -12,6 +14,46 @@ Page({
     notesLabel: "—",
     syncLabel: "—",
     emailLabel: "未绑定",
+    aboutOpen: false,
+    fullVersionOpen: false,
+    aboutStats: [
+      { value: "5", label: "Units" },
+      { value: "45", label: "Topics" },
+      { value: "3,000+", label: "题目" },
+      { value: "12", label: "套卷" },
+    ],
+    aboutFeatures: [
+      {
+        index: "01",
+        title: "按 Unit 练习",
+        desc: "按 CED 的 Unit / Topic 拆开练，做完即时判分，解析和本题概念同步显示。",
+      },
+      {
+        index: "02",
+        title: "真题与模拟",
+        desc: "12 套真题与模拟，支持 MCQ、FRQ 和混合模式，考前练节奏。",
+      },
+      {
+        index: "03",
+        title: "错题自动回炉",
+        desc: "答错自动进入错题本，连续答对两次才算真正掌握。",
+      },
+      {
+        index: "04",
+        title: "卡片反复记",
+        desc: "按概念权重出卡，根据复习间隔安排下次出现时间。",
+      },
+      {
+        index: "05",
+        title: "知识图谱",
+        desc: "Unit 结构 → 章节思维导图 → 概念定义、教材关系与真题易混。",
+      },
+      {
+        index: "06",
+        title: "学习日历",
+        desc: "把计划拆到每一天，完成的题会推进下一项，逾期任务醒目标记。",
+      },
+    ],
   },
 
   onShow() {
@@ -46,7 +88,11 @@ Page({
     if (!api.hasToken()) return;
     api.getFlashcardActivity().then(
       (data) => {
-        this.setData({ streakDays: Number((data && data.streak_days) || 0) });
+        const streak =
+          data && data.flashcard_streak_days != null
+            ? data.flashcard_streak_days
+            : data && data.streak_days;
+        this.setData({ streakDays: Number(streak || 0) });
       },
       (err) => {
         if (err && err.authRequired) {
@@ -201,35 +247,35 @@ Page({
   },
 
   onAbout() {
-    wx.showModal({
-      title: "PsyPrac",
-      content: "AP Psychology 记忆卡片 · psyprac.com",
-      showCancel: false,
-      confirmText: "知道了",
-    });
+    this.setData({ aboutOpen: true });
+  },
+
+  onCloseAbout() {
+    this.setData({ aboutOpen: false });
   },
 
   onFullVersion() {
-    const url = "https://www.psyprac.com";
-    wx.showModal({
-      title: "体验完整版",
-      content: `在浏览器打开网页版：\n${url}\n\n点击「复制链接」后粘贴访问。`,
-      confirmText: "复制链接",
-      cancelText: "取消",
-      success: (res) => {
-        if (!res.confirm) return;
-        wx.setClipboardData({
-          data: url,
-          success: () => {
-            wx.showToast({
-              title: "链接已复制，请在浏览器打开",
-              icon: "none",
-            });
-          },
+    this.setData({ fullVersionOpen: true });
+  },
+
+  onCloseFullVersion() {
+    this.setData({ fullVersionOpen: false });
+  },
+
+  onCopyFullVersion() {
+    wx.setClipboardData({
+      data: FULL_VERSION_URL,
+      success: () => {
+        this.setData({ fullVersionOpen: false });
+        wx.showToast({
+          title: "链接已复制，请在浏览器打开",
+          icon: "none",
         });
       },
     });
   },
+
+  noop() {},
 
   onLogin() {
     wx.navigateTo({ url: "/pages/login/index" });

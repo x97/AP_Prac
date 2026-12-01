@@ -94,6 +94,7 @@ def activity(db: Session, user_id: str) -> dict[str, Any]:
     """
     days = []
     active: set[date] = set()
+    flashcard_active: set[date] = set()
     for row in db.scalars(
         select(UserDailyStat)
         .where(UserDailyStat.user_id == user_id)
@@ -104,6 +105,8 @@ def activity(db: Session, user_id: str) -> dict[str, Any]:
         if reviews <= 0 and answered <= 0:
             continue
         active.add(row.day)
+        if reviews > 0:
+            flashcard_active.add(row.day)
         days.append(
             {
                 "day": row.day.isoformat(),
@@ -115,10 +118,17 @@ def activity(db: Session, user_id: str) -> dict[str, Any]:
         )
 
     current, best = _streaks(active)
+    flashcard_current, flashcard_best = _streaks(flashcard_active)
     return {
         "days": days,
         "streak_days": current,
         "best_streak": best,
         "total_days": len(active),
+        # The mini-program calendar is a vocabulary check-in calendar. Keep
+        # the combined numbers above for the web heatmap, and expose the
+        # flashcard-only view separately.
+        "flashcard_streak_days": flashcard_current,
+        "flashcard_best_streak": flashcard_best,
+        "flashcard_total_days": len(flashcard_active),
         "today": shanghai_date(utcnow()).isoformat(),
     }

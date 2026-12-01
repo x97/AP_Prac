@@ -17,6 +17,21 @@ function dayKey(year, month, day) {
   return `${year}-${pad2(month)}-${pad2(day)}`;
 }
 
+function monthKey(year, month) {
+  return `${year}-${pad2(month)}`;
+}
+
+function addMonths(year, month, delta) {
+  const index = year * 12 + (month - 1) + delta;
+  return { year: Math.floor(index / 12), month: (index % 12) + 1 };
+}
+
+function addMonthKey(key, delta) {
+  const parts = String(key).split("-").map(Number);
+  const next = addMonths(parts[0], parts[1] || 1, delta);
+  return monthKey(next.year, next.month);
+}
+
 function daysInMonth(year, month) {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
@@ -25,86 +40,49 @@ function mondayIndex(year, month, day) {
   return (new Date(Date.UTC(year, month - 1, day)).getUTCDay() + 6) % 7;
 }
 
-function todayKey() {
+function localToday() {
   const now = new Date();
   return dayKey(now.getFullYear(), now.getMonth() + 1, now.getDate());
 }
 
-function buildMonth(year, month, dayMap, today, index) {
+function buildMonth(year, month, dayMap, today) {
   const total = daysInMonth(year, month);
   const lead = mondayIndex(year, month, 1);
+  const key = monthKey(year, month);
   const cells = [];
   let activeDays = 0;
   let blankIndex = 0;
 
-  for (let i = 0; i < lead; i += 1) {
-    cells.push({ key: `blank-${index}-${blankIndex}`, blank: true });
+  const pushBlank = () => {
+    cells.push({ key: `${key}-blank-${blankIndex}`, blank: true });
     blankIndex += 1;
-  }
+  };
+
+  for (let i = 0; i < lead; i += 1) pushBlank();
   for (let day = 1; day <= total; day += 1) {
-    const key = dayKey(year, month, day);
-    const stat = dayMap[key];
-    const reviews = stat ? Number(stat.reviews || 0) : 0;
-    const answered = stat ? Number(stat.answered || 0) : 0;
-    if (reviews || answered) activeDays += 1;
+    const dateKey = dayKey(year, month, day);
+    const stat = dayMap[dateKey];
+    const active = Boolean(stat);
+    if (active) activeDays += 1;
     cells.push({
-      key,
+      key: dateKey,
       blank: false,
       day,
-      reviews,
-      answered,
-      flashcard: reviews > 0,
-      question: answered > 0,
-      today: key === today,
-      future: key > today,
+      active,
+      today: dateKey === today,
+      future: dateKey > today,
     });
   }
-  while (cells.length % 7 !== 0 || cells.length < 35) {
-    cells.push({ key: `blank-${index}-${blankIndex}`, blank: true });
-    blankIndex += 1;
-  }
+  while (cells.length % 7 !== 0 || cells.length < 35) pushBlank();
 
   return {
-    key: `${year}-${pad2(month)}`,
+    key,
     label: `${year}年${month}月`,
     year,
     month,
     cells,
     activeDays,
   };
-}
-
-function buildMonths(activity) {
-  const today = (activity && activity.today) || todayKey();
-  const todayParts = parseDay(today);
-  const dayMap = {};
-  (activity.days || []).forEach((item) => {
-    if (item && item.day) dayMap[item.day] = item;
-  });
-
-  let earliest = today;
-  Object.keys(dayMap).forEach((key) => {
-    if (key < earliest) earliest = key;
-  });
-  const startParts = parseDay(earliest);
-
-  const months = [];
-  let year = todayParts.year;
-  let month = todayParts.month;
-  let guard = 0;
-  while (
-    guard < 120 &&
-    (year > startParts.year || (year === startParts.year && month >= startParts.month))
-  ) {
-    months.push(buildMonth(year, month, dayMap, today, months.length));
-    month -= 1;
-    if (month === 0) {
-      month = 12;
-      year -= 1;
-    }
-    guard += 1;
-  }
-  return months;
 }
 
 function drawRoundRect(ctx, x, y, width, height, radius) {
@@ -129,11 +107,14 @@ Page({
     streakDays: 0,
     bestStreak: 0,
     totalDays: 0,
-    totalReviews: 0,
-    totalAnswered: 0,
-    months: [],
+    currentMonth: null,
+    outgoingMonth: null,
+    monthAnim: "",
+    monthEnterClass: "",
+    monthLeaveClass: "",
     weekdays: WEEKDAYS,
     savingPoster: false,
+    todayLabel: "",
   },
 
   onLoad() {
@@ -144,46 +125,67 @@ Page({
     this.loadActivity();
   },
 
-  onShow() {
-    if (!this.data.loading && api.hasToken()) this.loadActivity();
-  },
-
-  onPullDownRefresh() {
-    this.loadActivity(true);
-  },
-
-  loadActivity(fromPull) {
+  loadActivity() {
     if (!api.hasToken()) {
       wx.redirectTo({ url: "/pages/login/index" });
       return;
     }
-    if (!fromPull) this.setData({ loading: true, error: "" });
+    this.setData({ loading: true, error: "" });
     api.getFlashcardActivity().then(
       (data) => {
         const activity = data || {};
         this.activity = activity;
-        const months = buildMonths(activity);
-        let totalReviews = 0;
-        let totalAnswered = 0;
+        this.dayMap = {};
         (activity.days || []).forEach((item) => {
-          totalReviews += Number(item.reviews || 0);
-          totalAnswered += Number(item.answered || 0);
+          if (item && item.day && Number(item.reviews || 0) > 0) {
+            this.dayMap[item.day] = item;
+          }
         });
+
+        this.todayKey = activity.today || localToday();
+        const todayParts = parseDay(this.todayKey);
+        this.currentKey = monthKey(todayParts.year, todayParts.month);
+        this.monthCache = {};
+
+        let earliest = this.currentKey;
+        Object.keys(this.dayMap).forEach((key) => {
+          const keyMonth = key.slice(0, 7);
+          if (keyMonth < earliest) earliest = keyMonth;
+        });
+        const floor = addMonths(todayParts.year, todayParts.month, -11);
+        const floorKey = monthKey(floor.year, floor.month);
+        this.minKey = earliest < floorKey ? earliest : floorKey;
+        const ceiling = addMonths(todayParts.year, todayParts.month, 12);
+        this.maxKey = monthKey(ceiling.year, ceiling.month);
+
+        const currentMonth = this.getMonth(this.currentKey);
         this.setData({
           loading: false,
           error: "",
-          streakDays: Number(activity.streak_days || 0),
-          bestStreak: Number(activity.best_streak || 0),
-          totalDays: Number(activity.total_days || 0),
-          totalReviews,
-          totalAnswered,
-          months,
-          todayLabel: this.formatDayLabel(activity.today || todayKey()),
+          streakDays: Number(
+            activity.flashcard_streak_days != null
+              ? activity.flashcard_streak_days
+              : activity.streak_days || 0
+          ),
+          bestStreak: Number(
+            activity.flashcard_best_streak != null
+              ? activity.flashcard_best_streak
+              : activity.best_streak || 0
+          ),
+          totalDays: Number(
+            activity.flashcard_total_days != null
+              ? activity.flashcard_total_days
+              : activity.total_days || 0
+          ),
+          currentMonth,
+          outgoingMonth: null,
+          monthAnim: "",
+          monthEnterClass: "",
+          monthLeaveClass: "",
+          todayLabel: this.formatDayLabel(this.todayKey),
         });
-        if (fromPull) wx.stopPullDownRefresh();
       },
       (err) => {
-        if (fromPull) wx.stopPullDownRefresh();
         if (err && err.authRequired) {
           api.clearSession();
           wx.redirectTo({ url: "/pages/login/index" });
@@ -197,10 +199,81 @@ Page({
     );
   },
 
+  getMonth(key) {
+    if (!this.monthCache) this.monthCache = {};
+    if (this.monthCache[key]) return this.monthCache[key];
+    const parts = String(key).split("-").map(Number);
+    const month = buildMonth(
+      parts[0],
+      parts[1],
+      this.dayMap || {},
+      this.todayKey || localToday(),
+    );
+    this.monthCache[key] = month;
+    return month;
+  },
+
   formatDayLabel(key) {
     const parts = parseDay(key);
     if (!parts.year) return "";
     return `${parts.year}年${parts.month}月${parts.day}日`;
+  },
+
+  onMonthTouchStart(event) {
+    const touch = event.touches[0];
+    if (!touch) return;
+    this.touchStartX = touch.clientX;
+    this.touchStartY = touch.clientY;
+  },
+
+  onMonthTouchEnd(event) {
+    if (this.animating || this.data.loading) return;
+    const touch = event.changedTouches[0];
+    if (!touch || this.touchStartY == null) return;
+    const dx = touch.clientX - this.touchStartX;
+    const dy = touch.clientY - this.touchStartY;
+    this.touchStartY = null;
+    if (Math.abs(dy) < 45 || Math.abs(dy) <= Math.abs(dx)) return;
+    // Swipe up -> next month; swipe down -> previous month.
+    this.shiftMonth(dy < 0 ? 1 : -1);
+  },
+
+  onMonthTouchMove() {},
+
+  shiftMonth(delta) {
+    if (this.animating || !this.currentKey) return;
+    const targetKey = addMonthKey(this.currentKey, delta);
+    if (targetKey < this.minKey) {
+      wx.showToast({ title: "没有更早的背单词记录了", icon: "none" });
+      return;
+    }
+    if (targetKey > this.maxKey) {
+      wx.showToast({ title: "已经是最新月份了", icon: "none" });
+      return;
+    }
+
+    this.animating = true;
+    const outgoingMonth = this.data.currentMonth;
+    const targetMonth = this.getMonth(targetKey);
+    this.currentKey = targetKey;
+    this.setData({
+      outgoingMonth,
+      currentMonth: targetMonth,
+      monthAnim: delta > 0 ? "next" : "prev",
+      monthEnterClass: delta > 0 ? "enter-next" : "enter-prev",
+      monthLeaveClass: delta > 0 ? "leave-next" : "leave-prev",
+    });
+    if (this.monthTimer) clearTimeout(this.monthTimer);
+    this.monthTimer = setTimeout(() => {
+      this.monthTimer = null;
+      this.animating = false;
+      this.setData({
+        outgoingMonth: null,
+        monthAnim: "",
+        monthEnterClass: "",
+        monthLeaveClass: "",
+      });
+    }, 300);
   },
 
   onRetry() {
@@ -211,8 +284,8 @@ Page({
     const streak = Number(this.data.streakDays || 0);
     return {
       title: streak
-        ? `我在 PsyPrac 连续学习打卡 ${streak} 天，一起来学 AP Psychology`
-        : "一起用 PsyPrac 学 AP Psychology",
+        ? `我在 PsyPrac 连续背单词 ${streak} 天，一起背 AP Psychology 单词卡`
+        : "一起用 PsyPrac 背 AP Psychology 单词卡",
       path: "/pages/cards/index",
     };
   },
@@ -221,14 +294,14 @@ Page({
     const streak = Number(this.data.streakDays || 0);
     return {
       title: streak
-        ? `PsyPrac 学习打卡 · 连续 ${streak} 天`
-        : "PsyPrac 学习打卡",
+        ? `PsyPrac 单词卡打卡 · 连续 ${streak} 天`
+        : "PsyPrac 单词卡打卡",
     };
   },
 
   onSavePoster() {
     if (this.data.savingPoster || this.data.loading) return;
-    if (!this.data.months.length) {
+    if (!this.data.currentMonth) {
       wx.showToast({ title: "暂无打卡数据", icon: "none" });
       return;
     }
@@ -258,7 +331,7 @@ Page({
 
   drawPoster(done) {
     const ctx = wx.createCanvasContext("posterCanvas", this);
-    const month = this.data.months[0];
+    const month = this.data.currentMonth;
     const streak = Number(this.data.streakDays || 0);
     const total = Number(this.data.totalDays || 0);
     const best = Number(this.data.bestStreak || 0);
@@ -289,7 +362,7 @@ Page({
 
     ctx.setFillStyle("#1C1F24");
     ctx.setFontSize(42);
-    ctx.fillText("学习打卡", 66, 128);
+    ctx.fillText("单词卡打卡", 66, 128);
 
     ctx.setFillStyle("#9AA1AC");
     ctx.setFontSize(17);
@@ -344,26 +417,12 @@ Page({
         const row = Math.floor(index / 7);
         const cx = startX + col * cellWidth;
         const cy = gridTop + row * rowHeight + 18;
-        if (cell.flashcard) {
+        if (cell.active) {
           ctx.setFillStyle("#2F7D4E");
           ctx.beginPath();
           ctx.arc(cx, cy, 17, 0, Math.PI * 2);
           ctx.fill();
           ctx.setFillStyle("#FFFFFF");
-          ctx.setFontSize(16);
-          ctx.fillText(String(cell.day), cx, cy + 6);
-          if (cell.question) {
-            ctx.setFillStyle("#8DB7FF");
-            ctx.beginPath();
-            ctx.arc(cx + 12, cy - 12, 5, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        } else if (cell.question) {
-          ctx.setFillStyle("#E8F0FF");
-          ctx.beginPath();
-          ctx.arc(cx, cy, 17, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.setFillStyle("#2F5BE8");
           ctx.setFontSize(16);
           ctx.fillText(String(cell.day), cx, cy + 6);
         } else {
@@ -382,11 +441,9 @@ Page({
     }
 
     ctx.setFillStyle("#9AA1AC");
-    ctx.setFontSize(14);
+    ctx.setFontSize(15);
     ctx.setTextAlign("center");
-    ctx.fillText("绿色 单词卡 · 蓝色 做题 · 每天一点，记住更多", 300, 778);
-    ctx.fillText("PsyPrac · psyprac.com", 300, 798);
-
+    ctx.fillText("PsyPrac · psyprac.com", 300, 788);
     ctx.draw(false, () => setTimeout(done, 80));
   },
 
