@@ -87,6 +87,7 @@ Page({
       return;
     }
     this.applyScope(unitOptions, true);
+    if (fromAll) this.closeScope();
   },
 
   selectAllUnits() {
