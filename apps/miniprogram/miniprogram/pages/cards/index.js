@@ -75,9 +75,13 @@ Page({
 
   toggleUnit(event) {
     const id = event.currentTarget.dataset.id;
-    const unitOptions = this.data.unitOptions.map((unit) =>
-      unit.id === id ? { ...unit, selected: !unit.selected } : unit,
-    );
+    // Starting from "全部单元", the first unit tap narrows the scope to that
+    // unit instead of deselecting it. Further taps toggle additional units.
+    const fromAll = this.data.allSelected;
+    const unitOptions = this.data.unitOptions.map((unit) => {
+      if (fromAll) return { ...unit, selected: unit.id === id };
+      return unit.id === id ? { ...unit, selected: !unit.selected } : unit;
+    });
     if (!unitOptions.some((unit) => unit.selected)) {
       wx.showToast({ title: "至少选择一个单元", icon: "none" });
       return;

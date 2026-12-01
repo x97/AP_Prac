@@ -81,6 +81,14 @@
   margin-top: 28rpx;
 }
 
+.full-version-btn {
+  margin-top: 18rpx;
+  border-color: transparent;
+  background: var(--primary);
+  color: #ffffff;
+  font-weight: 650;
+}
+
 .logout {
   margin-top: 48rpx;
   color: var(--muted);

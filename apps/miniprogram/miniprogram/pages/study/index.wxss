@@ -361,9 +361,9 @@
 }
 
 .action-again {
-  color: var(--danger);
   border: 3rpx solid var(--danger);
-  background: var(--surface);
+  background: var(--danger);
+  color: #ffffff;
   font-weight: 650;
 }
 

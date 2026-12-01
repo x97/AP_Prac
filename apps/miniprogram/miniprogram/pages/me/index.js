@@ -117,6 +117,28 @@ Page({
     });
   },
 
+  onFullVersion() {
+    const url = "https://www.psyprac.com";
+    wx.showModal({
+      title: "体验完整版",
+      content: `前往网页版体验完整功能：\n${url}`,
+      confirmText: "复制网址",
+      cancelText: "取消",
+      success: (res) => {
+        if (!res.confirm) return;
+        wx.setClipboardData({
+          data: url,
+          success: () => {
+            wx.showToast({
+              title: "网址已复制，请在浏览器打开",
+              icon: "none",
+            });
+          },
+        });
+      },
+    });
+  },
+
   onLogin() {
     wx.navigateTo({ url: "/pages/login/index" });
   },

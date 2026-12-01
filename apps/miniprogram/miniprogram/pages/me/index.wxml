@@ -69,6 +69,10 @@
     </view>
   </view>
 
+  <button class="btn full-version-btn" hover-class="btn-hover" bindtap="onFullVersion">
+    体验完整版
+  </button>
+
   <view wx:if="{{loggedIn}}" class="logout" bindtap="onLogout">退出登录</view>
 
   <view class="footer-brand">PsyPrac · AP Psychology</view>
