@@ -67,15 +67,15 @@
       <view class="row-label">关于 PsyPrac</view>
       <view class="row-value row-action">›</view>
     </view>
+    <view class="row" bindtap="onFullVersion">
+      <view class="row-label">体验完整版</view>
+      <view class="row-value row-action">›</view>
+    </view>
     <view class="row">
       <view class="row-label">版本</view>
       <view class="row-value">0.1.0</view>
     </view>
   </view>
-
-  <button class="btn full-version-btn" hover-class="btn-hover" bindtap="onFullVersion">
-    体验完整版
-  </button>
 
   <view wx:if="{{loggedIn}}" class="logout" bindtap="onLogout">退出登录</view>
 
