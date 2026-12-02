@@ -115,6 +115,10 @@ Page({
   },
 
   onUnload() {
+    if (this.shareCoverTimer) {
+      clearTimeout(this.shareCoverTimer);
+      this.shareCoverTimer = null;
+    }
     if (this.keyboardHandler && wx.offKeyboardHeightChange) {
       wx.offKeyboardHeightChange(this.keyboardHandler);
     }
@@ -239,6 +243,103 @@ Page({
     }
     this.maybeShowGestureHint();
     this.loadNote(card);
+    this.queueShareCover(card);
+  },
+
+  queueShareCover(card) {
+    if (this.shareCoverTimer) {
+      clearTimeout(this.shareCoverTimer);
+      this.shareCoverTimer = null;
+    }
+    this.shareCoverCardId = card ? card.concept_id : "";
+    this.shareCoverPath = "";
+    if (!card || this.custom || this.data.offline) return;
+    this.shareCoverTimer = setTimeout(() => {
+      this.shareCoverTimer = null;
+      this.drawShareCover(card);
+    }, 80);
+  },
+
+  drawShareCover(card) {
+    if (!card || !wx.createCanvasContext) return;
+    const ctx = wx.createCanvasContext("shareCanvas", this);
+    const width = 500;
+    const height = 400;
+    const term = String(card.term || "");
+
+    ctx.setFillStyle("#F7F6F2");
+    ctx.fillRect(0, 0, width, height);
+    ctx.setFillStyle("#EDF1FF");
+    ctx.beginPath();
+    ctx.arc(458, -18, 124, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.setFillStyle("#EEF4EA");
+    ctx.beginPath();
+    ctx.arc(-18, 402, 106, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.setTextAlign("left");
+    ctx.setFillStyle("#6B7280");
+    ctx.font = "normal 17px sans-serif";
+    ctx.fillText("PSYPRAC · AP PSYCHOLOGY", 42, 58);
+
+    ctx.setFillStyle("#2F5BE8");
+    ctx.font = "normal 16px sans-serif";
+    ctx.fillText("WORD CARD", 42, 88);
+
+    ctx.setTextAlign("center");
+    ctx.setFillStyle("#1C1F24");
+    let fontSize = 64;
+    while (fontSize > 28) {
+      ctx.font = `bold ${fontSize}px serif`;
+      if (ctx.measureText(term).width <= 420) break;
+      fontSize -= 4;
+    }
+    ctx.font = `bold ${fontSize}px serif`;
+    ctx.fillText(term, 250, 202, 420);
+
+    if (card.ipa) {
+      ctx.setFillStyle("#8B8F98");
+      ctx.font = "normal 22px sans-serif";
+      ctx.fillText(`/${card.ipa}/`, 250, 246);
+    }
+
+    ctx.setStrokeStyle("#E6E2D9");
+    ctx.setLineWidth(1);
+    ctx.beginPath();
+    ctx.moveTo(52, 302);
+    ctx.lineTo(448, 302);
+    ctx.stroke();
+
+    ctx.setFillStyle("#9AA1AC");
+    ctx.font = "normal 17px sans-serif";
+    ctx.fillText("AP Psychology 记忆卡片 · 轻触查看释义", 250, 342);
+
+    ctx.draw(false, () => {
+      setTimeout(() => {
+        wx.canvasToTempFilePath(
+          {
+            canvasId: "shareCanvas",
+            x: 0,
+            y: 0,
+            width,
+            height,
+            destWidth: width * 2,
+            destHeight: height * 2,
+            success: (res) => {
+              if (
+                this.data.card &&
+                this.data.card.concept_id === card.concept_id
+              ) {
+                this.shareCoverPath = res.tempFilePath;
+              }
+            },
+            fail: () => {},
+          },
+          this,
+        );
+      }, 60);
+    });
   },
 
   prefetchMore() {
@@ -914,7 +1015,10 @@ Page({
       return {
         title: `PsyPrac 单词卡｜${card.term}`,
         path: `/pages/study/index?card_id=${encodeURIComponent(card.concept_id)}`,
-        imageUrl: "/assets/brand/share-cover.png",
+        imageUrl:
+          this.shareCoverCardId === card.concept_id && this.shareCoverPath
+            ? this.shareCoverPath
+            : "/assets/brand/share-cover.png",
       };
     }
     return share.appMessage();
@@ -926,7 +1030,10 @@ Page({
       return {
         title: `PsyPrac 单词卡｜${card.term}`,
         query: `card_id=${encodeURIComponent(card.concept_id)}`,
-        imageUrl: "/assets/brand/share-cover.png",
+        imageUrl:
+          this.shareCoverCardId === card.concept_id && this.shareCoverPath
+            ? this.shareCoverPath
+            : "/assets/brand/share-cover.png",
       };
     }
     return share.timeline();

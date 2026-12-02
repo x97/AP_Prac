@@ -796,3 +796,13 @@ page {
     transform: translateX(48rpx) rotate(13deg) scale(1);
   }
 }
+
+.share-canvas {
+  position: fixed;
+  top: 0;
+  left: -3000px;
+  width: 500px;
+  height: 400px;
+  z-index: -1;
+  pointer-events: none;
+}

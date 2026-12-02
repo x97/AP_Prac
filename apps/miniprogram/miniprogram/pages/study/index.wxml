@@ -266,4 +266,10 @@
       <view class="gesture-hint-foot">点击任意位置关闭</view>
     </view>
   </view>
+
+  <canvas
+    canvas-id="shareCanvas"
+    class="share-canvas"
+    style="width: 500px; height: 400px;"
+  ></canvas>
 </view>
