@@ -1,4 +1,5 @@
 const api = require("../../services/api");
+const share = require("../../services/share");
 const { UNFAMILIAR_PAGE_SIZE } = require("../../config");
 
 function formatDate(value) {
@@ -24,6 +25,7 @@ Page({
   },
 
   onLoad() {
+    share.enable();
     this.expanded = {};
     this.reload();
   },
@@ -147,5 +149,13 @@ Page({
 
   retry() {
     this.reload();
+  },
+
+  onShareAppMessage() {
+    return share.appMessage();
+  },
+
+  onShareTimeline() {
+    return share.timeline();
   },
 });

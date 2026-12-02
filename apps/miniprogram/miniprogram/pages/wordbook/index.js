@@ -1,4 +1,5 @@
 const api = require("../../services/api");
+const share = require("../../services/share");
 const wordbook = require("../../services/wordbook");
 
 const PAGE_SIZE = 10;
@@ -25,6 +26,7 @@ Page({
   },
 
   onShow() {
+    share.enable();
     if (typeof this.getTabBar === "function" && this.getTabBar()) {
       this.getTabBar().setData({ selected: 1 });
     }
@@ -191,5 +193,13 @@ Page({
 
   onLogin() {
     wx.navigateTo({ url: "/pages/login/index" });
+  },
+
+  onShareAppMessage() {
+    return share.appMessage();
+  },
+
+  onShareTimeline() {
+    return share.timeline();
   },
 });

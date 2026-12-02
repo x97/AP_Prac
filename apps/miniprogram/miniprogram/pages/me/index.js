@@ -1,4 +1,5 @@
 const api = require("../../services/api");
+const share = require("../../services/share");
 const { OFFICIAL_ACCOUNT_ID } = require("../../config");
 
 const FULL_VERSION_URL = "https://www.psyprac.com";
@@ -57,6 +58,7 @@ Page({
   },
 
   onShow() {
+    share.enable();
     if (typeof this.getTabBar === "function" && this.getTabBar()) {
       this.getTabBar().setData({ selected: 2 });
     }
@@ -310,5 +312,13 @@ Page({
     api.logout().then(() => {
       wx.reLaunch({ url: "/pages/cards/index" });
     });
+  },
+
+  onShareAppMessage() {
+    return share.appMessage();
+  },
+
+  onShareTimeline() {
+    return share.timeline();
   },
 });

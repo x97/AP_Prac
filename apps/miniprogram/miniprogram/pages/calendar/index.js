@@ -1,4 +1,5 @@
 const api = require("../../services/api");
+const share = require("../../services/share");
 
 const WEEKDAYS = ["一", "二", "三", "四", "五", "六", "日"];
 const POSTER_WIDTH = 600;
@@ -128,6 +129,7 @@ Page({
   },
 
   onLoad() {
+    share.enable();
     if (!api.hasToken()) {
       wx.redirectTo({ url: "/pages/login/index" });
       return;
@@ -309,24 +311,6 @@ Page({
     this.loadActivity();
   },
 
-  onShareAppMessage() {
-    const streak = Number(this.data.streakDays || 0);
-    return {
-      title: streak
-        ? `我在 PsyPrac 连续背单词 ${streak} 天，一起背 AP Psychology 单词卡`
-        : "一起用 PsyPrac 背 AP Psychology 单词卡",
-      path: "/pages/cards/index",
-    };
-  },
-
-  onShareTimeline() {
-    const streak = Number(this.data.streakDays || 0);
-    return {
-      title: streak
-        ? `PsyPrac 单词卡打卡 · 连续 ${streak} 天`
-        : "PsyPrac 单词卡打卡",
-    };
-  },
 
   onSavePoster() {
     if (this.data.savingPoster || this.data.loading) return;
@@ -575,5 +559,13 @@ Page({
         wx.showToast({ title: "保存失败，请重试", icon: "none" });
       },
     });
+  },
+
+  onShareAppMessage() {
+    return share.appMessage();
+  },
+
+  onShareTimeline() {
+    return share.timeline();
   },
 });

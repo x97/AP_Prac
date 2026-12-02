@@ -1,4 +1,5 @@
 const api = require("../../services/api");
+const share = require("../../services/share");
 const wordbook = require("../../services/wordbook");
 
 const app = getApp();
@@ -56,6 +57,7 @@ Page({
   },
 
   onLoad(options) {
+    share.enable();
     this.custom = Boolean(options && options.mode === "custom");
     this.units = app.globalData.studyUnits || [];
     this.demoCards = [];
@@ -859,5 +861,13 @@ Page({
       delta: 1,
       fail: () => wx.switchTab({ url: "/pages/cards/index" }),
     });
+  },
+
+  onShareAppMessage() {
+    return share.appMessage();
+  },
+
+  onShareTimeline() {
+    return share.timeline();
   },
 });

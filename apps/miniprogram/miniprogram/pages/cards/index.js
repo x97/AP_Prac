@@ -1,4 +1,5 @@
 const api = require("../../services/api");
+const share = require("../../services/share");
 
 const app = getApp();
 
@@ -25,6 +26,7 @@ Page({
   },
 
   onLoad() {
+    share.enable();
     this.wasSignedIn = api.hasToken();
     if (this.wasSignedIn) api.refreshWordbookCache().catch(() => {});
     this.loadPreview();
@@ -158,5 +160,13 @@ Page({
 
   onLogin() {
     wx.navigateTo({ url: "/pages/login/index" });
+  },
+
+  onShareAppMessage() {
+    return share.appMessage();
+  },
+
+  onShareTimeline() {
+    return share.timeline();
   },
 });
