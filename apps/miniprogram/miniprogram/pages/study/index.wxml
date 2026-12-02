@@ -187,19 +187,6 @@
   </block>
 
   <view wx:if="{{noteOpen}}" class="note-sheet">
-    <view class="note-sheet-head">
-      <view class="note-sheet-cancel" catchtap="cancelNote">取消</view>
-      <view class="note-sheet-title">添加笔记</view>
-      <button
-        class="note-sheet-save"
-        hover-class="btn-hover"
-        catchtap="saveNote"
-        loading="{{noteSaving}}"
-        disabled="{{noteSaving}}"
-      >
-        保存
-      </button>
-    </view>
     <view wx:if="{{card.term}}" class="note-sheet-term">{{card.term}}</view>
     <textarea
       class="note-sheet-input"
@@ -211,6 +198,18 @@
       adjust-position="{{false}}"
       show-confirm-bar="{{false}}"
     ></textarea>
+    <view class="note-sheet-actions">
+      <view class="note-sheet-cancel" catchtap="cancelNote">取消</view>
+      <button
+        class="note-sheet-save"
+        hover-class="btn-hover"
+        catchtap="saveNote"
+        loading="{{noteSaving}}"
+        disabled="{{noteSaving}}"
+      >
+        保存
+      </button>
+    </view>
   </view>
 
   <view

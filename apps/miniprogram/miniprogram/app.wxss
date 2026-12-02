@@ -227,8 +227,7 @@ button::after {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* Full-screen note editor: controls stay in the upper area, keyboard covers
-   the lower part without pushing the input around. */
+/* Full-screen note editor: input and actions stay above the keyboard. */
 .note-sheet {
   position: fixed;
   top: 0;
@@ -238,33 +237,35 @@ button::after {
   z-index: 3000;
   display: flex;
   flex-direction: column;
-  padding: 16rpx 28rpx calc(24rpx + env(safe-area-inset-bottom));
+  padding: 32rpx 28rpx calc(24rpx + env(safe-area-inset-bottom));
   background: var(--bg);
   box-sizing: border-box;
   animation: note-sheet-in 260ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
-.note-sheet-head {
+.note-sheet-actions {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  justify-content: space-between;
-  height: 88rpx;
+  justify-content: flex-end;
+  gap: 20rpx;
+  margin-top: 20rpx;
 }
 
 .note-sheet-cancel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-width: 120rpx;
-  padding: 20rpx 0;
+  height: 64rpx;
+  padding: 0 24rpx;
+  border: 1rpx solid var(--line);
+  border-radius: 999rpx;
+  background: var(--surface);
   color: var(--muted);
-  font-size: 26rpx;
-  line-height: 1.2;
-}
-
-.note-sheet-title {
-  color: var(--ink);
-  font-size: 30rpx;
-  font-weight: 650;
-  line-height: 1.2;
+  font-size: 25rpx;
+  line-height: 1;
+  box-sizing: border-box;
 }
 
 .note-sheet-save {

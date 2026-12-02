@@ -47,19 +47,6 @@
   <view wx:if="{{error}}" class="notes-error">{{error}}</view>
 
   <view wx:if="{{noteOpen}}" class="note-sheet">
-    <view class="note-sheet-head">
-      <view class="note-sheet-cancel" catchtap="closeNote">取消</view>
-      <view class="note-sheet-title">编辑笔记</view>
-      <button
-        class="note-sheet-save"
-        hover-class="btn-hover"
-        catchtap="saveNote"
-        loading="{{noteSaving}}"
-        disabled="{{noteSaving}}"
-      >
-        保存
-      </button>
-    </view>
     <view wx:if="{{editing.term}}" class="note-sheet-term">{{editing.term}}</view>
     <textarea
       class="note-sheet-input"
@@ -71,6 +58,18 @@
       adjust-position="{{false}}"
       show-confirm-bar="{{false}}"
     ></textarea>
+    <view class="note-sheet-actions">
+      <view class="note-sheet-cancel" catchtap="closeNote">取消</view>
+      <button
+        class="note-sheet-save"
+        hover-class="btn-hover"
+        catchtap="saveNote"
+        loading="{{noteSaving}}"
+        disabled="{{noteSaving}}"
+      >
+        保存
+      </button>
+    </view>
   </view>
 
   <view class="footer-brand">PsyPrac · AP Psychology</view>
