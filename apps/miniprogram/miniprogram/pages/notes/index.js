@@ -25,39 +25,11 @@ Page({
     editing: null,
     noteDraft: "",
     noteSaving: false,
-    keyboardHeight: 0,
-    noteEditing: false,
   },
 
   onLoad() {
     share.enable();
-    this.keyboardHandler = (res) => this.onKeyboardHeightChange(res);
-    if (wx.onKeyboardHeightChange) {
-      wx.onKeyboardHeightChange(this.keyboardHandler);
-    }
     this.reload();
-  },
-
-  onUnload() {
-    if (this.keyboardHandler && wx.offKeyboardHeightChange) {
-      wx.offKeyboardHeightChange(this.keyboardHandler);
-    }
-  },
-
-  onKeyboardHeightChange(event) {
-    const height = Math.max(0, Number((event && event.height) || 0));
-    this.setData({
-      keyboardHeight: height,
-      noteEditing: height > 0 ? this.data.noteEditing : false,
-    });
-  },
-
-  onNoteFocus() {
-    this.setData({ noteEditing: true });
-  },
-
-  onNoteBlur() {
-    this.setData({ noteEditing: false, keyboardHeight: 0 });
   },
 
   onPullDownRefresh() {
@@ -152,8 +124,6 @@ Page({
       editing: note,
       noteDraft: note.content || "",
       noteSaving: false,
-      noteEditing: false,
-      keyboardHeight: 0,
     });
   },
 
@@ -164,8 +134,6 @@ Page({
       noteOpen: false,
       editing: null,
       noteDraft: "",
-      keyboardHeight: 0,
-      noteEditing: false,
     });
   },
 
@@ -192,8 +160,6 @@ Page({
             editing: null,
             noteDraft: "",
             noteSaving: false,
-            keyboardHeight: 0,
-            noteEditing: false,
           });
           wx.showToast({ title: "笔记已删除", icon: "none" });
         },
@@ -224,8 +190,6 @@ Page({
           editing: null,
           noteDraft: "",
           noteSaving: false,
-          keyboardHeight: 0,
-          noteEditing: false,
         });
         wx.showToast({ title: "笔记已保存", icon: "none" });
       },

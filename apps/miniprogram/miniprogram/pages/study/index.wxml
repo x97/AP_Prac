@@ -186,44 +186,31 @@
     </view>
   </block>
 
-  <view
-    wx:if="{{noteOpen}}"
-    class="note-editor-mask {{noteEditing ? 'is-editing' : ''}}"
-    style="bottom: {{keyboardHeight}}px;"
-    catchtap="cancelNote"
-  >
-    <view class="note-editor {{noteEditing ? 'is-editing' : ''}}" catchtap="noop">
-      <textarea
-        class="note-editor-input"
-        value="{{noteDraft}}"
-        bindinput="onNoteInput"
-        bindfocus="onNoteFocus"
-        bindblur="onNoteBlur"
-        placeholder="记下这个词的联想、例句或易错点…"
-        maxlength="20000"
-        focus="{{noteOpen}}"
-        adjust-position="{{false}}"
-        show-confirm-bar="{{false}}"
-      ></textarea>
-      <view class="note-editor-actions">
-        <button
-          class="btn note-editor-cancel"
-          hover-class="btn-hover"
-          catchtap="cancelNote"
-        >
-          取消
-        </button>
-        <button
-          class="btn btn-primary note-editor-save"
-          hover-class="btn-hover"
-          catchtap="saveNote"
-          loading="{{noteSaving}}"
-          disabled="{{noteSaving}}"
-        >
-          保存笔记
-        </button>
-      </view>
+  <view wx:if="{{noteOpen}}" class="note-sheet">
+    <view class="note-sheet-head">
+      <view class="note-sheet-cancel" catchtap="cancelNote">取消</view>
+      <view class="note-sheet-title">添加笔记</view>
+      <button
+        class="note-sheet-save"
+        hover-class="btn-hover"
+        catchtap="saveNote"
+        loading="{{noteSaving}}"
+        disabled="{{noteSaving}}"
+      >
+        保存
+      </button>
     </view>
+    <view wx:if="{{card.term}}" class="note-sheet-term">{{card.term}}</view>
+    <textarea
+      class="note-sheet-input"
+      value="{{noteDraft}}"
+      bindinput="onNoteInput"
+      placeholder="记下这个词的联想、例句或易错点…"
+      maxlength="20000"
+      focus="{{noteOpen}}"
+      adjust-position="{{false}}"
+      show-confirm-bar="{{false}}"
+    ></textarea>
   </view>
 
   <view

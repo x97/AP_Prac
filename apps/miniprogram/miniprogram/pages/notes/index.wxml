@@ -46,46 +46,31 @@
 
   <view wx:if="{{error}}" class="notes-error">{{error}}</view>
 
-  <view
-    wx:if="{{noteOpen}}"
-    class="notes-modal-mask {{noteEditing ? 'is-editing' : ''}}"
-    style="bottom: {{keyboardHeight}}px;"
-    catchtap="closeNote"
-  >
-    <view class="notes-modal {{noteEditing ? 'is-editing' : ''}}" catchtap="noop">
-      <view class="notes-modal-term">{{editing.term}}</view>
-      <view wx:if="{{!noteEditing && editing.definition}}" class="notes-modal-def">{{editing.definition}}</view>
-      <view wx:if="{{!noteEditing && editing.origin}}" class="notes-modal-origin">来源 · {{editing.origin}}</view>
-      <textarea
-        class="notes-modal-input"
-        value="{{noteDraft}}"
-        bindinput="onNoteInput"
-        bindfocus="onNoteFocus"
-        bindblur="onNoteBlur"
-        placeholder="记下这个词的联想、例句或易错点…"
-        maxlength="20000"
-        adjust-position="{{false}}"
-        show-confirm-bar="{{false}}"
-      ></textarea>
-      <view class="notes-modal-actions">
-        <button
-          class="btn notes-modal-cancel"
-          hover-class="btn-hover"
-          catchtap="closeNote"
-        >
-          取消
-        </button>
-        <button
-          class="btn btn-primary notes-modal-save"
-          hover-class="btn-hover"
-          catchtap="saveNote"
-          loading="{{noteSaving}}"
-          disabled="{{noteSaving}}"
-        >
-          保存笔记
-        </button>
-      </view>
+  <view wx:if="{{noteOpen}}" class="note-sheet">
+    <view class="note-sheet-head">
+      <view class="note-sheet-cancel" catchtap="closeNote">取消</view>
+      <view class="note-sheet-title">编辑笔记</view>
+      <button
+        class="note-sheet-save"
+        hover-class="btn-hover"
+        catchtap="saveNote"
+        loading="{{noteSaving}}"
+        disabled="{{noteSaving}}"
+      >
+        保存
+      </button>
     </view>
+    <view wx:if="{{editing.term}}" class="note-sheet-term">{{editing.term}}</view>
+    <textarea
+      class="note-sheet-input"
+      value="{{noteDraft}}"
+      bindinput="onNoteInput"
+      placeholder="记下这个词的联想、例句或易错点…"
+      maxlength="20000"
+      focus="{{noteOpen}}"
+      adjust-position="{{false}}"
+      show-confirm-bar="{{false}}"
+    ></textarea>
   </view>
 
   <view class="footer-brand">PsyPrac · AP Psychology</view>

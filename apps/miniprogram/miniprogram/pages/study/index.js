@@ -43,8 +43,6 @@ Page({
     noteSaving: false,
     noteOpen: false,
     noteLoaded: false,
-    keyboardHeight: 0,
-    noteEditing: false,
     cardSettling: false,
     cardLeaving: false,
     swipeHint: "",
@@ -62,10 +60,6 @@ Page({
     share.enable();
     this.startCardId =
       options && options.card_id ? String(options.card_id) : "";
-    this.keyboardHandler = (res) => this.onKeyboardHeightChange(res);
-    if (wx.onKeyboardHeightChange) {
-      wx.onKeyboardHeightChange(this.keyboardHandler);
-    }
     this.custom = Boolean(options && options.mode === "custom");
     this.units = app.globalData.studyUnits || [];
     this.demoCards = [];
@@ -118,9 +112,6 @@ Page({
     if (this.shareCoverTimer) {
       clearTimeout(this.shareCoverTimer);
       this.shareCoverTimer = null;
-    }
-    if (this.keyboardHandler && wx.offKeyboardHeightChange) {
-      wx.offKeyboardHeightChange(this.keyboardHandler);
     }
     if (this.settleTimer) {
       clearTimeout(this.settleTimer);
@@ -773,26 +764,9 @@ Page({
       noteSaving: false,
       noteOpen: false,
       noteLoaded: false,
-      keyboardHeight: 0,
-      noteEditing: false,
     });
   },
 
-  onKeyboardHeightChange(event) {
-    const height = Math.max(0, Number((event && event.height) || 0));
-    this.setData({
-      keyboardHeight: height,
-      noteEditing: height > 0 ? this.data.noteEditing : false,
-    });
-  },
-
-  onNoteFocus() {
-    this.setData({ noteEditing: true });
-  },
-
-  onNoteBlur() {
-    this.setData({ noteEditing: false, keyboardHeight: 0 });
-  },
 
   loadNoteMap() {
     if (!api.hasToken()) return;
@@ -854,8 +828,6 @@ Page({
     this.setData({
       noteOpen: true,
       noteDraft: this.data.noteContent || "",
-      noteEditing: true,
-      keyboardHeight: 0,
     });
   },
 
@@ -864,8 +836,6 @@ Page({
     this.setData({
       noteOpen: false,
       noteDraft: this.data.noteContent || "",
-      keyboardHeight: 0,
-      noteEditing: false,
     });
   },
 
@@ -888,8 +858,6 @@ Page({
           noteOpen: false,
           noteContent: "",
           noteDraft: "",
-          keyboardHeight: 0,
-          noteEditing: false,
         });
         return;
       }
@@ -905,8 +873,6 @@ Page({
               noteDraft: "",
               noteSaving: false,
               noteOpen: false,
-              keyboardHeight: 0,
-              noteEditing: false,
             });
             wx.showToast({ title: "笔记已清空", icon: "none" });
           }
@@ -934,8 +900,6 @@ Page({
             noteDraft: content,
             noteSaving: false,
             noteOpen: false,
-            keyboardHeight: 0,
-            noteEditing: false,
           });
           wx.showToast({ title: "笔记已保存", icon: "none" });
         }
