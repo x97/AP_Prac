@@ -1,4 +1,5 @@
 const api = require("../../services/api");
+const share = require("../../services/share");
 
 function cardStatus(card) {
   if (!card.seen_count) return "新卡";
@@ -19,6 +20,7 @@ Page({
   },
 
   onShow() {
+    share.enable();
     if (!getApp().globalData.loggedIn) {
       wx.reLaunch({ url: "/pages/login/index" });
       return;
@@ -119,5 +121,13 @@ Page({
       return;
     }
     wx.navigateTo({ url: "/pages/study/index?mode=custom" });
+  },
+
+  onShareAppMessage() {
+    return share.appMessage();
+  },
+
+  onShareTimeline() {
+    return share.timeline();
   },
 });

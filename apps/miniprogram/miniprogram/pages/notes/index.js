@@ -1,4 +1,5 @@
 const api = require("../../services/api");
+const share = require("../../services/share");
 
 const PAGE_SIZE = 20;
 
@@ -27,6 +28,7 @@ Page({
   },
 
   onLoad() {
+    share.enable();
     this.reload();
   },
 
@@ -209,5 +211,13 @@ Page({
 
   goCards() {
     wx.switchTab({ url: "/pages/cards/index" });
+  },
+
+  onShareAppMessage() {
+    return share.appMessage();
+  },
+
+  onShareTimeline() {
+    return share.timeline();
   },
 });
