@@ -73,6 +73,7 @@ export default function QuestionsPage() {
   const [unit, setUnit] = useState("");
   const [topic, setTopic] = useState("");
   const [section, setSection] = useState("all");
+  const [hasVisual, setHasVisual] = useState("all");
   const [query, setQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
   const [questions, setQuestions] = useState<AdminQuestionListItem[]>([]);
@@ -111,6 +112,10 @@ export default function QuestionsPage() {
     setSection(
       ["all", "MCQ", "FRQ"].includes(nextSection) ? nextSection : "all",
     );
+    const nextVisual = params.get("has_visual") || "all";
+    setHasVisual(
+      ["all", "yes", "no"].includes(nextVisual) ? nextVisual : "all",
+    );
     const nextQuery = params.get("q") || "";
     setQuery(nextQuery);
     setAppliedQuery(nextQuery);
@@ -130,6 +135,7 @@ export default function QuestionsPage() {
       offset: String(offset),
     });
     if (section !== "all") params.set("section", section);
+    if (hasVisual !== "all") params.set("has_visual", hasVisual);
     if (source === "unit" && unit) params.set("unit", unit);
     if (topic) params.set("topic", topic);
     if (appliedQuery) params.set("q", appliedQuery);
@@ -145,7 +151,17 @@ export default function QuestionsPage() {
     return () => {
       alive = false;
     };
-  }, [urlReady, subjectId, source, unit, topic, section, appliedQuery, offset]);
+  }, [
+    urlReady,
+    subjectId,
+    source,
+    unit,
+    topic,
+    section,
+    hasVisual,
+    appliedQuery,
+    offset,
+  ]);
 
   useEffect(() => {
     if (!urlReady) return;
@@ -155,6 +171,7 @@ export default function QuestionsPage() {
     if (source === "unit" && unit) params.set("unit", unit);
     if (topic) params.set("topic", topic);
     if (section !== "all") params.set("section", section);
+    if (hasVisual !== "all") params.set("has_visual", hasVisual);
     if (appliedQuery) params.set("q", appliedQuery);
     if (offset > 0) params.set("offset", String(offset));
     const next = `/content/questions?${params.toString()}`;
@@ -168,6 +185,7 @@ export default function QuestionsPage() {
     unit,
     topic,
     section,
+    hasVisual,
     appliedQuery,
     offset,
     router,
@@ -180,6 +198,7 @@ export default function QuestionsPage() {
     unit: source === "unit" ? unit : "",
     topic,
     section,
+    hasVisual,
     q: appliedQuery,
     offset,
   };
@@ -194,6 +213,7 @@ export default function QuestionsPage() {
       unit: source === "unit" ? unit : "",
       topic,
       section,
+      hasVisual,
       q: appliedQuery,
       offset: 0,
     };
@@ -208,7 +228,16 @@ export default function QuestionsPage() {
     return () => {
       alive = false;
     };
-  }, [urlReady, subjectId, source, unit, topic, section, appliedQuery]);
+  }, [
+    urlReady,
+    subjectId,
+    source,
+    unit,
+    topic,
+    section,
+    hasVisual,
+    appliedQuery,
+  ]);
 
   useEffect(() => {
     if (!urlReady || loading) return;
@@ -408,6 +437,18 @@ export default function QuestionsPage() {
           <option value="all">全部题型</option>
           <option value="MCQ">选择题 MCQ</option>
           <option value="FRQ">问答题 FRQ</option>
+        </select>
+        <select
+          className="a-input w-auto"
+          value={hasVisual}
+          onChange={(event) => {
+            setHasVisual(event.target.value);
+            setOffset(0);
+          }}
+        >
+          <option value="all">全部图/表</option>
+          <option value="yes">有图/表</option>
+          <option value="no">无图/表</option>
         </select>
         <form
           className="flex min-w-[280px] flex-1 gap-2"

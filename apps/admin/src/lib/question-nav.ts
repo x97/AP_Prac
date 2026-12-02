@@ -5,6 +5,7 @@ export type QuestionsOrigin = {
   unit: string;
   topic: string;
   section: string;
+  hasVisual: string;
   q: string;
   offset: number;
 };
@@ -29,6 +30,7 @@ export function originParams(origin: QuestionOrigin): URLSearchParams {
     if (origin.unit) params.set("unit", origin.unit);
     if (origin.topic) params.set("topic", origin.topic);
     if (origin.section !== "all") params.set("section", origin.section);
+    if (origin.hasVisual !== "all") params.set("has_visual", origin.hasVisual);
     if (origin.q) params.set("q", origin.q);
     if (origin.offset > 0) params.set("offset", String(origin.offset));
   } else {
@@ -111,6 +113,7 @@ export function parseQuestionOrigin(
   const from = params.get("from");
   const subjectId = params.get("subject") || subjectFallback;
   if (from === "questions") {
+    const hasVisual = params.get("has_visual") || "all";
     return {
       from: "questions",
       subjectId,
@@ -118,6 +121,7 @@ export function parseQuestionOrigin(
       unit: params.get("unit") || "",
       topic: params.get("topic") || "",
       section: params.get("section") || "all",
+      hasVisual: ["all", "yes", "no"].includes(hasVisual) ? hasVisual : "all",
       q: params.get("q") || "",
       offset: Math.max(0, Number(params.get("offset") || 0) || 0),
     };
@@ -144,6 +148,7 @@ export function questionsIdsPath(origin: QuestionsOrigin): string {
   if (origin.unit) params.set("unit", origin.unit);
   if (origin.topic) params.set("topic", origin.topic);
   if (origin.section !== "all") params.set("section", origin.section);
+  if (origin.hasVisual !== "all") params.set("has_visual", origin.hasVisual);
   if (origin.q) params.set("q", origin.q);
   return `/content/questions/ids?${params.toString()}`;
 }

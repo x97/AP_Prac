@@ -858,6 +858,7 @@ def admin_question_list(
     paper_id: Optional[str] = None,
     section: Optional[str] = None,
     q: Optional[str] = None,
+    has_visual: Optional[str] = None,
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     subject: Optional[str] = None,
@@ -881,6 +882,11 @@ def admin_question_list(
         section_value = None
     elif section_value not in ("MCQ", "FRQ"):
         raise AppError(400, "QUESTION_SECTION_INVALID", "题型筛选不合法")
+    visual_value = (has_visual or "").strip().lower()
+    if visual_value in ("", "all"):
+        visual_value = None
+    elif visual_value not in ("yes", "no"):
+        raise AppError(400, "QUESTION_VISUAL_INVALID", "图表筛选不合法")
     result = admin_content.list_all_questions(
         source=source_value,
         unit_id=unit,
@@ -888,6 +894,7 @@ def admin_question_list(
         paper_id=paper_id,
         section=section_value,
         q=q,
+        has_visual=visual_value,
         limit=limit,
         offset=offset,
         subject_id=subject_id,
@@ -910,6 +917,7 @@ def admin_question_ids(
     paper_id: Optional[str] = None,
     section: Optional[str] = None,
     q: Optional[str] = None,
+    has_visual: Optional[str] = None,
     max: int = Query(default=5000, ge=1, le=5000),
     subject: Optional[str] = None,
     db: Session = Depends(get_db),
@@ -932,6 +940,11 @@ def admin_question_ids(
         section_value = None
     elif section_value not in ("MCQ", "FRQ"):
         raise AppError(400, "QUESTION_SECTION_INVALID", "题型筛选不合法")
+    visual_value = (has_visual or "").strip().lower()
+    if visual_value in ("", "all"):
+        visual_value = None
+    elif visual_value not in ("yes", "no"):
+        raise AppError(400, "QUESTION_VISUAL_INVALID", "图表筛选不合法")
     return admin_content.list_all_question_ids(
         source=source_value,
         unit_id=unit,
@@ -939,6 +952,7 @@ def admin_question_ids(
         paper_id=paper_id,
         section=section_value,
         q=q,
+        has_visual=visual_value,
         max_ids=max,
         subject_id=subject_id,
     )

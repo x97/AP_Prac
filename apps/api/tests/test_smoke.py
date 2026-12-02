@@ -1377,6 +1377,30 @@ def test_admin_content_edits_and_creation_overlay(client):
         assert all_section.status_code == 200, all_section.text
         assert all_section.json()["total"] == overview.json()["total"]
 
+        visual_list = client.get(
+            "/api/v1/admin/content/questions?has_visual=yes&limit=100"
+        )
+        assert visual_list.status_code == 200, visual_list.text
+        visual_total = visual_list.json()["total"]
+        assert 0 < visual_total < overview.json()["total"]
+        no_visual_list = client.get(
+            "/api/v1/admin/content/questions?has_visual=no&limit=1"
+        )
+        assert no_visual_list.status_code == 200, no_visual_list.text
+        assert visual_total + no_visual_list.json()["total"] == overview.json()["total"]
+        visual_ids = client.get(
+            "/api/v1/admin/content/questions/ids?has_visual=yes&max=5000"
+        )
+        assert visual_ids.status_code == 200, visual_ids.text
+        assert visual_ids.json()["total"] == visual_total
+        assert len(visual_ids.json()["question_ids"]) == visual_total
+        assert (
+            client.get(
+                "/api/v1/admin/content/questions?has_visual=maybe"
+            ).status_code
+            == 400
+        )
+
         frq_list = client.get(
             "/api/v1/admin/content/questions?section=FRQ&limit=100"
         ).json()

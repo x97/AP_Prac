@@ -362,6 +362,7 @@ def list_all_questions(
     paper_id: Optional[str] = None,
     section: Optional[str] = None,
     q: Optional[str] = None,
+    has_visual: Optional[str] = None,
     limit: int = 50,
     offset: int = 0,
     db_path: Optional[Path] = None,
@@ -427,6 +428,14 @@ def list_all_questions(
     if section in ("MCQ", "FRQ"):
         clauses.append("q.section = ?")
         params.append(section)
+    if has_visual == "yes":
+        clauses.append(
+            "EXISTS (SELECT 1 FROM assets a WHERE a.question_id = q.question_id)"
+        )
+    elif has_visual == "no":
+        clauses.append(
+            "NOT EXISTS (SELECT 1 FROM assets a WHERE a.question_id = q.question_id)"
+        )
     needle = (q or "").strip()
     if needle:
         clauses.append("(q.stem LIKE ? OR q.question_id LIKE ?)")
@@ -505,6 +514,7 @@ def list_all_question_ids(
     paper_id: Optional[str] = None,
     section: Optional[str] = None,
     q: Optional[str] = None,
+    has_visual: Optional[str] = None,
     max_ids: int = 5000,
     db_path: Optional[Path] = None,
     knowledge_db_path: Optional[Path] = None,
@@ -524,6 +534,7 @@ def list_all_question_ids(
             paper_id=paper_id,
             section=section,
             q=q,
+            has_visual=has_visual,
             limit=page_limit,
             offset=offset,
             db_path=db_path,
