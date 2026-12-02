@@ -142,6 +142,7 @@
 
 .notes-modal-mask {
   position: fixed;
+  transition: bottom 180ms ease;
   top: 0;
   right: 0;
   bottom: 0;
@@ -153,6 +154,10 @@
   background: rgba(28, 31, 36, 0.38);
 }
 
+.notes-modal-mask.is-editing {
+  align-items: stretch;
+}
+
 .notes-modal {
   width: 100%;
   max-height: 82vh;
@@ -160,6 +165,20 @@
   padding: 24rpx 24rpx calc(24rpx + env(safe-area-inset-bottom));
   border-radius: 24rpx;
   background: var(--surface);
+}
+
+.notes-modal.is-editing {
+  display: flex;
+  flex-direction: column;
+  max-height: none;
+  overflow: hidden;
+  padding-bottom: 24rpx;
+}
+
+.notes-modal.is-editing .notes-modal-input {
+  flex: 1;
+  height: 0;
+  min-height: 0;
 }
 
 .notes-modal-term {

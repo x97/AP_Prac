@@ -494,6 +494,7 @@ page {
 
 .note-editor-mask {
   position: fixed;
+  transition: bottom 180ms ease;
   top: 0;
   right: 0;
   bottom: 0;
@@ -505,11 +506,27 @@ page {
   background: rgba(28, 31, 36, 0.38);
 }
 
+.note-editor-mask.is-editing {
+  align-items: stretch;
+}
+
 .note-editor {
   width: 100%;
   padding: 22rpx 22rpx calc(22rpx + env(safe-area-inset-bottom));
   border-radius: 24rpx;
   background: var(--surface);
+}
+
+.note-editor.is-editing {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 22rpx;
+}
+
+.note-editor.is-editing .note-editor-input {
+  flex: 1;
+  height: 0;
+  min-height: 0;
 }
 
 .note-editor-input {

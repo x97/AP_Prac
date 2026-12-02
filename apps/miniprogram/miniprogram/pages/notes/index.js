@@ -25,11 +25,39 @@ Page({
     editing: null,
     noteDraft: "",
     noteSaving: false,
+    keyboardHeight: 0,
+    noteEditing: false,
   },
 
   onLoad() {
     share.enable();
+    this.keyboardHandler = (res) => this.onKeyboardHeightChange(res);
+    if (wx.onKeyboardHeightChange) {
+      wx.onKeyboardHeightChange(this.keyboardHandler);
+    }
     this.reload();
+  },
+
+  onUnload() {
+    if (this.keyboardHandler && wx.offKeyboardHeightChange) {
+      wx.offKeyboardHeightChange(this.keyboardHandler);
+    }
+  },
+
+  onKeyboardHeightChange(event) {
+    const height = Math.max(0, Number((event && event.height) || 0));
+    this.setData({
+      keyboardHeight: height,
+      noteEditing: height > 0 ? this.data.noteEditing : false,
+    });
+  },
+
+  onNoteFocus() {
+    this.setData({ noteEditing: true });
+  },
+
+  onNoteBlur() {
+    this.setData({ noteEditing: false, keyboardHeight: 0 });
   },
 
   onPullDownRefresh() {
@@ -124,15 +152,20 @@ Page({
       editing: note,
       noteDraft: note.content || "",
       noteSaving: false,
+      noteEditing: false,
+      keyboardHeight: 0,
     });
   },
 
   closeNote() {
     if (this.data.noteSaving) return;
+    if (wx.hideKeyboard) wx.hideKeyboard({ fail() {} });
     this.setData({
       noteOpen: false,
       editing: null,
       noteDraft: "",
+      keyboardHeight: 0,
+      noteEditing: false,
     });
   },
 
@@ -151,6 +184,7 @@ Page({
       api.deleteNote(note.id).then(
         () => {
           const items = this.data.items.filter((item) => item.id !== note.id);
+          if (wx.hideKeyboard) wx.hideKeyboard({ fail() {} });
           this.setData({
             items,
             total: Math.max(0, this.data.total - 1),
@@ -158,6 +192,8 @@ Page({
             editing: null,
             noteDraft: "",
             noteSaving: false,
+            keyboardHeight: 0,
+            noteEditing: false,
           });
           wx.showToast({ title: "笔记已删除", icon: "none" });
         },
@@ -179,6 +215,7 @@ Page({
           content: res.content,
           updated_at: res.updated_at,
         });
+        if (wx.hideKeyboard) wx.hideKeyboard({ fail() {} });
         this.setData({
           items: this.data.items.map((item) =>
             item.id === note.id ? updated : item,
@@ -187,6 +224,8 @@ Page({
           editing: null,
           noteDraft: "",
           noteSaving: false,
+          keyboardHeight: 0,
+          noteEditing: false,
         });
         wx.showToast({ title: "笔记已保存", icon: "none" });
       },

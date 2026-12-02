@@ -299,6 +299,7 @@ def next_card(
     min_stars: int = Query(default=0, ge=0, le=5),
     client: Optional[str] = Query(default=None),
     limit: int = Query(default=1, ge=1, le=20),
+    start_concept_id: Optional[str] = Query(default=None),
     db: Session = Depends(get_db),
     store: ContentStore = Depends(get_store),
     user: User = Depends(get_current_user),
@@ -375,10 +376,16 @@ def next_card(
     )
 
     due_ids = set(due)
+    new_ids = set(new)
     chosen_ids = due[:limit]
     remaining = limit - len(chosen_ids)
     if remaining > 0 and new and new_remaining > 0:
         chosen_ids.extend(new[: min(remaining, new_remaining)])
+    if start_concept_id and start_concept_id in known_ids:
+        chosen_ids = [start_concept_id] + [
+            concept_id for concept_id in chosen_ids if concept_id != start_concept_id
+        ]
+        chosen_ids = chosen_ids[:limit]
 
     details = {
         item["cluster_id"]: item
@@ -390,7 +397,12 @@ def next_card(
         if detail is None:
             continue
         payload = _card_payload(detail, reviews.get(concept_id))
-        payload["queue_reason"] = "due" if concept_id in due_ids else "new"
+        if concept_id in due_ids:
+            payload["queue_reason"] = "due"
+        elif concept_id in new_ids:
+            payload["queue_reason"] = "new"
+        else:
+            payload["queue_reason"] = "shared"
         cards.append(payload)
     card = cards[0] if cards else None
     reason = card["queue_reason"] if card else None

@@ -214,6 +214,7 @@ def get_deck(
 @router.get("/next")
 def next_card(
     limit: int = Query(default=1, ge=1, le=20),
+    start_id: Optional[str] = Query(default=None),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
@@ -240,14 +241,25 @@ def next_card(
 
     due.sort(key=lambda card: as_utc(card.next_due_at) if card.next_due_at else now)
     due_ids = {card.id for card in due}
+    new_ids = {card.id for card in new}
     chosen = due[:limit]
     remaining = limit - len(chosen)
     if remaining > 0 and new:
         chosen.extend(new[:remaining])
+    if start_id:
+        pinned = next((card for card in cards if card.id == start_id), None)
+        if pinned is not None:
+            chosen = [pinned] + [card for card in chosen if card.id != start_id]
+            chosen = chosen[:limit]
     payloads = []
     for card in chosen:
         payload = _study_payload(card)
-        payload["queue_reason"] = "due" if card.id in due_ids else "new"
+        if card.id in due_ids:
+            payload["queue_reason"] = "due"
+        elif card.id in new_ids:
+            payload["queue_reason"] = "new"
+        else:
+            payload["queue_reason"] = "shared"
         payloads.append(payload)
     future_due = sorted(
         as_utc(card.next_due_at)

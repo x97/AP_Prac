@@ -186,15 +186,23 @@
     </view>
   </block>
 
-  <view wx:if="{{noteOpen}}" class="note-editor-mask" catchtap="cancelNote">
-    <view class="note-editor" catchtap="noop">
+  <view
+    wx:if="{{noteOpen}}"
+    class="note-editor-mask {{noteEditing ? 'is-editing' : ''}}"
+    style="bottom: {{keyboardHeight}}px;"
+    catchtap="cancelNote"
+  >
+    <view class="note-editor {{noteEditing ? 'is-editing' : ''}}" catchtap="noop">
       <textarea
         class="note-editor-input"
         value="{{noteDraft}}"
         bindinput="onNoteInput"
+        bindfocus="onNoteFocus"
+        bindblur="onNoteBlur"
         placeholder="记下这个词的联想、例句或易错点…"
         maxlength="20000"
         focus="{{noteOpen}}"
+        adjust-position="{{false}}"
         show-confirm-bar="{{false}}"
       ></textarea>
       <view class="note-editor-actions">

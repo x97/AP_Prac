@@ -43,6 +43,8 @@ Page({
     noteSaving: false,
     noteOpen: false,
     noteLoaded: false,
+    keyboardHeight: 0,
+    noteEditing: false,
     cardSettling: false,
     cardLeaving: false,
     swipeHint: "",
@@ -58,6 +60,12 @@ Page({
 
   onLoad(options) {
     share.enable();
+    this.startCardId =
+      options && options.card_id ? String(options.card_id) : "";
+    this.keyboardHandler = (res) => this.onKeyboardHeightChange(res);
+    if (wx.onKeyboardHeightChange) {
+      wx.onKeyboardHeightChange(this.keyboardHandler);
+    }
     this.custom = Boolean(options && options.mode === "custom");
     this.units = app.globalData.studyUnits || [];
     this.demoCards = [];
@@ -107,6 +115,9 @@ Page({
   },
 
   onUnload() {
+    if (this.keyboardHandler && wx.offKeyboardHeightChange) {
+      wx.offKeyboardHeightChange(this.keyboardHandler);
+    }
     if (this.settleTimer) {
       clearTimeout(this.settleTimer);
       this.settleTimer = null;
@@ -119,8 +130,8 @@ Page({
     const silent = Boolean(opts.silent);
     if (!silent) this.setData({ loading: true, error: "" });
     const loader = this.custom
-      ? api.getCustomNext(PREFETCH_BATCH)
-      : api.getNext(this.units, 0, PREFETCH_BATCH);
+      ? api.getCustomNext(PREFETCH_BATCH, this.startCardId)
+      : api.getNext(this.units, 0, PREFETCH_BATCH, this.startCardId);
     return loader.then(
       (queue) => {
         const nextQueue = { ...EMPTY_QUEUE, ...queue };
@@ -133,6 +144,7 @@ Page({
               ? [queue.card]
               : [];
         this.pendingCards = cards.slice(1);
+        this.startCardId = "";
         this.setData({
           loading: false,
           queue: nextQueue,
@@ -652,6 +664,7 @@ Page({
 
   resetNote() {
     this.noteRequestId = (this.noteRequestId || 0) + 1;
+    if (wx.hideKeyboard) wx.hideKeyboard({ fail() {} });
     this.setData({
       noteContent: "",
       noteDraft: "",
@@ -659,7 +672,25 @@ Page({
       noteSaving: false,
       noteOpen: false,
       noteLoaded: false,
+      keyboardHeight: 0,
+      noteEditing: false,
     });
+  },
+
+  onKeyboardHeightChange(event) {
+    const height = Math.max(0, Number((event && event.height) || 0));
+    this.setData({
+      keyboardHeight: height,
+      noteEditing: height > 0 ? this.data.noteEditing : false,
+    });
+  },
+
+  onNoteFocus() {
+    this.setData({ noteEditing: true });
+  },
+
+  onNoteBlur() {
+    this.setData({ noteEditing: false, keyboardHeight: 0 });
   },
 
   loadNoteMap() {
@@ -722,13 +753,18 @@ Page({
     this.setData({
       noteOpen: true,
       noteDraft: this.data.noteContent || "",
+      noteEditing: true,
+      keyboardHeight: 0,
     });
   },
 
   cancelNote() {
+    if (wx.hideKeyboard) wx.hideKeyboard({ fail() {} });
     this.setData({
       noteOpen: false,
       noteDraft: this.data.noteContent || "",
+      keyboardHeight: 0,
+      noteEditing: false,
     });
   },
 
@@ -746,10 +782,13 @@ Page({
     if (!content) {
       const noteId = this.data.noteId;
       if (!noteId) {
+        if (wx.hideKeyboard) wx.hideKeyboard({ fail() {} });
         this.setData({
           noteOpen: false,
           noteContent: "",
           noteDraft: "",
+          keyboardHeight: 0,
+          noteEditing: false,
         });
         return;
       }
@@ -758,12 +797,15 @@ Page({
         () => {
           if (this.data.card && this.data.card.concept_id === conceptId) {
             if (this.noteMap) delete this.noteMap[conceptId];
+            if (wx.hideKeyboard) wx.hideKeyboard({ fail() {} });
             this.setData({
               noteId: "",
               noteContent: "",
               noteDraft: "",
               noteSaving: false,
               noteOpen: false,
+              keyboardHeight: 0,
+              noteEditing: false,
             });
             wx.showToast({ title: "笔记已清空", icon: "none" });
           }
@@ -784,12 +826,15 @@ Page({
         if (this.data.card && this.data.card.concept_id === conceptId) {
           if (!this.noteMap) this.noteMap = {};
           this.noteMap[conceptId] = { id: res.id, content };
+          if (wx.hideKeyboard) wx.hideKeyboard({ fail() {} });
           this.setData({
             noteId: res.id,
             noteContent: content,
             noteDraft: content,
             noteSaving: false,
             noteOpen: false,
+            keyboardHeight: 0,
+            noteEditing: false,
           });
           wx.showToast({ title: "笔记已保存", icon: "none" });
         }
@@ -864,10 +909,26 @@ Page({
   },
 
   onShareAppMessage() {
+    const card = this.data.card;
+    if (!this.custom && !this.data.offline && card && !this.data.done) {
+      return {
+        title: `PsyPrac 单词卡｜${card.term}`,
+        path: `/pages/study/index?card_id=${encodeURIComponent(card.concept_id)}`,
+        imageUrl: "/assets/brand/share-cover.png",
+      };
+    }
     return share.appMessage();
   },
 
   onShareTimeline() {
+    const card = this.data.card;
+    if (!this.custom && !this.data.offline && card && !this.data.done) {
+      return {
+        title: `PsyPrac 单词卡｜${card.term}`,
+        query: `card_id=${encodeURIComponent(card.concept_id)}`,
+        imageUrl: "/assets/brand/share-cover.png",
+      };
+    }
     return share.timeline();
   },
 });

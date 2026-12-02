@@ -2190,6 +2190,21 @@ def test_miniprogram_next_prefetches_multiple_cards(client):
     assert single["card"]["concept_id"] == single["cards"][0]["concept_id"]
 
 
+def test_flashcard_next_can_pin_a_shared_card(client):
+    login(client)
+    deck = client.get(
+        "/api/v1/flashcards/next?client=miniprogram&limit=5"
+    ).json()
+    target = deck["cards"][-1]["concept_id"]
+    pinned = client.get(
+        "/api/v1/flashcards/next",
+        params={"client": "miniprogram", "limit": 5, "start_concept_id": target},
+    ).json()
+    assert pinned["card"]["concept_id"] == target
+    ids = [card["concept_id"] for card in pinned["cards"]]
+    assert len(ids) == len(set(ids)) == 5
+
+
 def test_flashcard_continuous_queue(client):
     login(client)
     first = client.get("/api/v1/flashcards/next")
