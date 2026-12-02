@@ -5,6 +5,11 @@ const WEEKDAYS = ["一", "二", "三", "四", "五", "六", "日"];
 const POSTER_WIDTH = 600;
 const POSTER_HEIGHT = 840;
 const POSTER_BAR_HEIGHT = 168;
+const SHARE_WIDTH = 600;
+const SHARE_HEIGHT = 480;
+const SHARE_CANVAS_HEIGHT = 600;
+const SHARE_TOP = (SHARE_CANVAS_HEIGHT - SHARE_HEIGHT) / 2;
+const SHARE_FOOTER_HEIGHT = 88;
 const QR_SRC = "/assets/images/miniapp-qr-circle.png";
 
 function pad2(value) {
@@ -221,6 +226,7 @@ Page({
           monthEnterClass: "",
           monthLeaveClass: "",
         });
+        this.queueShareCover();
       },
       (err) => {
         if (err && err.authRequired) {
@@ -294,6 +300,7 @@ Page({
       monthEnterClass: delta > 0 ? "enter-next" : "enter-prev",
       monthLeaveClass: delta > 0 ? "leave-next" : "leave-prev",
     });
+    this.queueShareCover();
     if (this.monthTimer) clearTimeout(this.monthTimer);
     this.monthTimer = setTimeout(() => {
       this.monthTimer = null;
@@ -561,11 +568,234 @@ Page({
     });
   },
 
+  queueShareCover() {
+    const month = this.data.currentMonth;
+    if (!month || this.data.loading) return;
+    const key = [
+      month.key,
+      month.activeDays,
+      month.bestStreak,
+      this.data.totalDays,
+    ].join(":");
+    if (key === this.shareCoverKey && this.shareCoverPath) return;
+    if (this.shareCoverTimer) clearTimeout(this.shareCoverTimer);
+    this.shareCoverTimer = setTimeout(() => {
+      this.shareCoverTimer = null;
+      this.drawShareCover(key);
+    }, 120);
+  },
+
+  drawShareCover(key) {
+    const month = this.data.currentMonth;
+    if (!month) return;
+    const token = (this.shareCoverToken || 0) + 1;
+    this.shareCoverToken = token;
+    this.shareCoverPath = "";
+    this.shareTimelinePath = "";
+
+    const ctx = wx.createCanvasContext("shareCanvas", this);
+    const footerTop = SHARE_HEIGHT - SHARE_FOOTER_HEIGHT;
+
+    ctx.setFillStyle("#F7F6F2");
+    ctx.fillRect(0, 0, SHARE_WIDTH, SHARE_CANVAS_HEIGHT);
+    ctx.save();
+    ctx.translate(0, SHARE_TOP);
+
+    ctx.setFillStyle("#EDF1FF");
+    ctx.beginPath();
+    ctx.arc(562, 52, 74, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.setTextAlign("left");
+    ctx.setFillStyle("#6B7280");
+    ctx.setFontSize(15);
+    ctx.fillText("PSYPRAC · AP PSYCHOLOGY", 32, 40);
+
+    ctx.setFillStyle("#1C1F24");
+    ctx.setFontSize(46);
+    ctx.fillText(`${month.month}月`, 30, 96);
+
+    ctx.setFillStyle("#9AA1AC");
+    ctx.setFontSize(14);
+    ctx.fillText(`单词卡打卡 · ${month.year}`, 32, 120);
+
+    ctx.setStrokeStyle("#E3E9F8");
+    ctx.setLineWidth(1);
+    ctx.beginPath();
+    ctx.moveTo(32, 138);
+    ctx.lineTo(264, 138);
+    ctx.stroke();
+
+    const drawStat = (label, value, labelY, numberY) => {
+      ctx.setFillStyle("#5D78B8");
+      ctx.setFontSize(13);
+      ctx.fillText(label, 32, labelY);
+      ctx.setFillStyle("#2F5BE8");
+      ctx.setFontSize(40);
+      const text = String(value);
+      ctx.fillText(text, 32, numberY);
+      const width = ctx.measureText(text).width;
+      ctx.setFillStyle("#3F5F9E");
+      ctx.setFontSize(14);
+      ctx.fillText("天", 32 + width + 8, numberY);
+    };
+    drawStat("连续打卡", month.bestStreak, 166, 206);
+    drawStat("本月打卡", month.activeDays, 250, 290);
+
+    ctx.setFillStyle("#9AA1AC");
+    ctx.setFontSize(12);
+    ctx.fillText(`累计打卡 ${Number(this.data.totalDays || 0)} 天`, 32, 322);
+
+    const gridX = 300;
+    const cellW = 39;
+    const gridTop = 176;
+    const rowH = 30;
+    ctx.setTextAlign("center");
+    ctx.setFillStyle("#9AA1AC");
+    ctx.setFontSize(11);
+    WEEKDAYS.forEach((label, index) => {
+      ctx.fillText(label, gridX + cellW / 2 + index * cellW, 158);
+    });
+
+    month.cells.forEach((cell, index) => {
+      if (cell.blank) return;
+      const col = index % 7;
+      const row = Math.floor(index / 7);
+      const cx = gridX + col * cellW + cellW / 2;
+      const cy = gridTop + row * rowH + 15;
+      if (cell.active) {
+        ctx.setFillStyle("#2F5BE8");
+        ctx.beginPath();
+        ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.setFillStyle("#FFFFFF");
+        ctx.setFontSize(11);
+        ctx.fillText(String(cell.day), cx, cy + 4);
+      } else {
+        ctx.setFillStyle(cell.future ? "#C9CDD4" : "#6B7280");
+        ctx.setFontSize(11);
+        ctx.fillText(String(cell.day), cx, cy + 4);
+      }
+      if (cell.today) {
+        ctx.setStrokeStyle(cell.active ? "#FFFFFF" : "#2F5BE8");
+        ctx.setLineWidth(1.5);
+        ctx.beginPath();
+        ctx.arc(cx, cy, cell.active ? 13.5 : 14, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    });
+    ctx.setTextAlign("left");
+
+    const gradient = ctx.createLinearGradient(
+      0,
+      SHARE_HEIGHT,
+      0,
+      footerTop,
+    );
+    gradient.addColorStop(0, "#2F5BE8");
+    gradient.addColorStop(0.55, "#4F7BF0");
+    gradient.addColorStop(1, "#B7D0FF");
+    ctx.setFillStyle(gradient);
+    ctx.fillRect(0, footerTop, SHARE_WIDTH, SHARE_FOOTER_HEIGHT);
+
+    ctx.setFillStyle("rgba(255, 255, 255, 0.12)");
+    ctx.beginPath();
+    ctx.arc(56, footerTop + 20, 58, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(520, SHARE_HEIGHT - 8, 48, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.setFillStyle("#102A6B");
+    ctx.setFontSize(22);
+    ctx.fillText("PsyPrac词汇助手", 32, footerTop + 38);
+
+    ctx.font = "bold 14px sans-serif";
+    ctx.setFillStyle("#FFFFFF");
+    ctx.fillText("专注心理学", 32, footerTop + 62);
+
+    ctx.setTextAlign("right");
+    ctx.font = "normal 13px sans-serif";
+    ctx.setFillStyle("#102A6B");
+    ctx.fillText("打开小程序，一起打卡", 568, footerTop + 62);
+    ctx.setTextAlign("left");
+    ctx.restore();
+
+    ctx.draw(false, () => {
+      setTimeout(() => {
+        wx.canvasToTempFilePath(
+          {
+            canvasId: "shareCanvas",
+            x: 0,
+            y: SHARE_TOP,
+            width: SHARE_WIDTH,
+            height: SHARE_HEIGHT,
+            destWidth: SHARE_WIDTH * 2,
+            destHeight: SHARE_HEIGHT * 2,
+            success: (res) => {
+              if (this.shareCoverToken !== token) return;
+              this.shareCoverPath = res.tempFilePath;
+              this.shareCoverKey = key;
+            },
+            fail: () => {
+              if (this.shareCoverToken !== token) return;
+              this.shareCoverPath = "";
+            },
+          },
+          this,
+        );
+        wx.canvasToTempFilePath(
+          {
+            canvasId: "shareCanvas",
+            x: 0,
+            y: 0,
+            width: SHARE_WIDTH,
+            height: SHARE_CANVAS_HEIGHT,
+            destWidth: SHARE_WIDTH * 2,
+            destHeight: SHARE_CANVAS_HEIGHT * 2,
+            success: (res) => {
+              if (this.shareCoverToken !== token) return;
+              this.shareTimelinePath = res.tempFilePath;
+            },
+            fail: () => {
+              if (this.shareCoverToken !== token) return;
+              this.shareTimelinePath = "";
+            },
+          },
+          this,
+        );
+      }, 60);
+    });
+  },
+
+  shareTitle(month) {
+    if (!month) return "";
+    return `${month.year}年${month.month}月打卡 ${month.activeDays} 天｜连续 ${month.bestStreak} 天`;
+  },
+
+  onUnload() {
+    if (this.shareCoverTimer) clearTimeout(this.shareCoverTimer);
+    if (this.monthTimer) clearTimeout(this.monthTimer);
+  },
+
   onShareAppMessage() {
-    return share.appMessage();
+    const base = share.appMessage();
+    const month = this.data.currentMonth;
+    return {
+      ...base,
+      title: this.shareTitle(month) || base.title,
+      imageUrl: this.shareCoverPath || base.imageUrl,
+    };
   },
 
   onShareTimeline() {
-    return share.timeline();
+    const base = share.timeline();
+    const month = this.data.currentMonth;
+    return {
+      ...base,
+      title: this.shareTitle(month) || base.title,
+      imageUrl:
+        this.shareTimelinePath || this.shareCoverPath || base.imageUrl,
+    };
   },
 });

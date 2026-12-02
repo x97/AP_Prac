@@ -95,4 +95,9 @@
     class="poster-canvas"
     style="width: 600px; height: 840px;"
   ></canvas>
+  <canvas
+    canvas-id="shareCanvas"
+    class="share-canvas"
+    style="width: 600px; height: 600px;"
+  ></canvas>
 </view>

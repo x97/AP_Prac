@@ -310,6 +310,7 @@
 }
 
 .poster-canvas,
+.share-canvas,
 .poster-qr-source {
   position: fixed;
   top: 0;
@@ -321,6 +322,11 @@
 .poster-canvas {
   width: 600px;
   height: 840px;
+}
+
+.share-canvas {
+  width: 600px;
+  height: 600px;
 }
 
 .poster-qr-source {
