@@ -526,7 +526,7 @@ page {
 .note-editor.is-editing .note-editor-input {
   flex: 1;
   height: 0;
-  min-height: 0;
+  min-height: 220rpx;
 }
 
 .note-editor-input {
