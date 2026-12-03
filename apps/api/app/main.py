@@ -13,7 +13,9 @@ from sqlalchemy import text
 
 from app.api.v1 import (
     admin,
+    admin_classes,
     admin_graph,
+    admin_media,
     admin_plans,
     admin_qa,
     assets,
@@ -23,6 +25,7 @@ from app.api.v1 import (
     custom_flashcards,
     flashcards,
     me,
+    media,
     practice,
     qa,
     study_calendar,
@@ -177,9 +180,12 @@ app.include_router(flashcards.router, prefix="/api/v1")
 app.include_router(custom_flashcards.router, prefix="/api/v1")
 app.include_router(admin.router, prefix="/api/v1")
 app.include_router(admin_graph.router, prefix="/api/v1")
+app.include_router(admin_media.router, prefix="/api/v1")
+app.include_router(admin_classes.router, prefix="/api/v1")
 app.include_router(admin_plans.router, prefix="/api/v1")
 app.include_router(admin_qa.router, prefix="/api/v1")
 app.include_router(study_calendar.router, prefix="/api/v1")
 app.include_router(qa.router, prefix="/api/v1")
 app.include_router(me.router, prefix="/api/v1")
 app.include_router(assets.router)
+app.include_router(media.router)

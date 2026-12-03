@@ -33,8 +33,10 @@ from app.api.v1.schemas import (
     ConceptPatch,
     KnowledgePointPatch,
     PaperPatch,
+    QuestionMediaPatch,
     QuestionNotePatch,
     QuestionPatch,
+    QuestionPlacementPatch,
     QuestionReportUpdate,
     QuestionStarsPatch,
 )
@@ -473,6 +475,7 @@ def admin_students(
             .where(
                 StudyPlanAssignment.user_id.in_(user_ids),
                 StudyPlanAssignment.status == "active",
+                StudyPlanAssignment.visible.is_(True),
             )
             .order_by(StudyPlanAssignment.created_at.desc())
         ).all()
@@ -970,7 +973,14 @@ def admin_question_detail(
     question = admin_content.get_question(question_id, subject_id=subject_id)
     if not question:
         raise AppError(404, "QUESTION_NOT_FOUND", "题目不存在")
-    return _attach_admin_question_meta(db, subject_id, question)
+    result = _attach_admin_question_meta(db, subject_id, question)
+    result["placement"] = admin_content.get_question_placement(
+        question_id, subject_id=subject_id
+    )
+    result["media_overrides"] = admin_content_edits.get_question_media_overrides(
+        db, question_id, subject_id
+    )
+    return result
 
 
 @router.get("/content/knowledge/concepts")
@@ -1101,6 +1111,103 @@ def admin_update_question(
     if not question:
         raise AppError(404, "QUESTION_NOT_FOUND", "题目不存在")
     return _attach_admin_question_meta(db, subject_id, question)
+
+
+@router.put("/content/questions/{question_id}/media/{role}")
+def admin_set_question_media(
+    question_id: str,
+    role: str,
+    body: QuestionMediaPatch,
+    request: Request,
+    subject: Optional[str] = None,
+    db: Session = Depends(get_db),
+    admin: AdminUser = Depends(require_admin_roles("super_admin", "content_editor")),
+):
+    subject_id = _admin_subject(subject)
+    overrides = admin_content_edits.set_question_media(
+        db,
+        admin,
+        question_id,
+        role,
+        path=body.path,
+        title=body.title,
+        subject_id=subject_id,
+    )
+    record_audit(
+        db,
+        admin,
+        "content.question.media.update",
+        target_type="question",
+        target_id=question_id,
+        detail={"subject_id": subject_id, "role": role, "path": body.path},
+        request=request,
+    )
+    db.commit()
+    admin_content_edits.refresh_content(db, subject_id)
+    return {"ok": True, "media_overrides": overrides}
+
+
+@router.delete("/content/questions/{question_id}/media/{role}")
+def admin_delete_question_media(
+    question_id: str,
+    role: str,
+    request: Request,
+    subject: Optional[str] = None,
+    db: Session = Depends(get_db),
+    admin: AdminUser = Depends(require_admin_roles("super_admin", "content_editor")),
+):
+    subject_id = _admin_subject(subject)
+    overrides = admin_content_edits.delete_question_media(
+        db, admin, question_id, role, subject_id=subject_id
+    )
+    record_audit(
+        db,
+        admin,
+        "content.question.media.delete",
+        target_type="question",
+        target_id=question_id,
+        detail={"subject_id": subject_id, "role": role},
+        request=request,
+    )
+    db.commit()
+    admin_content_edits.refresh_content(db, subject_id)
+    return {"ok": True, "media_overrides": overrides}
+
+
+@router.put("/content/questions/{question_id}/placement")
+def admin_set_question_placement(
+    question_id: str,
+    body: QuestionPlacementPatch,
+    request: Request,
+    subject: Optional[str] = None,
+    db: Session = Depends(get_db),
+    admin: AdminUser = Depends(require_admin_roles("super_admin", "content_editor")),
+):
+    subject_id = _admin_subject(subject)
+    placement = admin_content_edits.set_question_placement(
+        db,
+        admin,
+        question_id,
+        unit_id=body.unit_id,
+        topic_id=body.topic_id,
+        subject_id=subject_id,
+    )
+    record_audit(
+        db,
+        admin,
+        "content.question.placement.update",
+        target_type="question",
+        target_id=question_id,
+        detail={
+            "subject_id": subject_id,
+            "unit_id": body.unit_id,
+            "topic_id": body.topic_id,
+        },
+        request=request,
+    )
+    db.commit()
+    admin_content_edits.refresh_content(db, subject_id)
+    return {"ok": True, "placement": placement}
 
 
 @router.patch("/content/questions/{question_id}/stars")

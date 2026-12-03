@@ -70,6 +70,7 @@ const NAV_GROUPS: NavGroup[] = [
     icon: Users,
     items: [
       { href: "/students", label: "学生" },
+      { href: "/classes", label: "班级" },
       { href: "/study-plans", label: "学习计划" },
       { href: "/homeworks", label: "课堂作业" },
     ],

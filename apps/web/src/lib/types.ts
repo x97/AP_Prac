@@ -850,6 +850,7 @@ export type StudyHomeworkBlock = {
   plan_color: string;
   task_title: string;
   study_date: string;
+  note: string;
   task_completed: boolean;
   next_task: { id: string; title: string; study_date: string } | null;
 };

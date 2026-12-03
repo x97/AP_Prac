@@ -10,11 +10,14 @@ from sqlalchemy.orm import Session
 from app.content.store import ContentStore
 from app.core.errors import AppError
 from app.core.time import shanghai_date, utcnow
+from app.services import rich_text
 from app.users.models import (
+    ClassPlanAssignment,
     ClassroomHomework,
     ClassroomHomeworkQuestion,
     PracticeSession,
     PracticeSessionQuestion,
+    StudentClass,
     StudyPlan,
     StudyPlanAssignment,
     StudyPlanItem,
@@ -284,10 +287,13 @@ def _materialize_tasks(
     items: list[dict[str, Any]],
     homeworks: dict[str, ClassroomHomework],
     schedule: dict[str, Any],
+    study_dates: Optional[list[date]] = None,
 ) -> int:
     from collections import Counter
 
-    day_indexes = distribute_item_indexes(len(items), schedule["total_days"])
+    dates = list(study_dates or [])
+    total_days = len(dates) if dates else int(schedule["total_days"])
+    day_indexes = distribute_item_indexes(len(items), total_days)
     seen_per_day: Counter[int] = Counter()
     total_questions = 0
     for item, day_index in zip(items, day_indexes):
@@ -295,6 +301,11 @@ def _materialize_tasks(
         day_position = seen_per_day[day_index]
         seen_per_day[day_index] += 1
         total_questions += int(homework.question_count or 0)
+        study_date = (
+            dates[day_index]
+            if dates
+            else assignment.start_date + timedelta(days=day_index)
+        )
         db.add(
             StudyPlanTask(
                 assignment_id=assignment.id,
@@ -303,7 +314,7 @@ def _materialize_tasks(
                 plan_item_id=str(item["id"]),
                 homework_id=homework.id,
                 day_index=day_index,
-                study_date=assignment.start_date + timedelta(days=day_index),
+                study_date=study_date,
                 sort_order=day_position,
                 plan_title=plan.title,
                 plan_version=plan.version,
@@ -311,7 +322,7 @@ def _materialize_tasks(
                 item_title=str(item.get("title") or homework.title),
                 homework_version=homework.version,
                 homework_title=homework.title,
-                note=homework.note or "",
+                note=(homework.note or "") if homework.note_visible else "",
                 unit_id=homework.unit_id,
                 unit_title=homework.unit_title,
                 topic_id=homework.topic_id,
@@ -431,8 +442,12 @@ def _backlog_tasks(
         select(StudyPlanTask)
         .where(
             StudyPlanTask.user_id == user.id,
-            StudyPlanTask.plan_id.in_(
-                select(StudyPlan.id).where(StudyPlan.subject_id == subject_id)
+            StudyPlanTask.assignment_id.in_(
+                select(StudyPlanAssignment.id).where(
+                    StudyPlanAssignment.user_id == user.id,
+                    StudyPlanAssignment.subject_id == subject_id,
+                    StudyPlanAssignment.visible.is_(True),
+                )
             ),
             StudyPlanTask.study_date <= today,
             StudyPlanTask.status == "pending",
@@ -462,7 +477,7 @@ def _backlog_tasks(
                 "plan_color": task.plan_color,
                 "homework_id": task.homework_id,
                 "homework_title": task.homework_title,
-                "note": task.note,
+                "note": rich_text.sign_media_html(task.note),
                 "unit_id": task.unit_id,
                 "unit_title": task.unit_title,
                 "topic_id": task.topic_id,
@@ -496,6 +511,7 @@ def calendar_month(
             StudyPlanAssignment.user_id == user.id,
             StudyPlanAssignment.subject_id == subject_id,
             StudyPlanAssignment.status.in_(("active", "completed")),
+            StudyPlanAssignment.visible.is_(True),
         )
         .order_by(StudyPlanAssignment.created_at)
     ).all()
@@ -507,9 +523,7 @@ def calendar_month(
         select(StudyPlanTask)
         .where(
             StudyPlanTask.user_id == user.id,
-            StudyPlanTask.plan_id.in_(
-                select(StudyPlan.id).where(StudyPlan.subject_id == subject_id)
-            ),
+            StudyPlanTask.assignment_id.in_(assignment_ids),
             StudyPlanTask.study_date >= month_start,
             StudyPlanTask.study_date <= month_end,
             StudyPlanTask.cancelled_at.is_(None),
@@ -580,6 +594,7 @@ def calendar_month(
         .where(
             StudyPlanAssignment.user_id == user.id,
             StudyPlanAssignment.subject_id == subject_id,
+            StudyPlanAssignment.visible.is_(True),
         )
         .limit(1)
     )
@@ -590,8 +605,12 @@ def calendar_month(
             func.min(StudyPlanTask.study_date),
         ).where(
             StudyPlanTask.user_id == user.id,
-            StudyPlanTask.plan_id.in_(
-                select(StudyPlan.id).where(StudyPlan.subject_id == subject_id)
+            StudyPlanTask.assignment_id.in_(
+                select(StudyPlanAssignment.id).where(
+                    StudyPlanAssignment.user_id == user.id,
+                    StudyPlanAssignment.subject_id == subject_id,
+                    StudyPlanAssignment.visible.is_(True),
+                )
             ),
             StudyPlanTask.status == "pending",
             StudyPlanTask.cancelled_at.is_(None),
@@ -621,8 +640,12 @@ def day_detail(db: Session, user: User, subject_id: str, day: date) -> dict[str,
             StudyPlanTask.user_id == user.id,
             StudyPlanTask.study_date == day,
             StudyPlanTask.cancelled_at.is_(None),
-            StudyPlanTask.plan_id.in_(
-                select(StudyPlan.id).where(StudyPlan.subject_id == subject_id)
+            StudyPlanTask.assignment_id.in_(
+                select(StudyPlanAssignment.id).where(
+                    StudyPlanAssignment.user_id == user.id,
+                    StudyPlanAssignment.subject_id == subject_id,
+                    StudyPlanAssignment.visible.is_(True),
+                )
             ),
         )
         .order_by(StudyPlanTask.sort_order)
@@ -666,7 +689,7 @@ def day_detail(db: Session, user: User, subject_id: str, day: date) -> dict[str,
             "title": task.item_title,
             "homework_id": task.homework_id,
             "homework_title": task.homework_title,
-            "note": task.note,
+            "note": rich_text.sign_media_html(task.note),
             "unit_id": task.unit_id,
             "unit_title": task.unit_title,
             "topic_id": task.topic_id,
@@ -722,7 +745,11 @@ def _task_for_user(db: Session, user: User, task_id: str) -> StudyPlanTask:
 
 def _assignment_for_task(db: Session, task: StudyPlanTask) -> StudyPlanAssignment:
     assignment = db.get(StudyPlanAssignment, task.assignment_id)
-    if assignment is None or assignment.user_id != task.user_id:
+    if (
+        assignment is None
+        or assignment.user_id != task.user_id
+        or not assignment.visible
+    ):
         raise AppError(404, "ASSIGNMENT_NOT_FOUND", "学习计划不存在")
     return assignment
 
@@ -991,6 +1018,8 @@ def cancel_assignment(
     assignment: StudyPlanAssignment,
     admin_id: Optional[str],
     reason: Optional[str] = None,
+    *,
+    commit: bool = True,
 ) -> dict[str, Any]:
     if assignment.status == "cancelled":
         return {"id": assignment.id, "status": "cancelled", "already": True}
@@ -1013,7 +1042,10 @@ def cancel_assignment(
         task.cancelled_at = now
         if task.status == "pending":
             task.status = "cancelled"
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
     return {"id": assignment.id, "status": "cancelled", "already": False}
 
 
@@ -1074,6 +1106,7 @@ def list_plans(
                 .where(
                     StudyPlanAssignment.plan_id.in_(ids),
                     StudyPlanAssignment.status == "active",
+                    StudyPlanAssignment.visible.is_(True),
                 )
                 .group_by(StudyPlanAssignment.plan_id)
             ).all()
@@ -1108,6 +1141,7 @@ def get_plan(db: Session, plan_id: str, subject_id: str) -> dict[str, Any]:
         select(func.count(StudyPlanAssignment.id)).where(
             StudyPlanAssignment.plan_id == plan.id,
             StudyPlanAssignment.status == "active",
+            StudyPlanAssignment.visible.is_(True),
         )
     ) or 0
     return payload
@@ -1268,7 +1302,12 @@ def delete_plan(db: Session, plan_id: str, subject_id: str) -> dict[str, Any]:
             StudyPlanAssignment.plan_id == plan.id
         )
     ) or 0
-    if used:
+    class_used = db.scalar(
+        select(func.count(ClassPlanAssignment.id)).where(
+            ClassPlanAssignment.plan_id == plan.id
+        )
+    ) or 0
+    if used or class_used:
         raise AppError(409, "PLAN_IN_USE", "计划已有指派记录，不能删除，请改为归档")
     db.execute(StudyPlanItem.__table__.delete().where(StudyPlanItem.plan_id == plan.id))
     db.delete(plan)
@@ -1331,6 +1370,13 @@ def list_assignments(
             )
         ).all()
     } if rows else {}
+    class_ids = {row.class_id for row in rows if row.class_id}
+    classes = {
+        row.id: row
+        for row in db.scalars(
+            select(StudentClass).where(StudentClass.id.in_(class_ids))
+        ).all()
+    } if class_ids else {}
     current_tasks = _first_pending_tasks(db, ids)
     overdue_days: dict[str, int] = {}
     if ids:
@@ -1360,6 +1406,10 @@ def list_assignments(
             "plan_id": row.plan_id,
             "plan_title": row.plan_title,
             "subject_id": row.subject_id,
+            "source": row.source,
+            "class_id": row.class_id,
+            "class_name": classes.get(row.class_id).name if row.class_id in classes else None,
+            "visible": row.visible,
             "student": _assignment_student_payload(user) if user else None,
             "start_date": row.start_date.isoformat(),
             "end_date": row.end_date.isoformat(),
@@ -1399,6 +1449,14 @@ def assignment_detail(db: Session, assignment_id: str) -> dict[str, Any]:
         "id": assignment.id,
         "plan_id": assignment.plan_id,
         "plan_title": assignment.plan_title,
+        "source": assignment.source,
+        "class_id": assignment.class_id,
+        "class_name": (
+            db.get(StudentClass, assignment.class_id).name
+            if assignment.class_id
+            else None
+        ),
+        "visible": assignment.visible,
         "student": _assignment_student_payload(user) if user else None,
         "start_date": assignment.start_date.isoformat(),
         "end_date": assignment.end_date.isoformat(),

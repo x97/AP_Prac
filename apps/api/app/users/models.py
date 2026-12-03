@@ -881,6 +881,9 @@ class ClassroomHomework(Base):
     subject_id: Mapped[str] = mapped_column(String(64), nullable=False)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     note: Mapped[Optional[str]] = mapped_column(Text)
+    note_visible: Mapped[bool] = mapped_column(
+        Boolean, default=True, nullable=False
+    )
     unit_id: Mapped[Optional[str]] = mapped_column(String(16))
     unit_title: Mapped[Optional[str]] = mapped_column(String(120))
     topic_id: Mapped[Optional[str]] = mapped_column(String(96))
@@ -970,6 +973,12 @@ class StudyPlanAssignment(Base):
         UniqueConstraint("user_id", "plan_id", "active_slot", name="uq_assignment_active"),
         Index("idx_study_assignment_user", "user_id", "status", "start_date"),
         Index("idx_study_assignment_plan", "plan_id", "status", "created_at"),
+        Index(
+            "uq_class_plan_user",
+            "class_plan_assignment_id",
+            "user_id",
+            unique=True,
+        ),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
@@ -978,6 +987,18 @@ class StudyPlanAssignment(Base):
     )
     user_id: Mapped[str] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    class_id: Mapped[Optional[str]] = mapped_column(
+        ForeignKey("classes.id", ondelete="SET NULL")
+    )
+    class_plan_assignment_id: Mapped[Optional[str]] = mapped_column(
+        ForeignKey("class_plan_assignments.id", ondelete="SET NULL")
+    )
+    visible: Mapped[bool] = mapped_column(
+        Boolean, default=True, nullable=False
+    )
+    source: Mapped[str] = mapped_column(
+        String(16), default="direct", nullable=False
     )
     assigned_by: Mapped[Optional[str]] = mapped_column(
         ForeignKey("admin_users.id", ondelete="SET NULL")
@@ -1074,6 +1095,121 @@ class StudyPlanTask(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
     )
+
+
+class StudentClass(Base):
+    __tablename__ = "classes"
+    __table_args__ = (
+        Index("idx_class_subject_status", "subject_id", "status", "updated_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    subject_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    note: Mapped[Optional[str]] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), default="active", nullable=False)
+    created_by: Mapped[Optional[str]] = mapped_column(
+        ForeignKey("admin_users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+
+class ClassMembership(Base):
+    __tablename__ = "class_memberships"
+    __table_args__ = (
+        UniqueConstraint("class_id", "user_id", name="uq_class_member"),
+        Index("idx_class_member_class_status", "class_id", "status"),
+        Index("idx_class_member_user_status", "user_id", "status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    class_id: Mapped[str] = mapped_column(
+        ForeignKey("classes.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    status: Mapped[str] = mapped_column(String(16), default="active", nullable=False)
+    joined_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+    removed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+
+class ClassPlanAssignment(Base):
+    __tablename__ = "class_plan_assignments"
+    __table_args__ = (
+        UniqueConstraint("class_id", "plan_id", "active_slot", name="uq_class_plan_active"),
+        Index("idx_class_plan_class_status", "class_id", "status", "created_at"),
+        Index("idx_class_plan_plan_status", "plan_id", "status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    class_id: Mapped[str] = mapped_column(
+        ForeignKey("classes.id", ondelete="CASCADE"), nullable=False
+    )
+    plan_id: Mapped[str] = mapped_column(
+        ForeignKey("study_plans.id", ondelete="RESTRICT"), nullable=False
+    )
+    subject_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    end_date: Mapped[date] = mapped_column(Date, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), default="active", nullable=False)
+    active_slot: Mapped[Optional[str]] = mapped_column(String(8), default="1")
+    assigned_by: Mapped[Optional[str]] = mapped_column(
+        ForeignKey("admin_users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+    cancelled_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    cancelled_by: Mapped[Optional[str]] = mapped_column(
+        ForeignKey("admin_users.id", ondelete="SET NULL")
+    )
+
+
+class ClassPlanDay(Base):
+    __tablename__ = "class_plan_days"
+    __table_args__ = (
+        UniqueConstraint(
+            "class_plan_assignment_id", "study_date", name="uq_class_plan_day"
+        ),
+        Index("idx_class_plan_day_order", "class_plan_assignment_id", "position"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    class_plan_assignment_id: Mapped[str] = mapped_column(
+        ForeignKey("class_plan_assignments.id", ondelete="CASCADE"), nullable=False
+    )
+    study_date: Mapped[date] = mapped_column(Date, nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class ClassPlanItem(Base):
+    __tablename__ = "class_plan_items"
+    __table_args__ = (
+        UniqueConstraint(
+            "class_plan_assignment_id", "plan_item_id", name="uq_class_plan_item"
+        ),
+        Index("idx_class_plan_item_order", "class_plan_assignment_id", "position"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    class_plan_assignment_id: Mapped[str] = mapped_column(
+        ForeignKey("class_plan_assignments.id", ondelete="CASCADE"), nullable=False
+    )
+    plan_item_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    homework_id: Mapped[str] = mapped_column(
+        ForeignKey("classroom_homeworks.id", ondelete="RESTRICT"), nullable=False
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    question_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
 
 class QaThread(Base):

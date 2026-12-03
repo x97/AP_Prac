@@ -17,6 +17,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useAdmin, useAdminSubject } from "@/components/AdminShell";
 import { QuestionPicker, type PickerQuestion } from "@/components/QuestionPicker";
 import { QuestionPreview } from "@/components/QuestionPreview";
+import { RichTextEditor } from "@/components/RichTextEditor";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api";
 import type {
   ClassroomHomeworkDetail,
@@ -42,6 +43,7 @@ export default function HomeworkEditorPage() {
 
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
+  const [noteVisible, setNoteVisible] = useState(true);
   const [unit, setUnit] = useState("");
   const [topic, setTopic] = useState("");
   const [questions, setQuestions] = useState<QuestionRow[]>([]);
@@ -72,6 +74,7 @@ export default function HomeworkEditorPage() {
         setOriginal(value);
         setTitle(value.title);
         setNote(value.note || "");
+        setNoteVisible(value.note_visible !== false);
         setUnit(value.unit_id || "");
         setTopic(value.topic_id || "");
         setQuestions(
@@ -151,6 +154,7 @@ export default function HomeworkEditorPage() {
       const body = {
         title: title.trim(),
         note,
+        note_visible: noteVisible,
         unit_id: unit,
         topic_id: topic,
         question_ids: questions
@@ -335,18 +339,31 @@ export default function HomeworkEditorPage() {
                   ))}
                 </select>
               </label>
-              <label className="block sm:col-span-2">
-                <span className="mb-1 block text-[11.5px] text-[var(--muted)]">
-                  备注
-                </span>
-                <textarea
-                  className="a-input min-h-[90px]"
+              <div className="block sm:col-span-2">
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                  <span className="block text-[11.5px] text-[var(--muted)]">
+                    备注
+                  </span>
+                  <label className="flex items-center gap-2 text-[11.5px] text-[var(--muted)]">
+                    <input
+                      type="checkbox"
+                      checked={noteVisible}
+                      disabled={!canEdit}
+                      onChange={(event) => setNoteVisible(event.target.checked)}
+                    />
+                    学生可见
+                    <span className="text-[10.5px] text-[var(--faint)]">
+                      {noteVisible ? "学生可在作业卡片查看" : "仅管理员可见"}
+                    </span>
+                  </label>
+                </div>
+                <RichTextEditor
                   value={note}
-                  onChange={(event) => setNote(event.target.value)}
-                  placeholder="给学生看的说明，例如：先复习神经元结构"
+                  onChange={setNote}
+                  subjectId={subjectId}
                   disabled={!canEdit}
                 />
-              </label>
+              </div>
             </div>
           </div>
 

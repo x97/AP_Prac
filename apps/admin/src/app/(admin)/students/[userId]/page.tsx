@@ -1,11 +1,10 @@
 "use client";
 
-import { ArrowLeft, CalendarPlus, Loader2, Save } from "lucide-react";
+import { ArrowLeft, Loader2, Save } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { AssignPlanModal } from "@/components/AssignPlanModal";
 import { useAdminSubject } from "@/components/AdminShell";
 import { apiGet, apiPatch, apiPost } from "@/lib/api";
 import type {
@@ -55,8 +54,6 @@ export default function StudentDetailPage() {
   const [noteError, setNoteError] = useState<string | null>(null);
   const [noteSaved, setNoteSaved] = useState(false);
   const [plans, setPlans] = useState<StudyAssignment[]>([]);
-  const [assignOpen, setAssignOpen] = useState(false);
-  const [planRefresh, setPlanRefresh] = useState(0);
   const [planError, setPlanError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -83,18 +80,9 @@ export default function StudentDetailPage() {
     return () => {
       alive = false;
     };
-  }, [params.userId, planRefresh]);
+  }, [params.userId]);
 
-  async function cancelPlan(assignment: StudyAssignment) {
-    if (!window.confirm(`取消「${assignment.plan_title}」这个学习计划？`)) return;
-    setPlanError(null);
-    try {
-      await apiPost(`/study-plan-assignments/${assignment.id}/cancel`, {});
-      setPlanRefresh((value) => value + 1);
-    } catch (e) {
-      setPlanError(e instanceof Error ? e.message : "取消失败");
-    }
-  }
+
 
   async function saveNote() {
     setSavingNote(true);
@@ -260,9 +248,6 @@ export default function StudentDetailPage() {
               进行中的计划会显示在学生的「学习日历」里。
             </p>
           </div>
-          <button className="a-btn a-btn-sm a-btn-primary" onClick={() => setAssignOpen(true)}>
-            <CalendarPlus size={13} /> 指派学习计划
-          </button>
         </div>
         {plans.length === 0 ? (
           <div className="py-10 text-center text-[12px] text-[var(--faint)]">
@@ -304,14 +289,9 @@ export default function StudentDetailPage() {
                         ? "已完成"
                         : "已取消"}
                   </span>
-                  {assignment.status === "active" && (
-                    <button
-                      className="a-btn a-btn-sm"
-                      onClick={() => cancelPlan(assignment)}
-                    >
-                      取消
-                    </button>
-                  )}
+                  {assignment.class_name ? (
+                    <span className="a-badge">{assignment.class_name}</span>
+                  ) : null}
                 </div>
               </div>
             ))}
@@ -454,13 +434,6 @@ export default function StudentDetailPage() {
         </div>
       </section>
 
-      <AssignPlanModal
-        open={assignOpen}
-        subjectId={subjectId}
-        fixedStudent={{ id: student.id, nickname: student.nickname }}
-        onClose={() => setAssignOpen(false)}
-        onAssigned={() => setPlanRefresh((value) => value + 1)}
-      />
     </div>
   );
 }

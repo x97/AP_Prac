@@ -7,7 +7,14 @@ from app.core.db import SessionLocal
 from app.core.security import hash_password
 from app.core.time import shanghai_date, utcnow
 from app.services.study_plans import distribute_item_indexes
-from app.users.models import AdminUser, ClassroomHomework, QaReply, QaThread
+from app.users.models import (
+    AdminUser,
+    ClassroomHomework,
+    QaReply,
+    QaThread,
+    StudyPlanAssignment,
+    StudyPlanTask,
+)
 from tests.conftest import login
 
 
@@ -623,3 +630,215 @@ def test_qa_unavailable_outside_homework_and_visible_to_classmates(client):
     assert visible.status_code == 200, visible.text
     assert len(visible.json()["threads"]) == 1
     assert visible.json()["threads"][0]["is_mine"] is False
+
+
+def test_class_plan_uses_selected_dates_and_member_visibility(client):
+    ctx = _make_context(client)
+    hw1 = _create_homework(client, ctx, "班级日期作业一", ctx["question_ids"][:1])
+    hw2 = _create_homework(client, ctx, "班级日期作业二", ctx["question_ids"][1:2])
+    hw3 = _create_homework(client, ctx, "班级日期作业三", ctx["question_ids"][2:3])
+    plan_id = _create_plan(client, ctx, [hw1["id"], hw2["id"], hw3["id"]])
+    today = shanghai_date(utcnow())
+    dates = [
+        today.isoformat(),
+        (today + timedelta(days=2)).isoformat(),
+        (today + timedelta(days=5)).isoformat(),
+    ]
+
+    created = client.post(
+        "/api/v1/admin/classes?subject=psychology",
+        json={"name": "测试班级", "note": ""},
+    )
+    assert created.status_code == 200, created.text
+    class_id = created.json()["id"]
+    added = client.post(
+        f"/api/v1/admin/classes/{class_id}/students?subject=psychology",
+        json={"student_ids": [ctx["student_id"]]},
+    )
+    assert added.status_code == 200, added.text
+
+    assigned = client.post(
+        f"/api/v1/admin/classes/{class_id}/plan-assignments?subject=psychology",
+        json={
+            "plan_id": plan_id,
+            "start_date": today.isoformat(),
+            "end_date": (today + timedelta(days=6)).isoformat(),
+            "study_dates": dates,
+        },
+    )
+    assert assigned.status_code == 200, assigned.text
+
+    with SessionLocal() as db:
+        tasks = list(
+            db.query(StudyPlanTask).filter(StudyPlanTask.user_id == ctx["student_id"])
+        )
+        actual_dates = sorted({task.study_date.isoformat() for task in tasks})
+        assert actual_dates == dates
+        assignment = db.query(StudyPlanAssignment).filter(
+            StudyPlanAssignment.user_id == ctx["student_id"]
+        ).one()
+        assert assignment.source == "class"
+        assert assignment.visible is True
+
+        # Remove the student: progress rows stay, but the calendar must hide them.
+        removed = client.delete(
+            f"/api/v1/admin/classes/{class_id}/students/{ctx['student_id']}?subject=psychology"
+        )
+        assert removed.status_code == 200, removed.text
+        db.expire_all()
+        assignment = db.query(StudyPlanAssignment).filter(
+            StudyPlanAssignment.user_id == ctx["student_id"]
+        ).one()
+        assert assignment.visible is False
+        assert db.query(StudyPlanTask).filter(
+            StudyPlanTask.assignment_id == assignment.id
+        ).count() == len(tasks)
+        day = client.get(f"/api/v1/study-calendar/days/{dates[0]}")
+        assert day.status_code == 200, day.text
+        assert day.json()["assignments"] == []
+
+        # Re-add: same assignment/tasks become visible again.
+        readded = client.post(
+            f"/api/v1/admin/classes/{class_id}/students?subject=psychology",
+            json={"student_ids": [ctx["student_id"]]},
+        )
+        assert readded.status_code == 200, readded.text
+        db.expire_all()
+        assert db.query(StudyPlanAssignment).filter(
+            StudyPlanAssignment.user_id == ctx["student_id"]
+        ).one().visible is True
+
+    # A late joiner gets all selected dates, including past/current dates.
+    login(client)
+    late_student = _student_id(client)
+    late = client.post(
+        f"/api/v1/admin/classes/{class_id}/students?subject=psychology",
+        json={"student_ids": [late_student]},
+    )
+    assert late.status_code == 200, late.text
+    with SessionLocal() as db:
+        late_tasks = list(
+            db.query(StudyPlanTask).filter(StudyPlanTask.user_id == late_student)
+        )
+        assert sorted({task.study_date.isoformat() for task in late_tasks}) == dates
+
+
+def test_homework_note_visibility_and_sanitizing(client):
+    ctx = _make_context(client)
+    hw = _create_homework(client, ctx, "备注可见性作业", ctx["question_ids"][:1])
+    plan_id = _create_plan(client, ctx, [hw["id"]])
+    today = shanghai_date(utcnow())
+    assigned = client.post(
+        f"/api/v1/admin/study-plans/{plan_id}/assign?subject=psychology",
+        json={
+            "student_ids": [ctx["student_id"]],
+            "start_date": today.isoformat(),
+            "end_date": today.isoformat(),
+        },
+    )
+    assert assigned.status_code == 200, assigned.text
+
+    hidden = client.patch(
+        f"/api/v1/admin/homeworks/{hw['id']}?subject=psychology",
+        json={
+            "note": '<p>Visible <strong>note</strong><script>alert(1)</script></p>',
+            "note_visible": False,
+        },
+    )
+    assert hidden.status_code == 200, hidden.text
+    day = client.get(f"/api/v1/study-calendar/days/{today.isoformat()}")
+    assert day.status_code == 200, day.text
+    tasks = [task for group in day.json()["assignments"] for task in group["tasks"]]
+    assert tasks and all(task["note"] == "" for task in tasks)
+
+    visible = client.patch(
+        f"/api/v1/admin/homeworks/{hw['id']}?subject=psychology",
+        json={"note_visible": True},
+    )
+    assert visible.status_code == 200, visible.text
+    day = client.get(f"/api/v1/study-calendar/days/{today.isoformat()}")
+    tasks = [task for group in day.json()["assignments"] for task in group["tasks"]]
+    assert tasks
+    html = tasks[0]["note"]
+    assert "<strong>note</strong>" in html
+    assert "<script" not in html
+
+
+def test_question_placement_and_media_overrides(client):
+    _admin_login(client)
+    taxonomy = _taxonomy(client)
+    unit1 = next(item for item in taxonomy["units"] if item["unit_id"] == "1")
+    unit2 = next(item for item in taxonomy["units"] if item["unit_id"] == "2")
+    topic1 = next(item for item in unit1["topics"] if item["question_count"] > 0)
+    topic2 = next(item for item in unit2["topics"] if item["question_count"] > 0)
+    listed = client.get(
+        "/api/v1/admin/content/questions",
+        params={
+            "subject": "psychology",
+            "source": "unit",
+            "unit": "1",
+            "topic": topic1["topic_id"],
+            "limit": 1,
+        },
+    )
+    assert listed.status_code == 200, listed.text
+    question_id = listed.json()["questions"][0]["question_id"]
+
+    moved = client.put(
+        f"/api/v1/admin/content/questions/{question_id}/placement?subject=psychology",
+        json={"unit_id": "2", "topic_id": topic2["topic_id"]},
+    )
+    assert moved.status_code == 200, moved.text
+    detail = client.get(
+        f"/api/v1/admin/content/questions/{question_id}?subject=psychology"
+    ).json()
+    assert detail["placement"]["unit_ids"] == ["2"]
+    assert topic2["topic_id"] in [row["topic_id"] for row in detail["placement"]["topics"]]
+    assert client.put(
+        f"/api/v1/admin/content/questions/{question_id}/placement?subject=psychology",
+        json={"unit_id": "0", "topic_id": topic2["topic_id"]},
+    ).status_code == 400
+
+    # Upload a tiny PNG through the shared media endpoint.
+    from PIL import Image
+
+    buffer = __import__("io").BytesIO()
+    Image.new("RGB", (32, 24), (46, 91, 232)).save(buffer, format="PNG")
+    upload = client.post(
+        "/api/v1/admin/media?subject=psychology",
+        data={"purpose": "question_figure", "subject": "psychology"},
+        files={"file": ("figure.png", buffer.getvalue(), "image/png")},
+    )
+    assert upload.status_code == 200, upload.text
+    upload_payload = upload.json()
+    media_response = client.get(upload_payload["url"])
+    assert media_response.status_code == 200, media_response.text
+    tampered = upload_payload["url"].split("?")[0] + "?exp=9999999999&sig=bad"
+    assert client.get(tampered).status_code == 403
+
+    saved = client.put(
+        f"/api/v1/admin/content/questions/{question_id}/media/figure?subject=psychology",
+        json={"path": upload_payload["path"], "title": "Admin 主图"},
+    )
+    assert saved.status_code == 200, saved.text
+    detail = client.get(
+        f"/api/v1/admin/content/questions/{question_id}?subject=psychology"
+    ).json()
+    figures = [
+        asset
+        for asset in detail["assets"]
+        if not asset.get("option_label") and asset.get("kind") == "figure"
+    ]
+    assert len(figures) == 1
+    assert figures[0]["title"] == "Admin 主图"
+    assert figures[0]["url"].startswith("/media/")
+    assert detail["media_overrides"]["figure"]["title"] == "Admin 主图"
+
+    removed = client.delete(
+        f"/api/v1/admin/content/questions/{question_id}/media/figure?subject=psychology"
+    )
+    assert removed.status_code == 200, removed.text
+    detail = client.get(
+        f"/api/v1/admin/content/questions/{question_id}?subject=psychology"
+    ).json()
+    assert detail["media_overrides"]["figure"] is None

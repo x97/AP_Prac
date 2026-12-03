@@ -6,6 +6,8 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { AdminModal } from "@/components/AdminModal";
+import { QuestionMediaEditor } from "@/components/QuestionMediaEditor";
+import { QuestionPlacementEditor } from "@/components/QuestionPlacementEditor";
 import { StarRating } from "@/components/StarRating";
 import { useAdmin, useAdminSubject } from "@/components/AdminShell";
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api";
@@ -305,6 +307,18 @@ export default function QuestionDetailPage() {
     }
   }
 
+  async function refreshQuestion() {
+    try {
+      const refreshed = await apiGet<QuestionDetail>(
+        `/content/questions/${params.questionId}?subject=${encodeURIComponent(subjectId)}`,
+      );
+      setQuestion(refreshed);
+      setCachedQuestion(refreshed, subjectId);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "题目刷新失败");
+    }
+  }
+
   async function searchConcepts(event?: React.FormEvent<HTMLFormElement>) {
     event?.preventDefault();
     const q = linkQuery.trim();
@@ -542,6 +556,20 @@ export default function QuestionDetailPage() {
             星级保存失败：{starError}
           </div>
         )}
+
+        <QuestionPlacementEditor
+          question={question}
+          subjectId={subjectId}
+          canEdit={canEdit}
+          onUpdated={() => void refreshQuestion()}
+        />
+
+        <QuestionMediaEditor
+          question={question}
+          subjectId={subjectId}
+          canEdit={canEdit}
+          onUpdated={() => void refreshQuestion()}
+        />
 
         <div className="mt-4 rounded-xl border border-[#f4dfc4] bg-[var(--accent-soft)] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">

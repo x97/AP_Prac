@@ -1,8 +1,10 @@
 "use client";
 
-import { CalendarClock, CheckCircle2, Lock, Play } from "lucide-react";
+import { BookOpen, CalendarClock, CheckCircle2, Lock, Play } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 
+import { HomeworkNoteModal } from "@/components/HomeworkNoteModal";
 import { useLanguage } from "@/lib/i18n";
 import type { StudyDayTask } from "@/lib/types";
 
@@ -18,9 +20,11 @@ export function StudyTaskCard({
   onStart: (task: StudyDayTask) => void;
 }) {
   const { t } = useLanguage();
+  const [noteOpen, setNoteOpen] = useState(false);
   const completed = task.status === "completed";
   const locked = task.status === "locked";
   return (
+    <>
     <div
       className={`study-task-card ${planColor ? `plan-tint color-${planColor}` : ""} ${
         completed ? "is-completed" : ""
@@ -53,7 +57,15 @@ export function StudyTaskCard({
             </span>
           )}
         </div>
-        {task.note && <p className="study-task-note">{task.note}</p>}
+        {task.note && (
+          <button
+            type="button"
+            className="study-task-note-button"
+            onClick={() => setNoteOpen(true)}
+          >
+            <BookOpen size={13} /> {t("查看作业知识点")}
+          </button>
+        )}
         {locked && (
           <div className="study-task-lock">
             <Lock size={13} /> {task.locked_reason || t("完成前一项后解锁")}
@@ -97,5 +109,12 @@ export function StudyTaskCard({
         )}
       </div>
     </div>
+    <HomeworkNoteModal
+      open={noteOpen}
+      onClose={() => setNoteOpen(false)}
+      html={task.note}
+      title={t("作业知识点")}
+    />
+    </>
   );
 }

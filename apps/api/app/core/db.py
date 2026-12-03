@@ -117,6 +117,47 @@ def _ensure_user_daily_stat_columns(bind) -> None:  # noqa: ANN001
             )
 
 
+def _ensure_study_plan_columns(bind) -> None:  # noqa: ANN001
+    from sqlalchemy import inspect
+
+    tables = set(inspect(bind).get_table_names())
+    if "classroom_homeworks" in tables:
+        existing = {
+            column["name"] for column in inspect(bind).get_columns("classroom_homeworks")
+        }
+        if "note_visible" not in existing:
+            bind.execute(
+                text(
+                    "ALTER TABLE classroom_homeworks ADD COLUMN note_visible "
+                    "BOOLEAN NOT NULL DEFAULT TRUE"
+                )
+            )
+    if "study_plan_assignments" in tables:
+        existing = {
+            column["name"]
+            for column in inspect(bind).get_columns("study_plan_assignments")
+        }
+        additions = {
+            "class_id": "VARCHAR(36)",
+            "class_plan_assignment_id": "VARCHAR(36)",
+            "visible": "BOOLEAN NOT NULL DEFAULT TRUE",
+            "source": "VARCHAR(16) NOT NULL DEFAULT 'direct'",
+        }
+        for name, ddl in additions.items():
+            if name not in existing:
+                bind.execute(
+                    text(
+                        f"ALTER TABLE study_plan_assignments ADD COLUMN {name} {ddl}"
+                    )
+                )
+        bind.execute(
+            text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_class_plan_user "
+                "ON study_plan_assignments (class_plan_assignment_id, user_id)"
+            )
+        )
+
+
 def init_db() -> None:
     # Import models so metadata is populated before create_all.
     from app.users import models  # noqa: F401
@@ -136,6 +177,7 @@ def init_db() -> None:
                 _ensure_user_profile_columns(conn)
                 _ensure_session_columns(conn)
                 _ensure_user_daily_stat_columns(conn)
+                _ensure_study_plan_columns(conn)
             finally:
                 conn.execute(
                     text("SELECT pg_advisory_unlock(:key)"),
@@ -149,3 +191,4 @@ def init_db() -> None:
         _ensure_user_profile_columns(conn)
         _ensure_session_columns(conn)
         _ensure_user_daily_stat_columns(conn)
+        _ensure_study_plan_columns(conn)

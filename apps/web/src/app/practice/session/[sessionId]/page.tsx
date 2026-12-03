@@ -3,6 +3,7 @@
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   Bookmark,
   BookmarkCheck,
   CheckCircle2,
@@ -14,6 +15,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { HomeworkNoteModal } from "@/components/HomeworkNoteModal";
 import { KnowledgeRail } from "@/components/KnowledgeRail";
 import { QuestionView } from "@/components/QuestionView";
 import { QaPanel } from "@/components/qa/QaPanel";
@@ -103,6 +105,7 @@ export default function PracticeSessionPage() {
   const [topicContext, setTopicContext] = useState<SessionTopicContext | null>(null);
   const [topicLoading, setTopicLoading] = useState(false);
   const [noteDraft, setNoteDraft] = useState("");
+  const [homeworkNoteOpen, setHomeworkNoteOpen] = useState(false);
   const [savingNote, setSavingNote] = useState(false);
   const [noteSaved, setNoteSaved] = useState(false);
   const noteTouchedRef = useRef(false);
@@ -612,6 +615,15 @@ export default function PracticeSessionPage() {
           <span className="study-homework-task">{data.homework.task_title}</span>
           <span className="study-homework-sep">·</span>
           <span className="study-homework-date">{data.homework.study_date}</span>
+          {data.homework.note && (
+            <button
+              type="button"
+              className="study-homework-note-button"
+              onClick={() => setHomeworkNoteOpen(true)}
+            >
+              <BookOpen size={13} /> {t("查看作业知识点")}
+            </button>
+          )}
         </div>
       )}
 
@@ -839,6 +851,14 @@ export default function PracticeSessionPage() {
           />
         </div>
       </div>
+      {isHomework && data.homework?.note && (
+        <HomeworkNoteModal
+          open={homeworkNoteOpen}
+          onClose={() => setHomeworkNoteOpen(false)}
+          html={data.homework.note}
+          title={t("作业知识点")}
+        />
+      )}
     </div>
   );
 }

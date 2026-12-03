@@ -7,7 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.content.store import ContentStore
 from app.core.errors import AppError
+from app.services import rich_text
 from app.users.models import (
+    ClassPlanItem,
     ClassroomHomework,
     ClassroomHomeworkQuestion,
     QuestionStar,
@@ -119,16 +121,16 @@ def _rebuild_pending_task_snapshots(
     tasks = db.scalars(
         select(StudyPlanTask).where(
             StudyPlanTask.homework_id == homework.id,
-            StudyPlanTask.status == "pending",
             StudyPlanTask.cancelled_at.is_(None),
         )
     ).all()
+    visible_note = (homework.note or "") if homework.note_visible else ""
     for task in tasks:
-        if task.practice_session_id:
+        task.note = visible_note
+        if task.status != "pending" or task.practice_session_id:
             continue
         task.homework_version = homework.version
         task.homework_title = homework.title
-        task.note = homework.note or ""
         task.unit_id = homework.unit_id
         task.unit_title = homework.unit_title
         task.topic_id = homework.topic_id
@@ -198,11 +200,14 @@ def list_homeworks(
 
 
 def _homework_payload(homework: ClassroomHomework) -> dict[str, Any]:
+    note = homework.note or ""
     return {
         "id": homework.id,
         "subject_id": homework.subject_id,
         "title": homework.title,
-        "note": homework.note or "",
+        "note": rich_text.sign_media_html(note),
+        "note_visible": homework.note_visible,
+        "note_preview": rich_text.html_preview(note),
         "unit_id": homework.unit_id,
         "unit_title": homework.unit_title,
         "topic_id": homework.topic_id,
@@ -296,6 +301,7 @@ def create_homework(
     subject_id: str,
     title: str,
     note: Optional[str],
+    note_visible: bool,
     unit_id: Optional[str],
     topic_id: Optional[str],
     question_ids: list[str],
@@ -304,14 +310,16 @@ def create_homework(
     title = (title or "").strip()
     if not title or len(title) > 200:
         raise AppError(400, "TITLE_INVALID", "标题长度需在 1–200 字之间")
-    if note and len(note) > 5000:
-        raise AppError(400, "NOTE_TOO_LONG", "备注最多 5000 字")
+    note = rich_text.sanitize_homework_note(note or "")
+    if len(note) > 100_000:
+        raise AppError(400, "NOTE_TOO_LONG", "备注内容过长")
     taxonomy = _resolve_taxonomy(store, unit_id, topic_id)
     questions = _validated_questions(store, question_ids)
     homework = ClassroomHomework(
         subject_id=subject_id,
         title=title,
-        note=note or "",
+        note=note,
+        note_visible=note_visible,
         unit_id=taxonomy["unit_id"],
         unit_title=taxonomy["unit_title"],
         topic_id=taxonomy["topic_id"],
@@ -338,6 +346,7 @@ def update_homework(
     subject_id: str,
     title: Optional[str] = None,
     note: Optional[str] = None,
+    note_visible: Optional[bool] = None,
     unit_id: Optional[str] = None,
     topic_id: Optional[str] = None,
     question_ids: Optional[list[str]] = None,
@@ -351,9 +360,12 @@ def update_homework(
             raise AppError(400, "TITLE_INVALID", "标题长度需在 1–200 字之间")
         homework.title = title
     if note is not None:
-        if len(note) > 5000:
-            raise AppError(400, "NOTE_TOO_LONG", "备注最多 5000 字")
+        note = rich_text.sanitize_homework_note(note)
+        if len(note) > 100_000:
+            raise AppError(400, "NOTE_TOO_LONG", "备注内容过长")
         homework.note = note
+    if note_visible is not None:
+        homework.note_visible = bool(note_visible)
     if unit_id is not None or topic_id is not None:
         taxonomy = _resolve_taxonomy(store, unit_id, topic_id or homework.topic_id)
         _set_taxonomy(homework, taxonomy)
@@ -380,6 +392,7 @@ def duplicate_homework(
         subject_id=subject_id,
         title=f"{homework.title}（副本）"[:200],
         note=homework.note or "",
+        note_visible=homework.note_visible,
         unit_id=homework.unit_id,
         topic_id=homework.topic_id,
         question_ids=ids,
@@ -401,7 +414,12 @@ def delete_homework(db: Session, homework_id: str, subject_id: str) -> dict[str,
             StudyPlanTask.homework_id == homework.id
         )
     ) or 0
-    if used or used_tasks:
+    used_class_plans = db.scalar(
+        select(func.count(ClassPlanItem.id)).where(
+            ClassPlanItem.homework_id == homework.id
+        )
+    ) or 0
+    if used or used_tasks or used_class_plans:
         # The referencing plan may already be archived or gone while its
         # items/task snapshots still point at the homework. Keep the row so
         # those references stay valid, but hide it from the active library.

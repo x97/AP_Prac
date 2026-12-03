@@ -536,3 +536,159 @@ def delete_question_concept_link(
             question_id, subject_id=subject_id
         ),
     }
+
+
+def get_question_media_overrides(
+    db: Session,
+    question_id: str,
+    subject_id: str = SUBJECT_ID,
+) -> dict[str, Any]:
+    result: dict[str, Any] = {"figure": None, "table": None}
+    for role in ("figure", "table"):
+        row = admin_overlay.get_record(
+            db, "question_asset", f"{question_id}:{role}", subject_id
+        )
+        if row is None or row.origin == admin_overlay.ORIGIN_DELETED:
+            continue
+        data = dict(row.data or {})
+        if data.get("path"):
+            result[role] = {
+                "path": data["path"],
+                "title": data.get("title") or "",
+                "page": data.get("page"),
+            }
+    return result
+
+
+def set_question_media(
+    db: Session,
+    admin: AdminUser,
+    question_id: str,
+    role: str,
+    *,
+    path: str,
+    title: Optional[str],
+    subject_id: str = SUBJECT_ID,
+) -> dict[str, Any]:
+    role = (role or "").strip().lower()
+    if role not in ("figure", "table"):
+        raise AppError(400, "QUESTION_MEDIA_ROLE", "图片类型不合法")
+    _ensure_content(db, subject_id)
+    question = admin_content.get_question(question_id, subject_id=subject_id)
+    if not question:
+        raise AppError(404, "QUESTION_NOT_FOUND", "题目不存在")
+
+    path = (path or "").strip()
+    if not path:
+        raise AppError(400, "QUESTION_MEDIA_PATH", "请选择图片")
+    if len(title or "") > 200:
+        raise AppError(400, "QUESTION_MEDIA_TITLE", "图片标题最多 200 字")
+
+    if path.startswith("media/"):
+        from app.core.assets import resolve_media_file
+
+        target = resolve_media_file(
+            get_settings().resolved_media_root, path
+        )
+        if target is None:
+            raise AppError(400, "QUESTION_MEDIA_FILE", "上传图片不存在")
+    else:
+        matches = [
+            asset
+            for asset in question.get("assets") or []
+            if not asset.get("option_label")
+            and asset.get("kind") == role
+            and asset.get("path") == path
+        ]
+        if not matches:
+            raise AppError(400, "QUESTION_MEDIA_PATH", "图片不属于当前题目")
+
+    data = {
+        "question_id": question_id,
+        "role": role,
+        "path": path,
+        "title": title or "",
+        "page": None,
+    }
+    _save(
+        db,
+        admin,
+        "question_asset",
+        f"{question_id}:{role}",
+        admin_overlay.ORIGIN_EDITED,
+        data,
+        subject_id=subject_id,
+    )
+    db.flush()
+    return get_question_media_overrides(db, question_id, subject_id)
+
+
+def delete_question_media(
+    db: Session,
+    admin: AdminUser,
+    question_id: str,
+    role: str,
+    subject_id: str = SUBJECT_ID,
+) -> dict[str, Any]:
+    role = (role or "").strip().lower()
+    if role not in ("figure", "table"):
+        raise AppError(400, "QUESTION_MEDIA_ROLE", "图片类型不合法")
+    _ensure_content(db, subject_id)
+    _save(
+        db,
+        admin,
+        "question_asset",
+        f"{question_id}:{role}",
+        admin_overlay.ORIGIN_DELETED,
+        {"question_id": question_id, "role": role},
+        subject_id=subject_id,
+    )
+    db.flush()
+    return get_question_media_overrides(db, question_id, subject_id)
+
+
+def set_question_placement(
+    db: Session,
+    admin: AdminUser,
+    question_id: str,
+    *,
+    unit_id: str,
+    topic_id: str,
+    subject_id: str = SUBJECT_ID,
+) -> dict[str, Any]:
+    unit_id = (unit_id or "").strip()
+    topic_id = (topic_id or "").strip()
+    if not unit_id or not topic_id:
+        raise AppError(400, "QUESTION_PLACEMENT_REQUIRED", "请选择单元和章节")
+    if unit_id == "0":
+        raise AppError(400, "QUESTION_PLACEMENT_UNIT0", "Unit 0 没有单元练习包")
+    _ensure_content(db, subject_id)
+    current = admin_content.get_question_placement(
+        question_id, subject_id=subject_id
+    )
+    if not current["editable"]:
+        raise AppError(
+            409,
+            "QUESTION_NOT_UNIT_PRACTICE",
+            "只有单元练习题才能调整所属单元/章节",
+        )
+    target = admin_content.practice_placement_target(
+        unit_id, topic_id, subject_id=subject_id
+    )
+    if not target["group"]:
+        raise AppError(400, "QUESTION_PLACEMENT_UNIT", "目标单元没有练习包")
+    if not target["topic"]:
+        raise AppError(400, "QUESTION_PLACEMENT_TOPIC", "章节不属于目标单元")
+    _save(
+        db,
+        admin,
+        "practice_placement",
+        question_id,
+        admin_overlay.ORIGIN_EDITED,
+        {"question_id": question_id, "unit_id": unit_id, "topic_id": topic_id},
+        subject_id=subject_id,
+    )
+    db.flush()
+    return admin_content.get_question_placement(
+        question_id, subject_id=subject_id
+    )

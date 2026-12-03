@@ -89,6 +89,7 @@ class Settings(BaseSettings):
     asset_signing_required: bool = True
     asset_url_ttl_seconds: int = 7200
     asset_signing_key: str = ""
+    media_root: Optional[Path] = None
     wechat_mini_appid: str = ""
     wechat_mini_secret: str = ""
 
@@ -105,6 +106,13 @@ class Settings(BaseSettings):
     @property
     def app_db_path(self) -> Path:
         return self.data_dir / "app" / "app.db"
+
+    @property
+    def resolved_media_root(self) -> Path:
+        path = self.media_root or (self.data_dir / "app" / "media")
+        if not path.is_absolute():
+            path = REPO_ROOT / path
+        return path
 
     @property
     def resolved_database_url(self) -> str:

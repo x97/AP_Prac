@@ -192,6 +192,74 @@ def list_questions(
     )
 
 
+def get_question_placement(
+    question_id: str,
+    db_path: Optional[Path] = None,
+    subject_id: str = SUBJECT_ID,
+) -> dict[str, Any]:
+    exam_db = db_path or _read_paths()[0]
+    units = _rows(
+        exam_db,
+        """
+        SELECT DISTINCT g.unit_id, g.title, g.bundle_paper_id
+        FROM paper_question_map m
+        JOIN practice_groups g ON g.bundle_paper_id = m.paper_id
+        WHERE m.question_id=? AND g.subject_id=?
+        ORDER BY CAST(g.unit_id AS INTEGER)
+        """,
+        (question_id, subject_id),
+    )
+    topics = _rows(
+        exam_db,
+        """
+        SELECT ptq.topic_id, pt.unit_id, pt.code, pt.title_zh, pt.title_en,
+               ptq.is_primary, ptq.sort_order
+        FROM practice_topic_questions ptq
+        JOIN practice_topics pt ON pt.topic_id=ptq.topic_id
+        WHERE ptq.question_id=? AND pt.group_id IN (
+          SELECT group_id FROM practice_groups WHERE subject_id=?
+        )
+        ORDER BY pt.unit_id, pt.sort_order, ptq.sort_order
+        """,
+        (question_id, subject_id),
+    )
+    return {
+        "unit_ids": [str(row["unit_id"]) for row in units],
+        "units": units,
+        "topics": topics,
+        "editable": bool(units),
+    }
+
+
+def practice_placement_target(
+    unit_id: str,
+    topic_id: str,
+    db_path: Optional[Path] = None,
+    subject_id: str = SUBJECT_ID,
+) -> dict[str, Any]:
+    exam_db = db_path or _read_paths()[0]
+    group = _one(
+        exam_db,
+        """
+        SELECT group_id, unit_id, title, bundle_paper_id
+        FROM practice_groups
+        WHERE subject_id=? AND unit_id=? AND bundle_paper_id IS NOT NULL
+        LIMIT 1
+        """,
+        (subject_id, unit_id),
+    )
+    topic = _one(
+        exam_db,
+        """
+        SELECT topic_id, unit_id, code, title_zh, title_en
+        FROM practice_topics
+        WHERE topic_id=? AND unit_id=?
+        """,
+        (topic_id, unit_id),
+    )
+    return {"group": group, "topic": topic}
+
+
 def get_question(
     question_id: str,
     db_path: Optional[Path] = None,

@@ -8,11 +8,11 @@ import time
 import uuid
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Iterable, Optional
+from typing import Any, Iterable
 
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings, release_includes_subject
+from app.core.config import get_settings
 from app.services import admin_overlay
 
 SUBJECT_ID = "psychology"
@@ -208,6 +208,136 @@ def _apply_options(
             )
 
 
+def _apply_question_assets(
+    conn: sqlite3.Connection, records: Iterable[Any], now: str
+) -> None:
+    """Apply one admin override for a question-level figure/table asset."""
+    for row in records:
+        if row.origin == admin_overlay.ORIGIN_DELETED:
+            continue
+        data = dict(row.data or {})
+        question_id = str(data.get("question_id") or "")
+        role = str(data.get("role") or "").strip()
+        path = str(data.get("path") or "").strip()
+        if not question_id or role not in ("figure", "table") or not path:
+            continue
+        exists = conn.execute(
+            "SELECT 1 FROM questions WHERE question_id=?", (question_id,)
+        ).fetchone()
+        if not exists:
+            continue
+        conn.execute(
+            "DELETE FROM assets WHERE question_id=? AND option_label IS NULL AND kind=?",
+            (question_id, role),
+        )
+        payload = {
+            "asset_id": f"admin-asset-{question_id}-{role}",
+            "question_id": question_id,
+            "option_label": None,
+            "kind": role,
+            "path": path,
+            "page": data.get("page"),
+            "bbox": data.get("bbox"),
+            "description": data.get("description"),
+            "title": data.get("title"),
+        }
+        cols = set(_body(conn, "assets"))
+        _insert(conn, "assets", {k: v for k, v in payload.items() if k in cols})
+
+
+def _apply_practice_placements(
+    conn: sqlite3.Connection, records: Iterable[Any], now: str
+) -> None:
+    """Move a unit-practice question to one target unit/topic."""
+    for row in records:
+        if row.origin == admin_overlay.ORIGIN_DELETED:
+            continue
+        data = dict(row.data or {})
+        question_id = str(data.get("question_id") or row.entity_id or "")
+        unit_id = str(data.get("unit_id") or "").strip()
+        topic_id = str(data.get("topic_id") or "").strip()
+        if not question_id or not unit_id or not topic_id or unit_id == "0":
+            continue
+        question = conn.execute(
+            "SELECT paper_id, section, number FROM questions WHERE question_id=?",
+            (question_id,),
+        ).fetchone()
+        group = conn.execute(
+            """
+            SELECT bundle_paper_id FROM practice_groups
+            WHERE subject_id=? AND unit_id=? AND bundle_paper_id IS NOT NULL
+            LIMIT 1
+            """,
+            (row.subject_id, unit_id),
+        ).fetchone()
+        topic = conn.execute(
+            "SELECT topic_id FROM practice_topics WHERE topic_id=? AND unit_id=?",
+            (topic_id, unit_id),
+        ).fetchone()
+        if not question or not group or not topic:
+            continue
+        bundle_paper_id = str(group["bundle_paper_id"])
+
+        conn.execute(
+            """
+            DELETE FROM paper_question_map
+            WHERE question_id=?
+              AND paper_id IN (
+                SELECT bundle_paper_id FROM practice_groups
+                WHERE subject_id=? AND bundle_paper_id IS NOT NULL
+              )
+            """,
+            (question_id, row.subject_id),
+        )
+        sort_order = conn.execute(
+            "SELECT COALESCE(MAX(sort_order), 0) + 1 FROM paper_question_map WHERE paper_id=?",
+            (bundle_paper_id,),
+        ).fetchone()[0]
+        conn.execute(
+            """
+            INSERT INTO paper_question_map
+              (paper_id, question_id, source_paper_id, section, number, sort_order)
+            VALUES (?,?,?,?,?,?)
+            """,
+            (
+                bundle_paper_id,
+                question_id,
+                question["paper_id"],
+                question["section"],
+                question["number"],
+                sort_order,
+            ),
+        )
+
+        conn.execute(
+            "DELETE FROM practice_topic_questions WHERE question_id=?",
+            (question_id,),
+        )
+        topic_order = conn.execute(
+            "SELECT COALESCE(MAX(sort_order), 0) + 1 "
+            "FROM practice_topic_questions WHERE topic_id=?",
+            (topic_id,),
+        ).fetchone()[0]
+        conn.execute(
+            """
+            INSERT INTO practice_topic_questions
+              (topic_id, question_id, is_primary, sort_order)
+            VALUES (?,?,1,?)
+            """,
+            (topic_id, question_id, topic_order),
+        )
+
+    conn.execute(
+        """
+        UPDATE practice_topics
+        SET question_count = (
+          SELECT COUNT(*) FROM practice_topic_questions ptq
+          WHERE ptq.topic_id = practice_topics.topic_id
+        )
+        """
+    )
+
+
 def _apply_questions(conn: sqlite3.Connection, records: Iterable[Any], now: str) -> None:
     for row in records:
         if row.origin == admin_overlay.ORIGIN_DELETED:
@@ -277,7 +407,6 @@ def _apply_link_records(
     table: str,
     id_column: str,
 ) -> None:
-    cols = set(_body(conn, table))
     for row in records:
         data = dict(row.data or {})
         question_id = str(data.get("question_id") or "")
@@ -325,16 +454,23 @@ def _recalculate_papers(exam: sqlite3.Connection) -> None:
     exam.execute(
         """
         UPDATE papers
-        SET question_count = (
+        SET question_count = CASE
+          WHEN paper_type IN ('practice_bundle', 'bundle') THEN (
+            SELECT COUNT(*) FROM paper_question_map m
+            WHERE m.paper_id = papers.paper_id
+          )
+          ELSE (
             SELECT COUNT(*) FROM questions q WHERE q.paper_id = papers.paper_id
-        )
+          )
+        END
         """
     )
     # Keep MCQ counts in sync with admin-created/deleted questions. FRQ counts
     # are intentionally left alone because a paper may carry two FRQ sets in
     # the source table while the exam config counts one set.
     for row in exam.execute(
-        "SELECT paper_id, mcq_count FROM paper_exam_configs WHERE mcq_count IS NOT NULL AND mcq_count > 0"
+        "SELECT paper_id, mcq_count FROM paper_exam_configs "
+        "WHERE mcq_count IS NOT NULL AND mcq_count > 0"
     ).fetchall():
         actual = exam.execute(
             "SELECT COUNT(*) FROM questions WHERE paper_id=? AND section='MCQ'",
@@ -402,6 +538,10 @@ def _build(
             with exam:
                 _apply_papers(exam, grouped.get("paper", []), now)
                 _apply_questions(exam, grouped.get("question", []), now)
+                _apply_question_assets(exam, grouped.get("question_asset", []), now)
+                _apply_practice_placements(
+                    exam, grouped.get("practice_placement", []), now
+                )
                 _recalculate_papers(exam)
             with know:
                 _apply_concepts(know, grouped.get("concept", []), now)

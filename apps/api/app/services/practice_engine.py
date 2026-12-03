@@ -10,7 +10,7 @@ from app.api.v1.schemas import PracticeAnswerRequest, PracticeSessionCreate
 from app.content.store import ContentStore
 from app.core.errors import AppError
 from app.core.time import utcnow
-from app.services import entitlements
+from app.services import entitlements, rich_text
 from app.services.progress import record_answer
 from app.users.models import (
     Bookmark,
@@ -345,6 +345,7 @@ def session_payload(
                 "plan_color": task.plan_color,
                 "task_title": task.item_title,
                 "study_date": task.study_date.isoformat(),
+                "note": rich_text.sign_media_html(task.note),
                 "task_completed": task.status == "completed",
                 "next_task": (
                     {

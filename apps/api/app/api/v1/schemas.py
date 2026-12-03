@@ -149,6 +149,16 @@ class QuestionNotePatch(BaseModel):
     note: Optional[str] = Field(default=None, max_length=2000)
 
 
+class QuestionMediaPatch(BaseModel):
+    path: str = Field(min_length=1, max_length=500)
+    title: Optional[str] = Field(default=None, max_length=200)
+
+
+class QuestionPlacementPatch(BaseModel):
+    unit_id: str = Field(min_length=1, max_length=16)
+    topic_id: str = Field(min_length=1, max_length=96)
+
+
 class ConceptPatch(BaseModel):
     canonical_name: Optional[str] = Field(default=None, min_length=1, max_length=300)
     description: Optional[str] = Field(default=None, max_length=10000)
@@ -293,7 +303,8 @@ class FrqScoresRequest(BaseModel):
 class HomeworkCreate(BaseModel):
     subject_id: Optional[str] = None
     title: str = Field(min_length=1, max_length=200)
-    note: Optional[str] = Field(default=None, max_length=5000)
+    note: Optional[str] = Field(default=None, max_length=100000)
+    note_visible: bool = True
     unit_id: Optional[str] = Field(default=None, max_length=16)
     topic_id: Optional[str] = Field(default=None, max_length=96)
     question_ids: list[str] = Field(min_length=1, max_length=300)
@@ -301,7 +312,8 @@ class HomeworkCreate(BaseModel):
 
 class HomeworkUpdate(BaseModel):
     title: Optional[str] = Field(default=None, min_length=1, max_length=200)
-    note: Optional[str] = Field(default=None, max_length=5000)
+    note: Optional[str] = Field(default=None, max_length=100000)
+    note_visible: Optional[bool] = None
     unit_id: Optional[str] = Field(default=None, max_length=16)
     topic_id: Optional[str] = Field(default=None, max_length=96)
     question_ids: Optional[list[str]] = Field(default=None, max_length=300)
@@ -350,6 +362,33 @@ class StudyPlanAssign(BaseModel):
 
 class StudyAssignmentCancel(BaseModel):
     reason: Optional[str] = Field(default=None, max_length=500)
+
+
+class ClassCreate(BaseModel):
+    subject_id: Optional[str] = None
+    name: str = Field(min_length=1, max_length=200)
+    note: Optional[str] = Field(default=None, max_length=5000)
+
+
+class ClassUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    note: Optional[str] = Field(default=None, max_length=5000)
+    status: Optional[Literal["active", "archived"]] = None
+
+
+class ClassMembersAdd(BaseModel):
+    student_ids: list[str] = Field(min_length=1, max_length=200)
+
+
+class ClassPlanAssignPreview(BaseModel):
+    plan_id: str = Field(min_length=1, max_length=36)
+    start_date: date
+    end_date: date
+    study_dates: list[date] = Field(min_length=1, max_length=366)
+
+
+class ClassPlanAssign(ClassPlanAssignPreview):
+    note: Optional[str] = Field(default=None, max_length=500)
 
 
 class QaQuestionCreate(BaseModel):

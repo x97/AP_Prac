@@ -21,6 +21,8 @@ ENTITY_TYPES = {
     "knowledge_point",
     "question_concept_link",
     "question_kp_link",
+    "question_asset",
+    "practice_placement",
 }
 
 

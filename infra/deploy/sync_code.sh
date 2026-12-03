@@ -26,6 +26,7 @@ git archive --format=tar "$REF" | tar -x -C "$TMP_DIR"
 rsync -az --delete \
   --exclude='.env' \
   --exclude='/releases/' \
+  --exclude='/media/' \
   --exclude='backups/' \
   --exclude='certs/' \
   --exclude='infra/deploy/nginx.conf' \

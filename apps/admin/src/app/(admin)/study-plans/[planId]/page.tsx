@@ -9,7 +9,6 @@ import {
   Plus,
   Save,
   Trash2,
-  UserPlus,
 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -17,7 +16,6 @@ import { useEffect, useState } from "react";
 
 import { useAdmin, useAdminSubject } from "@/components/AdminShell";
 import { AdminModal } from "@/components/AdminModal";
-import { AssignPlanModal } from "@/components/AssignPlanModal";
 import { HomeworkPicker } from "@/components/HomeworkPicker";
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "@/lib/api";
 import type {
@@ -69,7 +67,6 @@ export default function StudyPlanEditorPage() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [homeworkPickerOpen, setHomeworkPickerOpen] = useState(false);
-  const [assignOpen, setAssignOpen] = useState(false);
   const [progressId, setProgressId] = useState<string | null>(null);
   const [progress, setProgress] = useState<StudyAssignmentDetail | null>(null);
   const [progressLoading, setProgressLoading] = useState(false);
@@ -250,13 +247,9 @@ export default function StudyPlanEditorPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <button
-            className="a-btn"
-            onClick={() => setAssignOpen(true)}
-            disabled={!canEdit || plan.item_count === 0}
-          >
-            <UserPlus size={14} /> 指派学生
-          </button>
+          <Link href="/classes" className="a-btn">
+            去班级分配
+          </Link>
           {canEdit && (
             <button className="a-btn a-btn-primary" onClick={saveMeta} disabled={saving}>
               {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
@@ -461,13 +454,13 @@ export default function StudyPlanEditorPage() {
           <div className="a-card overflow-hidden">
             <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-3">
               <div className="text-[13px] font-semibold">
-                已指派学生 <span className="a-badge ml-1">{assignments.length}</span>
+                班级计划学生 <span className="a-badge ml-1">{assignments.length}</span>
               </div>
               <CalendarRange size={15} className="text-[var(--faint)]" />
             </div>
             {assignments.length === 0 ? (
               <div className="py-12 text-center text-[12px] text-[var(--faint)]">
-                还没有指派学生
+                还没有学生通过班级获得该计划
               </div>
             ) : (
               <div className="max-h-[620px] overflow-y-auto">
@@ -492,6 +485,7 @@ export default function StudyPlanEditorPage() {
                               "学生"}
                           </div>
                           <div className="mt-0.5 text-[10.5px] text-[var(--faint)]">
+                            {assignment.class_name ? `${assignment.class_name} · ` : ""}
                             {assignment.start_date} → {assignment.end_date}
                           </div>
                         </div>
@@ -529,14 +523,16 @@ export default function StudyPlanEditorPage() {
                           >
                             进度
                           </button>
-                          {canEdit && assignment.status === "active" && (
-                            <button
-                              className="a-btn a-btn-sm"
-                              onClick={() => cancelAssignment(assignment)}
-                            >
-                              取消
-                            </button>
-                          )}
+                          {canEdit &&
+                            assignment.status === "active" &&
+                            assignment.source !== "class" && (
+                              <button
+                                className="a-btn a-btn-sm"
+                                onClick={() => cancelAssignment(assignment)}
+                              >
+                                取消
+                              </button>
+                            )}
                         </div>
                       </div>
                     </div>
@@ -554,13 +550,6 @@ export default function StudyPlanEditorPage() {
         excludeIds={items.map((item) => item.homework_id)}
         onClose={() => setHomeworkPickerOpen(false)}
         onConfirm={addHomeworks}
-      />
-      <AssignPlanModal
-        open={assignOpen}
-        subjectId={subjectId}
-        fixedPlan={{ id: plan.id, title: plan.title }}
-        onClose={() => setAssignOpen(false)}
-        onAssigned={load}
       />
       <AdminModal
         open={Boolean(progressId)}

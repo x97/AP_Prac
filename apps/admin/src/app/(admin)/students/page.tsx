@@ -1,10 +1,9 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, CalendarPlus, Loader2, Search, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, Search, Users } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { AssignPlanModal } from "@/components/AssignPlanModal";
 import { useAdminSubject } from "@/components/AdminShell";
 import { apiGet } from "@/lib/api";
 import type { StudentListItem, StudentList } from "@/lib/types";
@@ -48,8 +47,6 @@ export default function StudentsPage() {
   const [data, setData] = useState<StudentList | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [assignStudent, setAssignStudent] = useState<StudentListItem | null>(null);
-  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -68,7 +65,7 @@ export default function StudentsPage() {
     return () => {
       alive = false;
     };
-  }, [search, offset, refresh]);
+  }, [search, offset]);
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -202,20 +199,12 @@ export default function StudentsPage() {
                       {date(student.last_active_at)}
                     </td>
                     <td className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <button
-                          className="a-btn a-btn-sm"
-                          onClick={() => setAssignStudent(student)}
-                        >
-                          <CalendarPlus size={13} /> 指派计划
-                        </button>
-                        <Link
-                          href={`/students/${student.id}`}
-                          className="a-btn a-btn-sm"
-                        >
-                          详情
-                        </Link>
-                      </div>
+                      <Link
+                        href={`/students/${student.id}`}
+                        className="a-btn a-btn-sm"
+                      >
+                        详情
+                      </Link>
                     </td>
                   </tr>
                 ))}
@@ -255,13 +244,6 @@ export default function StudentsPage() {
         </div>
       </div>
 
-      <AssignPlanModal
-        open={Boolean(assignStudent)}
-        subjectId={subjectId}
-        fixedStudent={assignStudent}
-        onClose={() => setAssignStudent(null)}
-        onAssigned={() => setRefresh((value) => value + 1)}
-      />
     </div>
   );
 }

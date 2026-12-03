@@ -158,7 +158,7 @@ export default function HomeworksPage() {
                         {homework.title}
                       </Link>
                       <div className="mt-0.5 max-w-[360px] truncate text-[11px] text-[var(--muted)]">
-                        {homework.note || "—"}
+                        {homework.note_preview || "—"}
                       </div>
                     </td>
                     <td className="text-[12px] text-[var(--muted)]">

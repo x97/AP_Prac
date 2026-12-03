@@ -19,6 +19,9 @@ const messages: Record<string, string> = {
   "当前没有进行中的计划，历史任务仍可回看。":
     "No active plan right now. Past tasks remain available.",
   "联系老师定制": "Ask your teacher",
+  "查看作业知识点": "View homework notes",
+  "作业知识点": "Homework notes",
+  "老师备注": "Teacher's note",
   "开始作业": "Start homework",
   "继续作业": "Continue homework",
   "补做作业": "Catch up",

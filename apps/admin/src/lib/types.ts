@@ -281,6 +281,27 @@ export type QuestionConceptLink = {
   admin_updated_at?: string | null;
 };
 
+export type QuestionMediaOverride = {
+  path: string;
+  title: string;
+  page?: number | null;
+};
+
+export type QuestionPlacement = {
+  unit_ids: string[];
+  units?: Array<{ unit_id: string; title?: string; bundle_paper_id?: string | null }>;
+  topics: Array<{
+    topic_id: string;
+    unit_id: string;
+    code: string;
+    title_zh: string;
+    title_en: string;
+    is_primary?: number;
+    sort_order?: number;
+  }>;
+  editable: boolean;
+};
+
 export type QuestionDetail = {
   question_id: string;
   paper_id: string;
@@ -299,6 +320,11 @@ export type QuestionDetail = {
   options: QuestionOption[];
   assets: QuestionAsset[];
   concepts: QuestionConceptLink[];
+  placement?: QuestionPlacement;
+  media_overrides?: {
+    figure: QuestionMediaOverride | null;
+    table: QuestionMediaOverride | null;
+  };
   admin_origin?: string | null;
   admin_updated_at?: string | null;
 };
@@ -524,6 +550,8 @@ export type ClassroomHomework = {
   subject_id: string;
   title: string;
   note: string;
+  note_visible: boolean;
+  note_preview: string;
   unit_id: string | null;
   unit_title: string | null;
   topic_id: string | null;
@@ -647,6 +675,10 @@ export type StudyAssignment = {
   plan_id: string;
   plan_title: string;
   subject_id: string;
+  source?: string;
+  class_id?: string | null;
+  class_name?: string | null;
+  visible?: boolean;
   student: StudyAssignmentStudent | null;
   start_date: string;
   end_date: string;
@@ -690,6 +722,64 @@ export type StudyAssignmentDetail = {
     answered_question_count: number;
     correct_count: number;
     overdue: boolean;
+  }>;
+};
+
+export type AdminClass = {
+  id: string;
+  subject_id: string;
+  name: string;
+  note: string;
+  status: string;
+  student_count: number;
+  plan_count: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminClassMember = StudyAssignmentStudent & {
+  joined_at: string;
+};
+
+export type AdminClassPlanAssignment = {
+  id: string;
+  class_id: string;
+  plan_id: string;
+  plan_title: string;
+  plan_color: string;
+  start_date: string;
+  end_date: string;
+  study_dates: string[];
+  status: string;
+  student_count: number;
+  completed_students: number;
+  total_items: number;
+  completed_items: number;
+  created_at: string;
+};
+
+export type AdminClassDetail = AdminClass & {
+  students: AdminClassMember[];
+  plan_assignments: AdminClassPlanAssignment[];
+};
+
+export type AdminClassList = {
+  classes: AdminClass[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+
+export type ClassPlanSchedulePreview = {
+  start_date: string;
+  end_date: string;
+  total_items: number;
+  total_questions: number;
+  days: Array<{
+    date: string;
+    day_index: number;
+    item_count: number;
+    items: Array<{ title: string; homework_id: string }>;
   }>;
 };
 

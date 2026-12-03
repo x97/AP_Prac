@@ -11,6 +11,7 @@ const nextConfig = {
     return [
       { source: "/api/:path*", destination: `${API_INTERNAL_URL}/api/:path*` },
       { source: "/assets/:path*", destination: `${API_INTERNAL_URL}/assets/:path*` },
+      { source: "/media/:path*", destination: `${API_INTERNAL_URL}/media/:path*` },
     ];
   },
 };

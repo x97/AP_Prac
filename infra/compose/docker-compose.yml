@@ -25,12 +25,14 @@ services:
       DATABASE_URL: postgresql+psycopg://ap_psych:${POSTGRES_PASSWORD}@postgres:5432/ap_psych
       CONTENT_DIR: /srv/ap-psych/releases/active
       ASSET_BASE_URL: /assets
+      MEDIA_ROOT: /app/media
       COOKIE_SECURE: "true"
       AUTO_CREATE_TABLES: "true"
       EXPOSE_DEV_OTP: "false"
     volumes:
       - /srv/ap-psych/config:/app/config:ro
       - /srv/ap-psych/releases:/srv/ap-psych/releases:ro
+      - /srv/ap-psych/media:/app/media
     depends_on:
       postgres:
         condition: service_healthy
