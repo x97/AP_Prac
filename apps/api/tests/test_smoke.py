@@ -2186,8 +2186,10 @@ def test_miniprogram_next_has_no_daily_new_limit(client, monkeypatch):
     assert capped["new_today"] == 1
     assert capped["new_remaining"] == 0
     assert capped["new_limit_reached"] is True
-    assert capped["caught_up"] is True
-    assert capped["card"] is None
+    assert capped["caught_up"] is False
+    assert capped["card"]["concept_id"] == first_data["card"]["concept_id"]
+    assert capped["card"]["queue_reason"] == "today"
+    assert capped["today_remaining"] == 1
 
     mobile = client.get("/api/v1/flashcards/next?client=miniprogram").json()
     assert mobile["unlimited"] is True
@@ -2450,7 +2452,9 @@ def test_custom_flashcards(client):
     assert after_known.status_code == 200, after_known.text
     after_data = after_known.json()
     assert after_data["reviewed_today"] == 1
-    assert after_data["caught_up"] is True
+    assert after_data["caught_up"] is False
+    assert after_data["card"]["concept_id"] == card_id
+    assert after_data["card"]["queue_reason"] == "today"
 
     again = client.post(f"/api/v1/flashcards/custom/{card_id}/review", json={"rating": "again"})
     assert again.status_code == 200
@@ -3427,3 +3431,69 @@ def test_verification_email_contains_html_code_and_site():
     text = _plain_text("246810", "注册")
     assert "246810" in text
     assert "https://www.psyprac.com" in text
+
+
+def test_custom_flashcard_daily_exposure_cap(client):
+    login(client)
+    ids = []
+    for term in ("Same-day card one", "Same-day card two"):
+        created = client.post(
+            "/api/v1/flashcards/custom",
+            json={
+                "term": term,
+                "short_meaning": "short meaning",
+                "detail_meaning": "detail meaning",
+            },
+        )
+        assert created.status_code == 200, created.text
+        ids.append(created.json()["id"])
+
+    first = client.get("/api/v1/flashcards/custom/next?limit=2").json()
+    assert {card["concept_id"] for card in first["cards"]} == set(ids)
+    assert all(card["queue_reason"] == "new" for card in first["cards"])
+    for card in first["cards"]:
+        rated = client.post(
+            f"/api/v1/flashcards/custom/{card['concept_id']}/review",
+            json={"rating": "known"},
+        )
+        assert rated.status_code == 200, rated.text
+
+    today = client.get("/api/v1/flashcards/custom/next?limit=2").json()
+    assert {card["concept_id"] for card in today["cards"]} == set(ids)
+    assert all(card["queue_reason"] == "today" for card in today["cards"])
+    assert today["ahead"] is True
+    for card in today["cards"]:
+        rated = client.post(
+            f"/api/v1/flashcards/custom/{card['concept_id']}/review",
+            json={"rating": "known"},
+        )
+        assert rated.status_code == 200, rated.text
+        assert rated.json()["box"] == 1
+
+    done = client.get("/api/v1/flashcards/custom/next?limit=2").json()
+    assert done["caught_up"] is True
+    assert done["cards"] == []
+
+
+def test_custom_flashcard_next_excludes_recent_cards(client):
+    login(client)
+    ids = set()
+    for term in ("Exclude card one", "Exclude card two"):
+        created = client.post(
+            "/api/v1/flashcards/custom",
+            json={
+                "term": term,
+                "short_meaning": "short meaning",
+                "detail_meaning": "detail meaning",
+            },
+        )
+        assert created.status_code == 200, created.text
+        ids.add(created.json()["id"])
+
+    first = client.get("/api/v1/flashcards/custom/next?limit=1").json()
+    first_id = first["card"]["concept_id"]
+    second = client.get(
+        f"/api/v1/flashcards/custom/next?limit=1&exclude={first_id}"
+    ).json()
+    assert second["card"]["concept_id"] != first_id
+    assert second["card"]["concept_id"] in ids

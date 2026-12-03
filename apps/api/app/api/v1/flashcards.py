@@ -15,7 +15,7 @@ from app.core.db import get_db
 from app.core.deps import get_current_user, get_store
 from app.core.errors import AppError
 from app.core.time import as_utc, shanghai_date, utcnow
-from app.services import flashcard_activity
+from app.services import flashcard_activity, flashcard_queue
 from app.users.models import FlashcardReview, User, UserFlashcard
 
 router = APIRouter(prefix="/flashcards", tags=["flashcards"])
@@ -298,17 +298,19 @@ def next_card(
     units: Optional[str] = Query(default=None),
     min_stars: int = Query(default=0, ge=0, le=5),
     client: Optional[str] = Query(default=None),
-    limit: int = Query(default=1, ge=1, le=20),
+    limit: int = Query(default=1, ge=1, le=30),
     start_concept_id: Optional[str] = Query(default=None),
+    exclude: Optional[str] = Query(default=None),
     db: Session = Depends(get_db),
     store: ContentStore = Depends(get_store),
     user: User = Depends(get_current_user),
 ):
-    """Continuous-study queue: one due/new card at a time.
+    """Mixed continuous queue: due, new, today, old, then recycle.
 
     New cards are capped per Shanghai calendar day on the web. The WeChat
-    mini-program passes ``client=miniprogram`` to lift that new-card cap and
-    keep studying; due cards always take priority on both clients.
+    mini-program passes ``client=miniprogram`` to lift that new-card cap.
+    The client also passes recently served IDs in ``exclude`` so today's cards
+    return after roughly one batch instead of immediately.
     """
     unlimited_new = (client or "").strip().lower() == "miniprogram"
     pool = _pool_for(store, unit_id=unit_id, units=units, min_stars=min_stars)
@@ -316,6 +318,7 @@ def next_card(
     if not all_ids:
         return {
             "card": None,
+            "cards": [],
             "reason": None,
             "due": 0,
             "new_today": 0,
@@ -324,8 +327,11 @@ def next_card(
             "new_limit_reached": False,
             "unlimited": unlimited_new,
             "reviewed_today": 0,
+            "today_remaining": 0,
+            "old_remaining": 0,
             "total": 0,
             "caught_up": True,
+            "ahead": False,
             "next_due_at": None,
         }
 
@@ -355,57 +361,156 @@ def next_card(
         and shanghai_date(review.last_reviewed_at) == today
     )
     new_limit = max(1, int(get_settings().flashcard_new_per_day))
+    exposure = flashcard_queue.exposure_counts(
+        db,
+        user_id=user.id,
+        source="official",
+        day=today,
+        card_ids=all_ids,
+    )
+    exclude_ids = {
+        part.strip() for part in (exclude or "").split(",") if part.strip()
+    }
 
-    due: list[str] = []
-    new: list[str] = []
+    due_ids: list[str] = []
+    new_ids: list[str] = []
+    today_ids: list[str] = []
+    old_ids: list[str] = []
     for concept_id in all_ids:
         review = reviews.get(concept_id)
         if review is None:
-            new.append(concept_id)
-        elif review.next_due_at is None or as_utc(review.next_due_at) <= now:
-            due.append(concept_id)
+            new_ids.append(concept_id)
+            continue
+        due_now = review.next_due_at is None or as_utc(review.next_due_at) <= now
+        if due_now:
+            due_ids.append(concept_id)
+            continue
+        if int(exposure.get(concept_id, 0)) >= flashcard_queue.TODAY_EXPOSURE_LIMIT:
+            continue
+        if review.last_reviewed_at and shanghai_date(review.last_reviewed_at) == today:
+            today_ids.append(concept_id)
+        else:
+            old_ids.append(concept_id)
 
-    new_remaining = len(new) if unlimited_new else max(0, new_limit - new_today)
+    def due_key(concept_id: str):
+        review = reviews.get(concept_id)
+        return as_utc(review.next_due_at) if review and review.next_due_at else now
 
-    due.sort(
-        key=lambda concept_id: (
-            as_utc(reviews[concept_id].next_due_at)
-            if reviews[concept_id].next_due_at
+    def seen_key(concept_id: str):
+        review = reviews.get(concept_id)
+        return (
+            as_utc(review.last_reviewed_at)
+            if review and review.last_reviewed_at
             else now
         )
+
+    due_ids.sort(key=due_key)
+    today_ids.sort(key=seen_key)
+    old_ids.sort(key=seen_key)
+    due_ids = [concept_id for concept_id in due_ids if concept_id not in exclude_ids]
+    new_ids = [concept_id for concept_id in new_ids if concept_id not in exclude_ids]
+    today_ids = [concept_id for concept_id in today_ids if concept_id not in exclude_ids]
+    old_ids = [concept_id for concept_id in old_ids if concept_id not in exclude_ids]
+
+    new_remaining = len(new_ids) if unlimited_new else max(0, new_limit - new_today)
+    new_candidates = new_ids[:new_remaining]
+
+    # Everything learned and not yet exposed twice today, excluding the recent
+    # window; used only when the primary pools cannot fill the batch.
+    recycle_ids = sorted(
+        (
+            concept_id
+            for concept_id in all_ids
+            if reviews.get(concept_id)
+            and (
+                reviews[concept_id].next_due_at is None
+                or as_utc(reviews[concept_id].next_due_at) > now
+            )
+            and int(exposure.get(concept_id, 0))
+            < flashcard_queue.TODAY_EXPOSURE_LIMIT
+            and concept_id not in exclude_ids
+        ),
+        key=seen_key,
     )
 
-    due_ids = set(due)
-    new_ids = set(new)
-    chosen_ids = due[:limit]
-    remaining = limit - len(chosen_ids)
-    if remaining > 0 and new and new_remaining > 0:
-        chosen_ids.extend(new[: min(remaining, new_remaining)])
+    selected = flashcard_queue.build_mixed_queue(
+        due_ids=due_ids,
+        new_ids=new_candidates,
+        today_ids=today_ids,
+        old_ids=old_ids,
+        recycle_ids=recycle_ids,
+        limit=limit,
+    )
+
+    # With a very small deck the recent window can hide every card. Fall back
+    # to the least recently seen eligible card so the learner always has work.
+    if not selected:
+        fallback: list[str] = []
+        if new_candidates:
+            fallback.append(new_candidates[0])
+        fallback_reviewed = sorted(
+            (
+                concept_id
+                for concept_id in all_ids
+                if reviews.get(concept_id)
+                and (
+                    reviews[concept_id].next_due_at is None
+                    or as_utc(reviews[concept_id].next_due_at) > now
+                )
+                and int(exposure.get(concept_id, 0))
+                < flashcard_queue.TODAY_EXPOSURE_LIMIT
+            ),
+            key=seen_key,
+        )
+        fallback.extend(fallback_reviewed)
+        if fallback:
+            selected = fallback[:limit]
+
     if start_concept_id and start_concept_id in known_ids:
-        chosen_ids = [start_concept_id] + [
-            concept_id for concept_id in chosen_ids if concept_id != start_concept_id
+        selected = [start_concept_id] + [
+            concept_id for concept_id in selected if concept_id != start_concept_id
         ]
-        chosen_ids = chosen_ids[:limit]
+        selected = selected[:limit]
 
     details = {
         item["cluster_id"]: item
-        for item in store.get_flashcard_concepts(chosen_ids)
+        for item in store.get_flashcard_concepts(selected)
     }
+    due_set = set(due_ids)
+    new_set = set(new_ids)
+    today_set = set(today_ids)
+    old_set = set(old_ids)
     cards = []
-    for concept_id in chosen_ids:
+    for concept_id in selected:
         detail = details.get(concept_id)
         if detail is None:
             continue
         payload = _card_payload(detail, reviews.get(concept_id))
-        if concept_id in due_ids:
+        if concept_id in due_set:
             payload["queue_reason"] = "due"
-        elif concept_id in new_ids:
+        elif concept_id in new_set:
             payload["queue_reason"] = "new"
+        elif concept_id in today_set:
+            payload["queue_reason"] = "today"
+        elif concept_id in old_set:
+            payload["queue_reason"] = "old"
         else:
-            payload["queue_reason"] = "shared"
+            payload["queue_reason"] = "recycle"
         cards.append(payload)
     card = cards[0] if cards else None
     reason = card["queue_reason"] if card else None
+    ahead = bool(cards) and any(
+        item["queue_reason"] in {"today", "old", "recycle"} for item in cards
+    )
+
+    flashcard_queue.record_exposures(
+        db,
+        user_id=user.id,
+        source="official",
+        day=today,
+        card_ids=selected,
+    )
+    db.commit()
 
     future_due = sorted(
         as_utc(review.next_due_at)
@@ -416,15 +521,18 @@ def next_card(
         "card": card,
         "cards": cards,
         "reason": reason,
-        "due": len(due),
+        "due": len(due_ids),
         "new_today": new_today,
         "new_limit": new_limit,
         "new_remaining": new_remaining,
-        "new_limit_reached": (not unlimited_new) and bool(new) and new_remaining == 0,
+        "new_limit_reached": (not unlimited_new) and bool(new_ids) and new_remaining == 0,
         "unlimited": unlimited_new,
         "reviewed_today": reviewed_today,
+        "today_remaining": len(today_ids),
+        "old_remaining": len(old_ids),
         "total": len(all_ids),
         "caught_up": card is None,
+        "ahead": ahead,
         "next_due_at": future_due[0].isoformat() if future_due else None,
     }
 
@@ -604,11 +712,18 @@ def review_card(
         )
         db.add(review)
 
+    same_day_repeat = bool(
+        review.last_reviewed_at
+        and shanghai_date(review.last_reviewed_at) == shanghai_date(now)
+    )
     if body.rating == "known":
         if (review.box or 0) == 0 and (review.known_count or 0) == 0:
             # First success for a brand-new card: bring it back later today
             # before promoting it to the 1-day box.
             review.next_due_at = now + timedelta(minutes=SAME_DAY_MINUTES)
+        elif same_day_repeat and (review.box or 0) > 0:
+            # A same-day reinforcement must not advance the interval twice.
+            pass
         else:
             review.box = min(5, (review.box or 0) + 1)
             review.next_due_at = now + timedelta(days=BOX_DAYS[review.box])

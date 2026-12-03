@@ -454,6 +454,22 @@ class FlashcardReview(Base):
     )
 
 
+class FlashcardCardExposure(Base):
+    __tablename__ = "flashcard_card_exposures"
+    __table_args__ = (Index("idx_flashcard_exposure_user_day", "user_id", "day"),)
+
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    source: Mapped[str] = mapped_column(String(16), primary_key=True)
+    card_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+
 class FlashcardDailyStat(Base):
     __tablename__ = "flashcard_daily_stats"
 

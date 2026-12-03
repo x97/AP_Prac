@@ -557,7 +557,8 @@ export type FlashcardDeck = {
 
 export type FlashcardNext = {
   card: Flashcard | null;
-  reason: "due" | "new" | null;
+  cards?: Flashcard[];
+  reason: "due" | "new" | "today" | "old" | "recycle" | null;
   due: number;
   new_today: number;
   new_limit: number;
@@ -565,8 +566,11 @@ export type FlashcardNext = {
   new_limit_reached: boolean;
   unlimited?: boolean;
   reviewed_today: number;
+  today_remaining?: number;
+  old_remaining?: number;
   total: number;
   caught_up: boolean;
+  ahead?: boolean;
   next_due_at: string | null;
 };
 

@@ -334,7 +334,7 @@ function getPreview(limit, units) {
   }));
 }
 
-function getNext(units, minStars, limit, startConceptId) {
+function getNext(units, minStars, limit, startConceptId, excludeIds) {
   const parts = ["client=miniprogram"];
   if (units && units.length) {
     parts.push(`units=${encodeURIComponent(units.join(","))}`);
@@ -343,6 +343,9 @@ function getNext(units, minStars, limit, startConceptId) {
   if (limit) parts.push(`limit=${limit}`);
   if (startConceptId) {
     parts.push(`start_concept_id=${encodeURIComponent(startConceptId)}`);
+  }
+  if (excludeIds && excludeIds.length) {
+    parts.push(`exclude=${encodeURIComponent(excludeIds.join(","))}`);
   }
   const query = `?${parts.join("&")}`;
   return request(`/api/v1/flashcards/next${query}`).then((data) => {
@@ -403,10 +406,13 @@ function deleteMyCard(cardId) {
   });
 }
 
-function getCustomNext(limit, startId) {
+function getCustomNext(limit, startId, excludeIds) {
   const parts = [];
   if (limit) parts.push(`limit=${limit}`);
   if (startId) parts.push(`start_id=${encodeURIComponent(startId)}`);
+  if (excludeIds && excludeIds.length) {
+    parts.push(`exclude=${encodeURIComponent(excludeIds.join(","))}`);
+  }
   const suffix = parts.length ? `?${parts.join("&")}` : "";
   return request(`/api/v1/flashcards/custom/next${suffix}`).then((data) => {
     const normalize = (card) =>

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import Any, Literal
+from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
@@ -16,7 +16,7 @@ from app.core.db import get_db
 from app.core.deps import get_current_user
 from app.core.errors import AppError
 from app.core.time import as_utc, shanghai_date, utcnow
-from app.services import flashcard_activity
+from app.services import flashcard_activity, flashcard_queue
 from app.users.models import User, UserFlashcard
 
 router = APIRouter(prefix="/flashcards/custom", tags=["flashcards"])
@@ -213,12 +213,13 @@ def get_deck(
 
 @router.get("/next")
 def next_card(
-    limit: int = Query(default=1, ge=1, le=20),
+    limit: int = Query(default=1, ge=1, le=30),
     start_id: Optional[str] = Query(default=None),
+    exclude: Optional[str] = Query(default=None),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    """Continuous-study queue for a user's own cards (no daily new-card cap)."""
+    """Mixed continuous queue for a user's own cards."""
     cards = list(
         db.scalars(
             select(UserFlashcard)
@@ -227,57 +228,148 @@ def next_card(
         )
     )
     now = utcnow()
-    due: list[UserFlashcard] = []
-    new: list[UserFlashcard] = []
-    reviewed_today = 0
     today = shanghai_date(now)
+    reviewed_today = 0
     for card in cards:
         if card.last_reviewed_at and shanghai_date(card.last_reviewed_at) == today:
             reviewed_today += 1
+    exposure = flashcard_queue.exposure_counts(
+        db,
+        user_id=user.id,
+        source="custom",
+        day=today,
+        card_ids=[card.id for card in cards],
+    )
+    exclude_ids = {
+        part.strip() for part in (exclude or "").split(",") if part.strip()
+    }
+    due: list[UserFlashcard] = []
+    new: list[UserFlashcard] = []
+    today_cards: list[UserFlashcard] = []
+    old_cards: list[UserFlashcard] = []
+    for card in cards:
         if card.next_due_at is None:
             new.append(card)
-        elif as_utc(card.next_due_at) <= now:
+            continue
+        if as_utc(card.next_due_at) <= now:
             due.append(card)
+            continue
+        if int(exposure.get(card.id, 0)) >= flashcard_queue.TODAY_EXPOSURE_LIMIT:
+            continue
+        if card.last_reviewed_at and shanghai_date(card.last_reviewed_at) == today:
+            today_cards.append(card)
+        else:
+            old_cards.append(card)
 
-    due.sort(key=lambda card: as_utc(card.next_due_at) if card.next_due_at else now)
-    due_ids = {card.id for card in due}
-    new_ids = {card.id for card in new}
-    chosen = due[:limit]
-    remaining = limit - len(chosen)
-    if remaining > 0 and new:
-        chosen.extend(new[:remaining])
+    def due_key(card: UserFlashcard):
+        return as_utc(card.next_due_at) if card.next_due_at else now
+
+    def seen_key(card: UserFlashcard):
+        return as_utc(card.last_reviewed_at) if card.last_reviewed_at else now
+
+    due.sort(key=due_key)
+    today_cards.sort(key=seen_key)
+    old_cards.sort(key=seen_key)
+    by_id = {card.id: card for card in cards}
+    due_ids = [card.id for card in due if card.id not in exclude_ids]
+    new_ids = [card.id for card in new if card.id not in exclude_ids]
+    today_ids = [card.id for card in today_cards if card.id not in exclude_ids]
+    old_ids = [card.id for card in old_cards if card.id not in exclude_ids]
+    recycle_ids = sorted(
+        (
+            card.id
+            for card in cards
+            if card.next_due_at
+            and as_utc(card.next_due_at) > now
+            and int(exposure.get(card.id, 0))
+            < flashcard_queue.TODAY_EXPOSURE_LIMIT
+            and card.id not in exclude_ids
+        ),
+        key=lambda card_id: seen_key(by_id[card_id]),
+    )
+    selected = flashcard_queue.build_mixed_queue(
+        due_ids=due_ids,
+        new_ids=new_ids,
+        today_ids=today_ids,
+        old_ids=old_ids,
+        recycle_ids=recycle_ids,
+        limit=limit,
+    )
+    if not selected:
+        fallback = new_ids[:1]
+        fallback_reviewed = sorted(
+            (
+                card.id
+                for card in cards
+                if card.next_due_at
+                and as_utc(card.next_due_at) > now
+                and int(exposure.get(card.id, 0))
+                < flashcard_queue.TODAY_EXPOSURE_LIMIT
+            ),
+            key=lambda card_id: seen_key(by_id[card_id]),
+        )
+        fallback.extend(fallback_reviewed)
+        if fallback:
+            selected = fallback[:limit]
     if start_id:
         pinned = next((card for card in cards if card.id == start_id), None)
         if pinned is not None:
-            chosen = [pinned] + [card for card in chosen if card.id != start_id]
-            chosen = chosen[:limit]
+            selected = [pinned.id] + [
+                card_id for card_id in selected if card_id != pinned.id
+            ]
+            selected = selected[:limit]
+    due_set = set(due_ids)
+    new_set = set(new_ids)
+    today_set = set(today_ids)
+    old_set = set(old_ids)
     payloads = []
-    for card in chosen:
+    for card_id in selected:
+        card = by_id.get(card_id)
+        if card is None:
+            continue
         payload = _study_payload(card)
-        if card.id in due_ids:
+        if card_id in due_set:
             payload["queue_reason"] = "due"
-        elif card.id in new_ids:
+        elif card_id in new_set:
             payload["queue_reason"] = "new"
+        elif card_id in today_set:
+            payload["queue_reason"] = "today"
+        elif card_id in old_set:
+            payload["queue_reason"] = "old"
         else:
-            payload["queue_reason"] = "shared"
+            payload["queue_reason"] = "recycle"
         payloads.append(payload)
     future_due = sorted(
         as_utc(card.next_due_at)
         for card in cards
         if card.next_due_at and as_utc(card.next_due_at) > now
     )
+    flashcard_queue.record_exposures(
+        db,
+        user_id=user.id,
+        source="custom",
+        day=today,
+        card_ids=selected,
+    )
+    db.commit()
+    ahead = bool(payloads) and any(
+        item["queue_reason"] in {"today", "old", "recycle"} for item in payloads
+    )
     return {
         "card": payloads[0] if payloads else None,
         "cards": payloads,
         "reason": payloads[0]["queue_reason"] if payloads else None,
-        "due": len(due),
+        "due": len(due_ids),
         "new_today": 0,
         "new_limit": len(new),
-        "new_remaining": len(new),
+        "new_remaining": len(new_ids),
         "new_limit_reached": False,
         "reviewed_today": reviewed_today,
+        "today_remaining": len(today_ids),
+        "old_remaining": len(old_ids),
         "total": len(cards),
         "caught_up": not payloads,
+        "ahead": ahead,
         "next_due_at": future_due[0].isoformat() if future_due else None,
     }
 
@@ -330,10 +422,17 @@ def review_card(
 ):
     card = _get_owned_card(db, user, card_id)
     now = utcnow()
+    same_day_repeat = bool(
+        card.last_reviewed_at
+        and shanghai_date(card.last_reviewed_at) == shanghai_date(now)
+    )
     if body.rating == "known":
         if (card.box or 0) == 0 and (card.known_count or 0) == 0:
             # Same-day reinforcement for a brand-new custom card.
             card.next_due_at = now + timedelta(minutes=SAME_DAY_MINUTES)
+        elif same_day_repeat and (card.box or 0) > 0:
+            # Do not advance the interval twice in one day.
+            pass
         else:
             card.box = min(5, (card.box or 0) + 1)
             card.next_due_at = now + timedelta(days=BOX_DAYS[card.box])

@@ -4,7 +4,7 @@ const wordbook = require("../../services/wordbook");
 
 const app = getApp();
 
-const PREFETCH_BATCH = 5;
+const PREFETCH_BATCH = 15;
 
 const EMPTY_QUEUE = {
   due: 0,
@@ -66,7 +66,7 @@ Page({
     this.demoIndex = 0;
     this.pendingCards = [];
     this.prefetching = false;
-    this.ratedCardIds = new Set();
+    this.recentServedIds = [];
     try {
       const info =
         typeof wx.getWindowInfo === "function"
@@ -125,8 +125,14 @@ Page({
     const silent = Boolean(opts.silent);
     if (!silent) this.setData({ loading: true, error: "" });
     const loader = this.custom
-      ? api.getCustomNext(PREFETCH_BATCH, this.startCardId)
-      : api.getNext(this.units, 0, PREFETCH_BATCH, this.startCardId);
+      ? api.getCustomNext(PREFETCH_BATCH, this.startCardId, this.recentServedIds)
+      : api.getNext(
+          this.units,
+          0,
+          PREFETCH_BATCH,
+          this.startCardId,
+          this.recentServedIds,
+        );
     return loader.then(
       (queue) => {
         const nextQueue = { ...EMPTY_QUEUE, ...queue };
@@ -140,6 +146,7 @@ Page({
               : [];
         this.pendingCards = cards.slice(1);
         this.startCardId = "";
+        this.rememberServed(cards);
         this.setData({
           loading: false,
           queue: nextQueue,
@@ -333,12 +340,23 @@ Page({
     });
   },
 
+  rememberServed(cards) {
+    if (!cards || !cards.length) return;
+    const ids = cards
+      .map((item) => item && item.concept_id)
+      .filter(Boolean);
+    if (!ids.length) return;
+    this.recentServedIds = (this.recentServedIds || [])
+      .concat(ids)
+      .slice(-PREFETCH_BATCH);
+  },
+
   prefetchMore() {
     if (this.prefetching || this.data.offline || !api.hasToken()) return;
     this.prefetching = true;
     const loader = this.custom
-      ? api.getCustomNext(PREFETCH_BATCH)
-      : api.getNext(this.units, 0, PREFETCH_BATCH);
+      ? api.getCustomNext(PREFETCH_BATCH, "", this.recentServedIds)
+      : api.getNext(this.units, 0, PREFETCH_BATCH, "", this.recentServedIds);
     loader
       .then(
         (queue) => {
@@ -353,14 +371,12 @@ Page({
           );
           if (this.data.card) existing.add(this.data.card.concept_id);
           const additions = cards.filter(
-            (item) =>
-              item &&
-              !existing.has(item.concept_id) &&
-              !this.ratedCardIds.has(item.concept_id),
+            (item) => item && !existing.has(item.concept_id),
           );
           if (additions.length) {
             const hadPending = (this.pendingCards || []).length > 0;
             this.pendingCards = (this.pendingCards || []).concat(additions);
+            this.rememberServed(additions);
             if (!hadPending) {
               this.setData({ nextCard: this.pendingCards[0] || null });
             }
@@ -640,7 +656,6 @@ Page({
 
     const ratedCard = this.data.card;
     const queueReason = ratedCard.queue_reason || "";
-    this.ratedCardIds.add(ratedCard.concept_id);
     const saver = this.custom
       ? api.reviewCustomCard(ratedCard.concept_id, rating)
       : api.reviewCard(ratedCard.concept_id, rating);
@@ -652,7 +667,6 @@ Page({
           wx.reLaunch({ url: "/pages/login/index" });
           return;
         }
-        this.ratedCardIds.delete(ratedCard.concept_id);
         const message = (err && err.message) || "保存进度失败";
         wx.showToast({ title: `${message}，稍后会再次出现`, icon: "none" });
       },
@@ -713,7 +727,7 @@ Page({
     this.swipedAt = 0;
     this.pendingCards = [];
     this.prefetching = false;
-    this.ratedCardIds = new Set();
+    this.recentServedIds = [];
     this.setData({
       known: 0,
       again: 0,

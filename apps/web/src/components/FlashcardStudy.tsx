@@ -81,12 +81,14 @@ export function FlashcardStudy({
   const [known, setKnown] = useState(0);
   const [again, setAgain] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [fetchingBatch, setFetchingBatch] = useState(false);
   const [rating, setRating] = useState<"known" | "again" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [speechSupported, setSpeechSupported] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const recentIdsRef = useRef<string[]>([]);
 
   const load = useCallback(async (resetSession = true, silent = false) => {
     if (!silent) setLoading(true);
@@ -97,19 +99,28 @@ export function FlashcardStudy({
     if (resetSession) {
       setKnown(0);
       setAgain(0);
+      recentIdsRef.current = [];
     }
     try {
       if (continuous && !preview) {
-        const qs = new URLSearchParams();
+        const qs = new URLSearchParams({ limit: "15" });
         if (!custom) {
           if (unit) qs.set("unit_id", unit);
           if (minStars > 0) qs.set("min_stars", String(minStars));
         }
+        if (recentIdsRef.current.length) {
+          qs.set("exclude", recentIdsRef.current.join(","));
+        }
         const endpoint = custom ? "/flashcards/custom/next" : "/flashcards/next";
         const data = await apiGet<FlashcardNext>(`${endpoint}?${qs.toString()}`);
+        const cards = data.cards?.length
+          ? data.cards
+          : data.card
+            ? [data.card]
+            : [];
         setQueue(data);
         setDeck({
-          cards: data.card ? [data.card] : [],
+          cards,
           stats: {
             total: data.total,
             due: data.due,
@@ -118,6 +129,10 @@ export function FlashcardStudy({
           },
           ahead: false,
         });
+        recentIdsRef.current = [
+          ...recentIdsRef.current,
+          ...cards.map((item) => item.concept_id),
+        ].slice(-15);
       } else {
         const qs = new URLSearchParams({ limit: String(limit) });
         if (!custom && !preview) {
@@ -261,7 +276,16 @@ export function FlashcardStudy({
       else setAgain((current) => current + 1);
       setFlipped(false);
       if (continuous && !preview) {
-        await load(false, true);
+        if (deck && index + 1 < deck.cards.length) {
+          setIndex((current) => current + 1);
+        } else {
+          setFetchingBatch(true);
+          try {
+            await load(false, true);
+          } finally {
+            setFetchingBatch(false);
+          }
+        }
       } else {
         setIndex((current) => current + 1);
       }
@@ -272,7 +296,7 @@ export function FlashcardStudy({
     }
   }
 
-  if (loading) {
+  if (loading || fetchingBatch) {
     return (
       <div
         className={
