@@ -30,7 +30,7 @@ import { balanceRichTextImages } from "@/lib/richTextLayout";
 
 type TextAlignment = "left" | "center" | "right";
 type ImageFloat = "left" | "right" | null;
-const CARET_PLACEHOLDER = "\u200a";
+const CARET_PLACEHOLDER = "\u00a0";
 type TextAlignOptions = {
   types: string[];
   alignments: TextAlignment[];
@@ -144,8 +144,8 @@ const FloatTextEnter = Extension.create({
         if (!hasFloatingImage) return false;
         if (atEnd) {
           // A trailing <br> can leave the browser without a paintable caret
-          // line. A hair space gives the new line a real text position; the
-          // sanitizer strips it when saving.
+          // line. A non-breaking space gives Firefox a real, non-collapsed
+          // character to anchor the caret; the sanitizer strips it on save.
           const applied = this.editor
             .chain()
             .focus()
