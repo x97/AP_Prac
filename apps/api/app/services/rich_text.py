@@ -83,6 +83,7 @@ def sanitize_homework_note(html: str) -> str:
     cleaned = _drop_external_images(cleaned)
     cleaned = (
         normalize_media_html(cleaned)
+        .replace("&nbsp;", "")
         .replace("\u00a0", "")
         .replace("\u200a", "")
         .replace("\u200b", "")

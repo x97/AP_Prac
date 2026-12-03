@@ -779,6 +779,7 @@ def test_homework_note_visibility_and_sanitizing(client):
     assert 'data-align="center"' in html
     assert 'data-float="left"' in html
     assert "text-align:" not in html
+    assert "&nbsp;" not in html
     assert "\u00a0" not in html
     assert "\u200a" not in html
     assert "\u200b" not in html
