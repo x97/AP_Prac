@@ -22,7 +22,6 @@ router = APIRouter(prefix="/flashcards", tags=["flashcards"])
 
 # Leitner-style spacing. A card starts at box 0; "known" promotes it.
 BOX_DAYS = {1: 1, 2: 2, 3: 4, 4: 7, 5: 15}
-AGAIN_MINUTES = 10
 SAME_DAY_MINUTES = 30
 STAR_MIN_WEIGHT = {0: 0.0, 1: 0.0, 2: 30.0, 3: 45.0, 4: 60.0, 5: 75.0}
 
@@ -729,10 +728,10 @@ def review_card(
             review.next_due_at = now + timedelta(days=BOX_DAYS[review.box])
         review.known_count += 1
     else:
-        # A lapse goes back to the new-card box. The next "known" then starts
-        # again at 1 day instead of jumping straight to 2 days.
+        # A lapse is due immediately; the client's recent-card window keeps it
+        # out of the next few cards before the due queue can pick it again.
         review.box = 0
-        review.next_due_at = now + timedelta(minutes=AGAIN_MINUTES)
+        review.next_due_at = now
 
     review.seen_count += 1
     review.last_rating = body.rating

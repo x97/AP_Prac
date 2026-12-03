@@ -19,6 +19,9 @@ import { apiGet, apiPost } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n";
 import type { FlashcardDeck, FlashcardNext } from "@/lib/types";
 
+const BATCH_SIZE = 12;
+const RECENT_WINDOW = 13;
+
 const UNIT_LABEL: Record<string, string> = {
   "0": "Research Methods",
   "1": "Unit 1",
@@ -89,6 +92,12 @@ export function FlashcardStudy({
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const recentIdsRef = useRef<string[]>([]);
+  const deckRef = useRef<FlashcardDeck | null>(null);
+  const queueRef = useRef<FlashcardNext | null>(null);
+  const prefetchingRef = useRef(false);
+  const prefetchPromiseRef = useRef<Promise<void> | null>(null);
+  const prefetchTokenRef = useRef<object | null>(null);
+  const generationRef = useRef(0);
 
   const load = useCallback(async (resetSession = true, silent = false) => {
     if (!silent) setLoading(true);
@@ -96,6 +105,10 @@ export function FlashcardStudy({
     if (!silent) setDeck(null);
     setIndex(0);
     setFlipped(false);
+    generationRef.current += 1;
+    prefetchingRef.current = false;
+    prefetchPromiseRef.current = null;
+    prefetchTokenRef.current = null;
     if (resetSession) {
       setKnown(0);
       setAgain(0);
@@ -103,7 +116,7 @@ export function FlashcardStudy({
     }
     try {
       if (continuous && !preview) {
-        const qs = new URLSearchParams({ limit: "15" });
+        const qs = new URLSearchParams({ limit: String(BATCH_SIZE) });
         if (!custom) {
           if (unit) qs.set("unit_id", unit);
           if (minStars > 0) qs.set("min_stars", String(minStars));
@@ -118,8 +131,7 @@ export function FlashcardStudy({
           : data.card
             ? [data.card]
             : [];
-        setQueue(data);
-        setDeck({
+        const nextDeck: FlashcardDeck = {
           cards,
           stats: {
             total: data.total,
@@ -128,11 +140,15 @@ export function FlashcardStudy({
             reviewed: data.reviewed_today,
           },
           ahead: false,
-        });
+        };
+        queueRef.current = data;
+        deckRef.current = nextDeck;
+        setQueue(data);
+        setDeck(nextDeck);
         recentIdsRef.current = [
           ...recentIdsRef.current,
           ...cards.map((item) => item.concept_id),
-        ].slice(-15);
+        ].slice(-RECENT_WINDOW);
       } else {
         const qs = new URLSearchParams({ limit: String(limit) });
         if (!custom && !preview) {
@@ -145,11 +161,15 @@ export function FlashcardStudy({
             ? "/flashcards/preview"
             : "/flashcards";
         const data = await apiGet<FlashcardDeck>(`${endpoint}?${qs.toString()}`);
+        deckRef.current = data;
+        queueRef.current = null;
         setDeck(data);
         setQueue(null);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : t("加载卡片失败"));
+      deckRef.current = null;
+      queueRef.current = null;
       setDeck(null);
     } finally {
       if (!silent) setLoading(false);
@@ -261,6 +281,74 @@ export function FlashcardStudy({
     setFlipped((value) => !value);
   }
 
+  async function prefetchMore(fromIndex = index) {
+    if (!continuous || preview) return;
+    if (prefetchingRef.current) return prefetchPromiseRef.current;
+    const currentQueue = queueRef.current;
+    if (!currentQueue || currentQueue.caught_up) return;
+    const generation = generationRef.current;
+    const token = {};
+    prefetchTokenRef.current = token;
+    prefetchingRef.current = true;
+    const promise = (async () => {
+      try {
+        const qs = new URLSearchParams({ limit: String(BATCH_SIZE) });
+        if (!custom) {
+          if (unit) qs.set("unit_id", unit);
+          if (minStars > 0) qs.set("min_stars", String(minStars));
+        }
+        if (recentIdsRef.current.length) {
+          qs.set("exclude", recentIdsRef.current.join(","));
+        }
+        const endpoint = custom ? "/flashcards/custom/next" : "/flashcards/next";
+        const data = await apiGet<FlashcardNext>(`${endpoint}?${qs.toString()}`);
+        if (generation !== generationRef.current) return;
+        const cards = data.cards?.length
+          ? data.cards
+          : data.card
+            ? [data.card]
+            : [];
+        const currentDeck = deckRef.current;
+        const existing = new Set(
+          (currentDeck?.cards || [])
+            .slice(fromIndex)
+            .map((item) => item.concept_id),
+        );
+        const fresh = cards.filter((item) => !existing.has(item.concept_id));
+        recentIdsRef.current = [
+          ...recentIdsRef.current,
+          ...cards.map((item) => item.concept_id),
+        ].slice(-RECENT_WINDOW);
+        queueRef.current = data;
+        setQueue(data);
+        if (currentDeck && fresh.length) {
+          const nextDeck: FlashcardDeck = {
+            ...currentDeck,
+            cards: [...currentDeck.cards, ...fresh],
+            stats: {
+              total: data.total,
+              due: data.due,
+              new: data.new_remaining,
+              reviewed: data.reviewed_today,
+            },
+          };
+          deckRef.current = nextDeck;
+          setDeck(nextDeck);
+        }
+      } catch {
+        // Keep the current batch; the exhaustion fallback will retry.
+      } finally {
+        if (prefetchTokenRef.current === token) {
+          prefetchingRef.current = false;
+          prefetchPromiseRef.current = null;
+          prefetchTokenRef.current = null;
+        }
+      }
+    })();
+    prefetchPromiseRef.current = promise;
+    return promise;
+  }
+
   async function rate(value: "known" | "again") {
     if (!card || rating) return;
     setRating(value);
@@ -276,14 +364,27 @@ export function FlashcardStudy({
       else setAgain((current) => current + 1);
       setFlipped(false);
       if (continuous && !preview) {
-        if (deck && index + 1 < deck.cards.length) {
-          setIndex((current) => current + 1);
+        const currentDeck = deckRef.current;
+        if (currentDeck && index + 1 < currentDeck.cards.length) {
+          const nextIndex = index + 1;
+          setIndex(nextIndex);
+          if (nextIndex >= currentDeck.cards.length - 2) {
+            void prefetchMore(nextIndex);
+          }
         } else {
-          setFetchingBatch(true);
-          try {
-            await load(false, true);
-          } finally {
-            setFetchingBatch(false);
+          if (prefetchPromiseRef.current) {
+            await prefetchPromiseRef.current;
+          }
+          const latestDeck = deckRef.current;
+          if (latestDeck && index + 1 < latestDeck.cards.length) {
+            setIndex(index + 1);
+          } else {
+            setFetchingBatch(true);
+            try {
+              await load(false, true);
+            } finally {
+              setFetchingBatch(false);
+            }
           }
         }
       } else {

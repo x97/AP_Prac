@@ -4,7 +4,8 @@ const wordbook = require("../../services/wordbook");
 
 const app = getApp();
 
-const PREFETCH_BATCH = 15;
+const PREFETCH_BATCH = 12;
+const RECENT_WINDOW = 13;
 
 const EMPTY_QUEUE = {
   due: 0,
@@ -348,7 +349,7 @@ Page({
     if (!ids.length) return;
     this.recentServedIds = (this.recentServedIds || [])
       .concat(ids)
-      .slice(-PREFETCH_BATCH);
+      .slice(-RECENT_WINDOW);
   },
 
   prefetchMore() {

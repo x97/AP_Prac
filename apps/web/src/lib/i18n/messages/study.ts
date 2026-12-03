@@ -101,8 +101,8 @@ const messages: Record<string, string> = {
   "按单元筛选": "Filter by unit",
   "重要程度": "Importance",
   "按重要程度筛选": "Filter by importance",
-  "星星表示概念权重：5★ 最重要。高权重卡片优先出现，也可以在上方筛选 4★+。卡片按到期顺序连续出现，不再按组抽取。每天最多引入 60 张新卡；新卡第一次选择「Already Know」后 30 分钟内会再次出现，第二次后进入 1 / 2 / 4 / 7 / 15 天间隔；「Review Later」10 分钟后再次出现。逾期卡片显示「逾期 N 天」，最长间隔为 15 天。":
-    "Stars show concept weight: 5★ is the most important. Higher-weight cards appear first, and you can filter for 4★+ above. Cards appear continuously in due order instead of being drawn by group. At most 60 new cards are introduced per day; after you first choose “Already Know” on a new card, it reappears within 30 minutes, and after the second time it moves to a 1 / 2 / 4 / 7 / 15-day interval; “Review Later” makes it reappear after 10 minutes. Overdue cards show “Overdue N days”, and the maximum interval is 15 days.",
+  "星星表示概念权重：5★ 最重要。高权重卡片优先出现，也可以在上方筛选 4★+。卡片按到期顺序连续出现，不再按组抽取。每天最多引入 60 张新卡；新卡第一次选择「Already Know」后会作为今日卡再次出现，第二次后进入 1 / 2 / 4 / 7 / 15 天间隔；「Review Later」约 13 张卡片后再次出现。逾期卡片显示「逾期 N 天」，最长间隔为 15 天。":
+    "Stars show concept weight: 5★ is the most important. Higher-weight cards appear first, and you can filter for 4★+ above. Cards appear continuously in due order instead of being drawn by group. At most 60 new cards are introduced per day; after you first choose “Already Know” on a new card, it returns once as a same-day card, and after the second time it moves to a 1 / 2 / 4 / 7 / 15-day interval; “Review Later” makes it reappear after about 13 cards. Overdue cards show “Overdue N days”, and the maximum interval is 15 days.",
 
   // Wrong book
   "全部进行中": "All Active",
