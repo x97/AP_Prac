@@ -34,7 +34,7 @@ def _admin_subject(subject: Optional[str]) -> str:
     return subject_id
 
 
-def _normalise_image(image: Image.Image, purpose: str) -> tuple[Image.Image, str, str]:
+def _normalise_image(image: Image.Image, purpose: str) -> tuple[Image.Image, str, str, int]:
     image = ImageOps.exif_transpose(image)
     if purpose == "homework_note":
         rgba = image.convert("RGBA")
@@ -46,13 +46,14 @@ def _normalise_image(image: Image.Image, purpose: str) -> tuple[Image.Image, str
                 (1600, max(1, int(image.height * ratio))),
                 Image.Resampling.LANCZOS,
             )
-        return image, "webp", "image/webp"
+        return image, "webp", "image/webp", 85
 
     if image.width > 2400 or image.height > 2400:
         image.thumbnail((2400, 2400), Image.Resampling.LANCZOS)
     if image.mode not in ("RGB", "RGBA"):
         image = image.convert("RGBA" if "A" in image.getbands() else "RGB")
-    return image, "png", "image/png"
+    # WebP keeps transparency while producing much smaller files than PNG.
+    return image, "webp", "image/webp", 90
 
 
 @router.post("/media")
@@ -84,19 +85,12 @@ def upload_media(
                 raise AppError(400, "MEDIA_FILE_TYPE", "只支持 PNG、JPG、WebP 图片")
             checker.verify()
         with Image.open(io.BytesIO(data)) as opened:
-            image, extension, mime = _normalise_image(opened, purpose)
-            target_dir = (
-                get_settings().resolved_media_root
-                / purpose
-                / subject_id
-            )
+            image, extension, mime, quality = _normalise_image(opened, purpose)
+            target_dir = get_settings().resolved_media_root / purpose / subject_id
             target_dir.mkdir(parents=True, exist_ok=True)
             name = f"{uuid.uuid4().hex}.{extension}"
             target = target_dir / name
-            save_kwargs = {"optimize": True}
-            if extension == "webp":
-                save_kwargs = {"quality": 85, "method": 6}
-            image.save(target, **save_kwargs)
+            image.save(target, format="WEBP", quality=quality, method=6)
             width, height = image.size
     except AppError:
         raise

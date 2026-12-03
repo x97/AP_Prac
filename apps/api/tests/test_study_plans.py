@@ -837,6 +837,8 @@ def test_question_placement_and_media_overrides(client):
     )
     assert upload.status_code == 200, upload.text
     upload_payload = upload.json()
+    assert upload_payload["mime"] == "image/webp"
+    assert upload_payload["path"].endswith(".webp")
     media_response = client.get(upload_payload["url"])
     assert media_response.status_code == 200, media_response.text
     tampered = upload_payload["url"].split("?")[0] + "?exp=9999999999&sig=bad"

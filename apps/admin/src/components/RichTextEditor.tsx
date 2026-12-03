@@ -105,6 +105,42 @@ const TextAlignData = Extension.create<TextAlignOptions>({
   },
 });
 
+// Enter normally splits the paragraph, which moves the cursor below a floated
+// image. Beside a floating image, keep new lines in the same paragraph; a
+// second Enter on an empty line falls through to the normal split behavior.
+const FloatTextEnter = Extension.create({
+  name: "floatTextEnter",
+  priority: 1000,
+  addKeyboardShortcuts() {
+    return {
+      Enter: () => {
+        const { selection } = this.editor.state;
+        if (!selection.empty) return false;
+        const { $from } = selection;
+        const parent = $from.parent;
+        if (parent.type.name !== "paragraph") return false;
+        if (
+          $from.parentOffset >= parent.content.size &&
+          parent.lastChild?.type.name === "hardBreak"
+        ) {
+          return false;
+        }
+        let hasFloatingImage = false;
+        parent.forEach((node) => {
+          if (
+            node.type.name === "image" &&
+            (node.attrs.float === "left" || node.attrs.float === "right")
+          ) {
+            hasFloatingImage = true;
+          }
+        });
+        if (!hasFloatingImage) return false;
+        return this.editor.commands.setHardBreak();
+      },
+    };
+  },
+});
+
 const HomeworkImage = Image.extend({
   addAttributes() {
     return {
@@ -151,6 +187,7 @@ export function RichTextEditor({
       StarterKit.configure({ link: false, underline: false }),
       Underline,
       TextAlignData,
+      FloatTextEnter,
       Link.configure({
         openOnClick: false,
         HTMLAttributes: { target: "_blank", rel: "noopener noreferrer" },
