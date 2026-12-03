@@ -4,6 +4,8 @@ from datetime import date
 from typing import Iterable
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from app.core.time import utcnow
@@ -46,6 +48,36 @@ def record_exposures(
     ids = list(dict.fromkeys(card_ids))
     if not ids:
         return
+    now = utcnow()
+    rows = [
+        {
+            "user_id": user_id,
+            "source": source,
+            "card_id": card_id,
+            "day": day,
+            "count": 1,
+            "updated_at": now,
+        }
+        for card_id in ids
+    ]
+    dialect = db.get_bind().dialect.name
+    if dialect == "postgresql":
+        statement = postgres_insert(FlashcardCardExposure).values(rows)
+    elif dialect == "sqlite":
+        statement = sqlite_insert(FlashcardCardExposure).values(rows)
+    else:
+        statement = None
+    if statement is not None:
+        statement = statement.on_conflict_do_update(
+            index_elements=["user_id", "source", "card_id", "day"],
+            set_={
+                "count": FlashcardCardExposure.count + 1,
+                "updated_at": now,
+            },
+        )
+        db.execute(statement)
+        return
+
     existing = {
         row.card_id: row
         for row in db.scalars(
@@ -57,7 +89,6 @@ def record_exposures(
             )
         )
     }
-    now = utcnow()
     for card_id in ids:
         row = existing.get(card_id)
         if row is None:
