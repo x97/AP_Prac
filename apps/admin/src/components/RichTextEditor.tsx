@@ -50,7 +50,16 @@ export function RichTextEditor({
         openOnClick: false,
         HTMLAttributes: { target: "_blank", rel: "noopener noreferrer" },
       }),
-      Image.configure({ allowBase64: false }),
+      Image.configure({
+        allowBase64: false,
+        resize: {
+          enabled: true,
+          directions: ["top-left", "top-right", "bottom-left", "bottom-right"],
+          minWidth: 80,
+          minHeight: 60,
+          alwaysPreserveAspectRatio: true,
+        },
+      }),
       Placeholder.configure({ placeholder }),
     ],
     content: value || "<p></p>",
@@ -83,7 +92,16 @@ export function RichTextEditor({
       form.append("purpose", "homework_note");
       form.append("subject", subjectId);
       const result = await apiUpload<{ url: string }>("/media", form);
-      editor?.chain().focus().setImage({ src: result.url, alt: file.name }).run();
+      const editorWidth = editor?.view.dom.clientWidth || 600;
+      editor
+        ?.chain()
+        .focus()
+        .setImage({
+          src: result.url,
+          alt: file.name,
+          width: Math.max(160, Math.round(editorWidth * 0.65)),
+        })
+        .run();
     } finally {
       setUploading(false);
     }
@@ -140,7 +158,7 @@ export function RichTextEditor({
         <button type="button" className={buttonClass(editor.isActive("link"))} title="链接" disabled={disabled} onClick={setLink}>
           <Link2 size={15} />
         </button>
-        <button type="button" className={buttonClass()} title="上传图片" disabled={disabled || uploading} onClick={() => imageInputRef.current?.click()}>
+        <button type="button" className={buttonClass()} title="上传图片；插入后拖动四角可调整大小" disabled={disabled || uploading} onClick={() => imageInputRef.current?.click()}>
           {uploading ? <Loader2 size={15} className="animate-spin" /> : <ImagePlus size={15} />}
         </button>
         <div className="mx-1 h-5 w-px bg-[var(--line)]" />

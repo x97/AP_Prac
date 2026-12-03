@@ -781,3 +781,23 @@ a {
   color: var(--faint);
   pointer-events: none;
 }
+
+/* TipTap resizable image handles */
+.rich-text-editor [data-resize-wrapper] {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+.rich-text-editor [data-resize-handle] {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--primary);
+  border-radius: 3px;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(16, 42, 107, 0.24);
+  z-index: 2;
+}
+.rich-text-editor [data-resize-handle="top-left"] { transform: translate(-50%, -50%); }
+.rich-text-editor [data-resize-handle="top-right"] { transform: translate(50%, -50%); }
+.rich-text-editor [data-resize-handle="bottom-left"] { transform: translate(-50%, 50%); }
+.rich-text-editor [data-resize-handle="bottom-right"] { transform: translate(50%, 50%); }
