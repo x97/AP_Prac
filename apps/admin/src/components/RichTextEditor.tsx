@@ -26,6 +26,7 @@ import Underline from "@tiptap/extension-underline";
 import Placeholder from "@tiptap/extension-placeholder";
 
 import { apiUpload } from "@/lib/api";
+import { balanceRichTextImages } from "@/lib/richTextLayout";
 
 type TextAlignment = "left" | "center" | "right";
 type ImageFloat = "left" | "right" | null;
@@ -119,12 +120,17 @@ const FloatTextEnter = Extension.create({
         const { $from } = selection;
         const parent = $from.parent;
         if (parent.type.name !== "paragraph") return false;
-        if (
-          $from.parentOffset >= parent.content.size &&
-          parent.lastChild?.type.name === "hardBreak"
-        ) {
-          return false;
-        }
+        const atEnd = $from.parentOffset >= parent.content.size;
+        const last = parent.lastChild;
+        const previous =
+          parent.childCount > 1 ? parent.child(parent.childCount - 2) : null;
+        const endsWithBlankLine =
+          atEnd &&
+          (last?.type.name === "hardBreak" ||
+            (last?.isText &&
+              last.text === "​" &&
+              previous?.type.name === "hardBreak"));
+        if (endsWithBlankLine) return false;
         let hasFloatingImage = false;
         parent.forEach((node) => {
           if (
@@ -135,6 +141,17 @@ const FloatTextEnter = Extension.create({
           }
         });
         if (!hasFloatingImage) return false;
+        if (atEnd) {
+          // A trailing <br> alone does not always give the browser a line box
+          // to draw the caret in. Add a zero-width space so the caret lands on
+          // the new line; the sanitizer strips it when saving.
+          return this.editor
+            .chain()
+            .focus()
+            .setHardBreak()
+            .insertContent("​")
+            .run();
+        }
         return this.editor.commands.setHardBreak();
       },
     };
@@ -178,7 +195,22 @@ export function RichTextEditor({
   placeholder = "填写给学生看的作业说明，可插入图片…",
 }: Props) {
   const imageInputRef = useRef<HTMLInputElement | null>(null);
+  const balanceFrameRef = useRef<number | null>(null);
+  const editorRootRef = useRef<HTMLElement | null>(null);
   const [uploading, setUploading] = useState(false);
+
+  function scheduleBalance(root?: HTMLElement | null) {
+    const target = root || editorRootRef.current;
+    if (!target) return;
+    if (balanceFrameRef.current !== null) {
+      cancelAnimationFrame(balanceFrameRef.current);
+    }
+    balanceFrameRef.current = requestAnimationFrame(() => {
+      balanceFrameRef.current = null;
+      balanceRichTextImages(target);
+    });
+  }
+
   const editor = useEditor({
     immediatelyRender: false,
     editable: !disabled,
@@ -212,7 +244,10 @@ export function RichTextEditor({
           "rich-text-editor min-h-[160px] px-3 py-2 text-[13px] leading-6 outline-none",
       },
     },
-    onUpdate: ({ editor: current }) => onChange(current.getHTML()),
+    onUpdate: ({ editor: current }) => {
+      onChange(current.getHTML());
+      scheduleBalance(current.view.dom);
+    },
   });
 
   useEffect(() => {
@@ -220,12 +255,32 @@ export function RichTextEditor({
     const current = editor.getHTML();
     if (value !== current) {
       editor.commands.setContent(value || "<p></p>", { emitUpdate: false });
+      scheduleBalance(editor.view.dom);
     }
   }, [editor, value]);
 
   useEffect(() => {
     editor?.setEditable(!disabled);
   }, [editor, disabled]);
+
+  useEffect(() => {
+    if (!editor) return;
+    const root = editor.view.dom;
+    editorRootRef.current = root;
+    const schedule = () => scheduleBalance(root);
+    root.addEventListener("load", schedule, true);
+    window.addEventListener("resize", schedule);
+    scheduleBalance(root);
+    return () => {
+      root.removeEventListener("load", schedule, true);
+      window.removeEventListener("resize", schedule);
+      if (editorRootRef.current === root) editorRootRef.current = null;
+      if (balanceFrameRef.current !== null) {
+        cancelAnimationFrame(balanceFrameRef.current);
+        balanceFrameRef.current = null;
+      }
+    };
+  }, [editor]);
 
   async function uploadImage(file: File) {
     setUploading(true);

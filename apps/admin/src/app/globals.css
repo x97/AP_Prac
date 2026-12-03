@@ -781,11 +781,13 @@ a {
 }
 .rich-text-editor [data-resize-container][data-node="image"]:has(img[data-float="left"]) {
   float: left;
-  margin: 0.2em 0.9em 0.55em 0;
+  margin: 0.2em 0.9em 0 0;
+  margin-bottom: var(--float-margin-bottom, 0.55em);
 }
 .rich-text-editor [data-resize-container][data-node="image"]:has(img[data-float="right"]) {
   float: right;
-  margin: 0.2em 0 0.55em 0.9em;
+  margin: 0.2em 0 0 0.9em;
+  margin-bottom: var(--float-margin-bottom, 0.55em);
 }
 /* Keep the paragraph tall enough to click and type beside a floated image. */
 .rich-text-editor p:has([data-resize-container] img[data-float]),

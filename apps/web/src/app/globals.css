@@ -4173,11 +4173,13 @@ textarea {
 }
 .homework-note-rich img[data-float="left"] {
   float: left;
-  margin: 0.2em 0.9em 0.6em 0;
+  margin: 0.2em 0.9em 0 0;
+  margin-bottom: var(--float-margin-bottom, 0.6em);
 }
 .homework-note-rich img[data-float="right"] {
   float: right;
-  margin: 0.2em 0 0.6em 0.9em;
+  margin: 0.2em 0 0 0.9em;
+  margin-bottom: var(--float-margin-bottom, 0.6em);
 }
 .homework-note-rich p:has(img[data-float]),
 .homework-note-rich h2:has(img[data-float]),

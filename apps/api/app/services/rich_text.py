@@ -81,7 +81,7 @@ def sanitize_homework_note(html: str) -> str:
         link_rel=None,
     )
     cleaned = _drop_external_images(cleaned)
-    cleaned = normalize_media_html(cleaned)
+    cleaned = normalize_media_html(cleaned).replace("​", "")
     return cleaned if _has_visible_content(cleaned) else ""
 
 
