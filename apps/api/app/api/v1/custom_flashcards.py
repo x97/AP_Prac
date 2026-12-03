@@ -24,6 +24,7 @@ router = APIRouter(prefix="/flashcards/custom", tags=["flashcards"])
 MAX_CUSTOM_CARDS = 200
 # Keep the user-card schedule identical to the official concept cards.
 BOX_DAYS = {1: 1, 2: 2, 3: 4, 4: 7, 5: 15}
+AGAIN_MINUTES = 10
 SAME_DAY_MINUTES = 30
 
 
@@ -438,7 +439,7 @@ def review_card(
         card.known_count += 1
     else:
         card.box = 0
-        card.next_due_at = now
+        card.next_due_at = now + timedelta(minutes=AGAIN_MINUTES)
 
     card.seen_count += 1
     card.last_rating = body.rating

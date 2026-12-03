@@ -17,10 +17,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { miniprogramProfile } from "@/config/miniprogram";
 import { apiGet, apiPost } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n";
-import type { FlashcardDeck, FlashcardNext } from "@/lib/types";
+import type { Flashcard, FlashcardDeck, FlashcardNext } from "@/lib/types";
 
 const BATCH_SIZE = 12;
 const RECENT_WINDOW = 13;
+const AGAIN_DELAY_CARDS = 13;
 
 const UNIT_LABEL: Record<string, string> = {
   "0": "Research Methods",
@@ -98,6 +99,8 @@ export function FlashcardStudy({
   const prefetchPromiseRef = useRef<Promise<void> | null>(null);
   const prefetchTokenRef = useRef<object | null>(null);
   const generationRef = useRef(0);
+  const deferredRef = useRef<Array<{ card: Flashcard; remaining: number }>>([]);
+  const deferredIdsRef = useRef<Set<string>>(new Set());
 
   const load = useCallback(async (resetSession = true, silent = false) => {
     if (!silent) setLoading(true);
@@ -113,6 +116,8 @@ export function FlashcardStudy({
       setKnown(0);
       setAgain(0);
       recentIdsRef.current = [];
+      deferredRef.current = [];
+      deferredIdsRef.current = new Set();
     }
     try {
       if (continuous && !preview) {
@@ -126,11 +131,14 @@ export function FlashcardStudy({
         }
         const endpoint = custom ? "/flashcards/custom/next" : "/flashcards/next";
         const data = await apiGet<FlashcardNext>(`${endpoint}?${qs.toString()}`);
-        const cards = data.cards?.length
+        const rawCards = data.cards?.length
           ? data.cards
           : data.card
             ? [data.card]
             : [];
+        const cards = rawCards.filter(
+          (item) => !deferredIdsRef.current.has(item.concept_id),
+        );
         const nextDeck: FlashcardDeck = {
           cards,
           stats: {
@@ -314,6 +322,7 @@ export function FlashcardStudy({
             .slice(fromIndex)
             .map((item) => item.concept_id),
         );
+        deferredIdsRef.current.forEach((id) => existing.add(id));
         const fresh = cards.filter((item) => !existing.has(item.concept_id));
         recentIdsRef.current = [
           ...recentIdsRef.current,
@@ -363,6 +372,66 @@ export function FlashcardStudy({
       if (value === "known") setKnown((current) => current + 1);
       else setAgain((current) => current + 1);
       setFlipped(false);
+      if (continuous && !preview) {
+        const dueDeferred: Flashcard[] = [];
+        const waiting: Array<{ card: Flashcard; remaining: number }> = [];
+        for (const item of deferredRef.current) {
+          item.remaining -= 1;
+          if (item.remaining <= 0) dueDeferred.push(item.card);
+          else waiting.push(item);
+        }
+        deferredRef.current = waiting;
+        dueDeferred.forEach((item) =>
+          deferredIdsRef.current.delete(item.concept_id),
+        );
+        const deckBeforeInsert = deckRef.current;
+        if (dueDeferred.length && deckBeforeInsert) {
+          const dueIds = new Set(
+            dueDeferred.map((item) => item.concept_id),
+          );
+          const cards = deckBeforeInsert.cards.filter(
+            (item, position) =>
+              position <= index || !dueIds.has(item.concept_id),
+          );
+          const insertAt = Math.min(index + 1, cards.length);
+          cards.splice(insertAt, 0, ...dueDeferred);
+          const nextDeck: FlashcardDeck = {
+            ...deckBeforeInsert,
+            cards,
+          };
+          deckRef.current = nextDeck;
+          setDeck(nextDeck);
+          recentIdsRef.current = [
+            ...recentIdsRef.current,
+            ...dueDeferred.map((item) => item.concept_id),
+          ].slice(-RECENT_WINDOW);
+        }
+        if (value === "again") {
+          const currentDeck = deckRef.current;
+          if (currentDeck) {
+            const cards = currentDeck.cards.filter(
+              (item, position) =>
+                position <= index || item.concept_id !== card.concept_id,
+            );
+            if (cards.length !== currentDeck.cards.length) {
+              const nextDeck: FlashcardDeck = {
+                ...currentDeck,
+                cards,
+              };
+              deckRef.current = nextDeck;
+              setDeck(nextDeck);
+            }
+          }
+          deferredRef.current = deferredRef.current.filter(
+            (item) => item.card.concept_id !== card.concept_id,
+          );
+          deferredRef.current.push({
+            card,
+            remaining: AGAIN_DELAY_CARDS,
+          });
+          deferredIdsRef.current.add(card.concept_id);
+        }
+      }
       if (continuous && !preview) {
         const currentDeck = deckRef.current;
         if (currentDeck && index + 1 < currentDeck.cards.length) {

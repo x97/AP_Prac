@@ -6,6 +6,7 @@ const app = getApp();
 
 const PREFETCH_BATCH = 12;
 const RECENT_WINDOW = 13;
+const AGAIN_DELAY_CARDS = 13;
 
 const EMPTY_QUEUE = {
   due: 0,
@@ -68,6 +69,8 @@ Page({
     this.pendingCards = [];
     this.prefetching = false;
     this.recentServedIds = [];
+    this.deferredCards = [];
+    this.deferredIds = new Set();
     try {
       const info =
         typeof wx.getWindowInfo === "function"
@@ -139,12 +142,15 @@ Page({
         const nextQueue = { ...EMPTY_QUEUE, ...queue };
         delete nextQueue.card;
         delete nextQueue.cards;
-        const cards =
+        const cards = (
           queue.cards && queue.cards.length
             ? queue.cards
             : queue.card
               ? [queue.card]
-              : [];
+              : []
+        ).filter(
+          (item) => item && !this.deferredIds.has(item.concept_id),
+        );
         this.pendingCards = cards.slice(1);
         this.startCardId = "";
         this.rememberServed(cards);
@@ -341,6 +347,30 @@ Page({
     });
   },
 
+  tickDeferred() {
+    const due = [];
+    const waiting = [];
+    for (const item of this.deferredCards || []) {
+      item.remaining -= 1;
+      if (item.remaining <= 0) due.push(item.card);
+      else waiting.push(item);
+    }
+    this.deferredCards = waiting;
+    due.forEach((card) => this.deferredIds.delete(card.concept_id));
+    return due;
+  },
+
+  scheduleAgain(card) {
+    this.deferredCards = (this.deferredCards || []).filter(
+      (item) => item.card.concept_id !== card.concept_id,
+    );
+    this.deferredCards.push({
+      card,
+      remaining: AGAIN_DELAY_CARDS,
+    });
+    this.deferredIds.add(card.concept_id);
+  },
+
   rememberServed(cards) {
     if (!cards || !cards.length) return;
     const ids = cards
@@ -372,7 +402,10 @@ Page({
           );
           if (this.data.card) existing.add(this.data.card.concept_id);
           const additions = cards.filter(
-            (item) => item && !existing.has(item.concept_id),
+            (item) =>
+              item &&
+              !existing.has(item.concept_id) &&
+              !this.deferredIds.has(item.concept_id),
           );
           if (additions.length) {
             const hadPending = (this.pendingCards || []).length > 0;
@@ -678,6 +711,12 @@ Page({
     const wait = Math.max(0, exitMs - (Date.now() - startedAt));
     setTimeout(() => {
       this.bumpRating(rating);
+      const dueDeferred = this.tickDeferred();
+      if (dueDeferred.length) {
+        this.pendingCards = dueDeferred.concat(this.pendingCards || []);
+        this.rememberServed(dueDeferred);
+      }
+      if (rating === "again") this.scheduleAgain(ratedCard);
       this.ratingLock = false;
       if (this.advanceToNextCard()) return;
       this.fetchNext({ silent: true }).then(() => {
@@ -729,6 +768,8 @@ Page({
     this.pendingCards = [];
     this.prefetching = false;
     this.recentServedIds = [];
+    this.deferredCards = [];
+    this.deferredIds = new Set();
     this.setData({
       known: 0,
       again: 0,
