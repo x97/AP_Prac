@@ -30,6 +30,7 @@ import { balanceRichTextImages } from "@/lib/richTextLayout";
 
 type TextAlignment = "left" | "center" | "right";
 type ImageFloat = "left" | "right" | null;
+const CARET_PLACEHOLDER = "\u200a";
 type TextAlignOptions = {
   types: string[];
   alignments: TextAlignment[];
@@ -128,7 +129,7 @@ const FloatTextEnter = Extension.create({
           atEnd &&
           (last?.type.name === "hardBreak" ||
             (last?.isText &&
-              last.text === "​" &&
+              last.text === CARET_PLACEHOLDER &&
               previous?.type.name === "hardBreak"));
         if (endsWithBlankLine) return false;
         let hasFloatingImage = false;
@@ -142,15 +143,29 @@ const FloatTextEnter = Extension.create({
         });
         if (!hasFloatingImage) return false;
         if (atEnd) {
-          // A trailing <br> alone does not always give the browser a line box
-          // to draw the caret in. Add a zero-width space so the caret lands on
-          // the new line; the sanitizer strips it when saving.
-          return this.editor
+          // A trailing <br> can leave the browser without a paintable caret
+          // line. A hair space gives the new line a real text position; the
+          // sanitizer strips it when saving.
+          const applied = this.editor
             .chain()
             .focus()
             .setHardBreak()
-            .insertContent("​")
+            .insertContent(CARET_PLACEHOLDER)
             .run();
+          if (applied) {
+            // Some browsers paint the old caret position until the next
+            // input. Re-apply the DOM range once the new line is laid out.
+            requestAnimationFrame(() => {
+              const view = this.editor.view;
+              if (!view.hasFocus()) return;
+              const domSelection = window.getSelection();
+              if (!domSelection || domSelection.rangeCount === 0) return;
+              const range = domSelection.getRangeAt(0);
+              domSelection.removeAllRanges();
+              domSelection.addRange(range);
+            });
+          }
+          return applied;
         }
         return this.editor.commands.setHardBreak();
       },

@@ -767,7 +767,7 @@ def test_homework_note_visibility_and_sanitizing(client):
         f"/api/v1/admin/homeworks/{hw['id']}?subject=psychology",
         json={
             "note": (
-                '<p data-align="center">​居中说明'
+                '<p data-align="center">\u200a\u200b居中说明'
                 '<img src="/media/note/example.webp" data-float="left" width="200" height="120">'
                 "</p>"
             )
@@ -779,7 +779,8 @@ def test_homework_note_visibility_and_sanitizing(client):
     assert 'data-align="center"' in html
     assert 'data-float="left"' in html
     assert "text-align:" not in html
-    assert "​" not in html
+    assert "\u200a" not in html
+    assert "\u200b" not in html
 
     blank = client.patch(
         f"/api/v1/admin/homeworks/{hw['id']}?subject=psychology",
