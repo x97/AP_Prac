@@ -30,9 +30,11 @@ ALLOWED_TAGS = {
     "code",
     "pre",
 }
+ALIGNED_TAGS = {"p", "h1", "h2", "h3", "h4"}
 ALLOWED_ATTRIBUTES = {
     "a": {"href", "title", "target", "rel"},
-    "img": {"src", "alt", "title", "width", "height"},
+    "img": {"src", "alt", "title", "width", "height", "data-float"},
+    **{tag: {"data-align"} for tag in ALIGNED_TAGS},
 }
 MEDIA_SRC_RE = re.compile(
     r'(src=["\'])(/media/[^"\']*?)(?:\?[^"\']*)?(["\'])',
@@ -63,6 +65,13 @@ def normalize_media_html(html: str) -> str:
     return MEDIA_SRC_RE.sub(repl, html)
 
 
+def _has_visible_content(html: str) -> bool:
+    if IMG_TAG_RE.search(html):
+        return True
+    text = html_lib.unescape(TAG_RE.sub(" ", html))
+    return bool(text.replace("\xa0", " ").strip())
+
+
 def sanitize_homework_note(html: str) -> str:
     cleaned = nh3.clean(
         html or "",
@@ -72,7 +81,8 @@ def sanitize_homework_note(html: str) -> str:
         link_rel=None,
     )
     cleaned = _drop_external_images(cleaned)
-    return normalize_media_html(cleaned)
+    cleaned = normalize_media_html(cleaned)
+    return cleaned if _has_visible_content(cleaned) else ""
 
 
 def sign_media_html(html: str) -> str:

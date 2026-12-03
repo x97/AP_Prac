@@ -763,6 +763,32 @@ def test_homework_note_visibility_and_sanitizing(client):
     assert "<strong>note</strong>" in html
     assert "<script" not in html
 
+    styled = client.patch(
+        f"/api/v1/admin/homeworks/{hw['id']}?subject=psychology",
+        json={
+            "note": (
+                '<p data-align="center">居中说明'
+                '<img src="/media/note/example.webp" data-float="left" width="200" height="120">'
+                "</p>"
+            )
+        },
+    )
+    assert styled.status_code == 200, styled.text
+    day = client.get(f"/api/v1/study-calendar/days/{today.isoformat()}")
+    html = [task for group in day.json()["assignments"] for task in group["tasks"]][0]["note"]
+    assert 'data-align="center"' in html
+    assert 'data-float="left"' in html
+    assert "text-align:" not in html
+
+    blank = client.patch(
+        f"/api/v1/admin/homeworks/{hw['id']}?subject=psychology",
+        json={"note": "<p><br></p>"},
+    )
+    assert blank.status_code == 200, blank.text
+    day = client.get(f"/api/v1/study-calendar/days/{today.isoformat()}")
+    tasks = [task for group in day.json()["assignments"] for task in group["tasks"]]
+    assert tasks and all(task["note"] == "" for task in tasks)
+
 
 def test_question_placement_and_media_overrides(client):
     _admin_login(client)

@@ -4,6 +4,7 @@ import { BookOpen } from "lucide-react";
 
 import { Modal } from "@/components/Modal";
 import { useLanguage } from "@/lib/i18n";
+import { hasRichTextContent } from "@/lib/richText";
 
 export function HomeworkNoteModal({
   open,
@@ -17,6 +18,7 @@ export function HomeworkNoteModal({
   title?: string;
 }) {
   const { t } = useLanguage();
+  if (!hasRichTextContent(html)) return null;
   return (
     <Modal
       open={open}

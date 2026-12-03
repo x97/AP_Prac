@@ -22,6 +22,7 @@ import { QaPanel } from "@/components/qa/QaPanel";
 import { TeacherPromoCard } from "@/components/TeacherPromoCard";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n";
+import { hasRichTextContent } from "@/lib/richText";
 import type {
   Note,
   Question,
@@ -615,7 +616,7 @@ export default function PracticeSessionPage() {
           <span className="study-homework-task">{data.homework.task_title}</span>
           <span className="study-homework-sep">·</span>
           <span className="study-homework-date">{data.homework.study_date}</span>
-          {data.homework.note && (
+          {hasRichTextContent(data.homework.note) && (
             <button
               type="button"
               className="study-homework-note-button"

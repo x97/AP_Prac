@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { HomeworkNoteModal } from "@/components/HomeworkNoteModal";
 import { useLanguage } from "@/lib/i18n";
+import { hasRichTextContent } from "@/lib/richText";
 import type { StudyDayTask } from "@/lib/types";
 
 export function StudyTaskCard({
@@ -57,7 +58,7 @@ export function StudyTaskCard({
             </span>
           )}
         </div>
-        {task.note && (
+        {hasRichTextContent(task.note) && (
           <button
             type="button"
             className="study-task-note-button"

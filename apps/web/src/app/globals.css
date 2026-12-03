@@ -4163,13 +4163,30 @@ textarea {
 }
 .homework-note-rich a { color: var(--primary); text-decoration: underline; }
 .homework-note-rich img {
-  display: block;
+  display: inline-block;
   max-width: 100%;
   height: auto;
-  margin: 0.7em 0;
+  margin: 0;
+  vertical-align: top;
   border: 1px solid var(--line);
   border-radius: 10px;
 }
+.homework-note-rich img[data-float="left"] {
+  float: left;
+  margin: 0.2em 0.9em 0.6em 0;
+}
+.homework-note-rich img[data-float="right"] {
+  float: right;
+  margin: 0.2em 0 0.6em 0.9em;
+}
+.homework-note-rich p:has(img[data-float]),
+.homework-note-rich h2:has(img[data-float]),
+.homework-note-rich h3:has(img[data-float]) {
+  display: flow-root;
+}
+.homework-note-rich [data-align="left"] { text-align: left; }
+.homework-note-rich [data-align="center"] { text-align: center; }
+.homework-note-rich [data-align="right"] { text-align: right; }
 .homework-note-rich code { background: var(--bg); padding: 0.1em 0.3em; border-radius: 4px; }
 
 .study-task-lock {

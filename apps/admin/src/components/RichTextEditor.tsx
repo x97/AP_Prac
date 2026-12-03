@@ -1,6 +1,9 @@
 "use client";
 
 import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
   Bold,
   Heading2,
   ImagePlus,
@@ -15,6 +18,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
+import { Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
@@ -22,6 +26,105 @@ import Underline from "@tiptap/extension-underline";
 import Placeholder from "@tiptap/extension-placeholder";
 
 import { apiUpload } from "@/lib/api";
+
+type TextAlignment = "left" | "center" | "right";
+type ImageFloat = "left" | "right" | null;
+type TextAlignOptions = {
+  types: string[];
+  alignments: TextAlignment[];
+};
+
+declare module "@tiptap/extension-image" {
+  interface SetImageOptions {
+    float?: ImageFloat;
+  }
+}
+
+declare module "@tiptap/core" {
+  interface Commands<ReturnType> {
+    textAlignData: {
+      setTextAlignData: (alignment: TextAlignment) => ReturnType;
+      unsetTextAlignData: () => ReturnType;
+    };
+  }
+}
+
+// Store alignment as data-align instead of inline style so the server can
+// sanitize it without having to parse arbitrary CSS.
+const TextAlignData = Extension.create<TextAlignOptions>({
+  name: "textAlignData",
+  addOptions() {
+    return {
+      types: ["paragraph", "heading"],
+      alignments: ["left", "center", "right"] as TextAlignment[],
+    };
+  },
+  addGlobalAttributes() {
+    return [
+      {
+        types: this.options.types,
+        attributes: {
+          textAlign: {
+            default: null,
+            parseHTML: (element) => {
+              const value =
+                element.getAttribute("data-align") || element.style.textAlign;
+              return this.options.alignments.includes(value as TextAlignment)
+                ? value
+                : null;
+            },
+            renderHTML: (attributes) => {
+              const value = attributes.textAlign as TextAlignment;
+              if (!this.options.alignments.includes(value)) return {};
+              return { "data-align": value };
+            },
+          },
+        },
+      },
+    ];
+  },
+  addCommands() {
+    return {
+      setTextAlignData:
+        (alignment: TextAlignment) =>
+        ({ commands }) => {
+          if (!this.options.alignments.includes(alignment)) return false;
+          return this.options.types
+            .map((type: string) =>
+              commands.updateAttributes(type, { textAlign: alignment }),
+            )
+            .some((response: boolean) => response);
+        },
+      unsetTextAlignData:
+        () =>
+        ({ commands }) =>
+          this.options.types
+            .map((type: string) => commands.resetAttributes(type, "textAlign"))
+            .some((response: boolean) => response),
+    };
+  },
+});
+
+const HomeworkImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      float: {
+        default: null,
+        parseHTML: (element) => {
+          const value = element.getAttribute("data-float");
+          return value === "left" || value === "right" ? value : null;
+        },
+        renderHTML: (attributes) => {
+          const value = attributes.float as ImageFloat;
+          return value === "left" || value === "right"
+            ? { "data-float": value }
+            : {};
+        },
+      },
+    };
+  },
+});
 
 type Props = {
   value: string;
@@ -43,15 +146,18 @@ export function RichTextEditor({
   const editor = useEditor({
     immediatelyRender: false,
     editable: !disabled,
+    shouldRerenderOnTransaction: true,
     extensions: [
       StarterKit.configure({ link: false, underline: false }),
       Underline,
+      TextAlignData,
       Link.configure({
         openOnClick: false,
         HTMLAttributes: { target: "_blank", rel: "noopener noreferrer" },
       }),
-      Image.configure({
+      HomeworkImage.configure({
         allowBase64: false,
+        inline: true,
         resize: {
           enabled: true,
           directions: ["top-left", "top-right", "bottom-left", "bottom-right"],
@@ -100,6 +206,7 @@ export function RichTextEditor({
           src: result.url,
           alt: file.name,
           width: Math.max(160, Math.round(editorWidth * 0.65)),
+          float: "left",
         })
         .run();
     } finally {
@@ -119,6 +226,14 @@ export function RichTextEditor({
     editor.chain().focus().extendMarkRange("link").setLink({ href: value.trim() }).run();
   }
 
+  function setTextAlign(alignment: TextAlignment) {
+    editor?.chain().focus().setTextAlignData(alignment).run();
+  }
+
+  function setImageFloat(value: ImageFloat) {
+    editor?.chain().focus().updateAttributes("image", { float: value }).run();
+  }
+
   const buttonClass = (active = false) =>
     `grid h-8 w-8 place-items-center rounded-lg border text-[var(--ink)] transition ${
       active
@@ -133,6 +248,18 @@ export function RichTextEditor({
       </div>
     );
   }
+
+  const imageFloat = (editor.getAttributes("image").float || null) as ImageFloat;
+  const imageSelected = editor.isActive("image");
+  const align = (editor.getAttributes("paragraph").textAlign ||
+    editor.getAttributes("heading").textAlign ||
+    null) as TextAlignment | null;
+  const floatButtonClass = (active: boolean, unavailable: boolean) =>
+    `h-8 rounded-lg border px-1.5 text-[11px] transition ${
+      active
+        ? "border-[var(--primary)] bg-[var(--primary-soft)] font-semibold text-[var(--primary)]"
+        : "border-transparent text-[var(--muted)] hover:border-[var(--line)] hover:bg-[var(--bg)]"
+    } ${unavailable ? "cursor-not-allowed opacity-40" : ""}`;
 
   return (
     <div className="overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)]">
@@ -155,11 +282,32 @@ export function RichTextEditor({
         <button type="button" className={buttonClass(editor.isActive("orderedList"))} title="有序列表" disabled={disabled} onClick={() => editor.chain().focus().toggleOrderedList().run()}>
           <ListOrdered size={15} />
         </button>
+        <div className="mx-1 h-5 w-px bg-[var(--line)]" />
+        <button type="button" className={buttonClass(align === "left")} title="左对齐" disabled={disabled} onClick={() => setTextAlign("left")}>
+          <AlignLeft size={15} />
+        </button>
+        <button type="button" className={buttonClass(align === "center")} title="居中" disabled={disabled} onClick={() => setTextAlign("center")}>
+          <AlignCenter size={15} />
+        </button>
+        <button type="button" className={buttonClass(align === "right")} title="右对齐" disabled={disabled} onClick={() => setTextAlign("right")}>
+          <AlignRight size={15} />
+        </button>
+        <div className="mx-1 h-5 w-px bg-[var(--line)]" />
         <button type="button" className={buttonClass(editor.isActive("link"))} title="链接" disabled={disabled} onClick={setLink}>
           <Link2 size={15} />
         </button>
-        <button type="button" className={buttonClass()} title="上传图片；插入后拖动四角可调整大小" disabled={disabled || uploading} onClick={() => imageInputRef.current?.click()}>
+        <button type="button" className={buttonClass()} title="上传图片；插入后拖动四角可调整大小，选中图片可设置文字环绕" disabled={disabled || uploading} onClick={() => imageInputRef.current?.click()}>
           {uploading ? <Loader2 size={15} className="animate-spin" /> : <ImagePlus size={15} />}
+        </button>
+        <span className="px-1 text-[10.5px] text-[var(--faint)]">环绕</span>
+        <button type="button" className={floatButtonClass(imageSelected && imageFloat === "left", disabled || !imageSelected)} title="文字显示在图片右侧" disabled={disabled || !imageSelected} onClick={() => setImageFloat("left")}>
+          左
+        </button>
+        <button type="button" className={floatButtonClass(imageSelected && imageFloat === "right", disabled || !imageSelected)} title="文字显示在图片左侧" disabled={disabled || !imageSelected} onClick={() => setImageFloat("right")}>
+          右
+        </button>
+        <button type="button" className={floatButtonClass(imageSelected && imageFloat === null, disabled || !imageSelected)} title="不设置文字环绕，图片按普通行内内容排列" disabled={disabled || !imageSelected} onClick={() => setImageFloat(null)}>
+          无
         </button>
         <div className="mx-1 h-5 w-px bg-[var(--line)]" />
         <button type="button" className={buttonClass()} title="撤销" disabled={disabled || !editor.can().undo()} onClick={() => editor.chain().focus().undo().run()}>
