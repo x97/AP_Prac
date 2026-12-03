@@ -7,6 +7,8 @@ const app = getApp();
 const PREFETCH_BATCH = 12;
 const RECENT_WINDOW = 13;
 const AGAIN_DELAY_CARDS = 13;
+const AGAIN_MAX_PER_DAY = 3;
+const CONSOLIDATION_DELAY_CARDS = 20;
 
 const EMPTY_QUEUE = {
   due: 0,
@@ -14,6 +16,7 @@ const EMPTY_QUEUE = {
   new_limit: 0,
   new_remaining: 0,
   new_limit_reached: false,
+  fallback_remaining: 0,
   unlimited: false,
   reviewed_today: 0,
   total: 0,
@@ -31,6 +34,8 @@ Page({
     queue: { ...EMPTY_QUEUE },
     flipped: false,
     done: false,
+    stage: "review",
+    canContinue: false,
     known: 0,
     again: 0,
     rating: "",
@@ -71,6 +76,9 @@ Page({
     this.recentServedIds = [];
     this.deferredCards = [];
     this.deferredIds = new Set();
+    this.consolidationIds = new Set();
+    this.againCounts = new Map();
+    this.newPackSize = 50;
     try {
       const info =
         typeof wx.getWindowInfo === "function"
@@ -127,15 +135,24 @@ Page({
   fetchNext(options) {
     const opts = options || {};
     const silent = Boolean(opts.silent);
+    const mode = opts.mode || "review";
+    const limit =
+      opts.limit || (mode === "new" ? this.newPackSize : PREFETCH_BATCH);
     if (!silent) this.setData({ loading: true, error: "" });
     const loader = this.custom
-      ? api.getCustomNext(PREFETCH_BATCH, this.startCardId, this.recentServedIds)
+      ? api.getCustomNext(
+          limit,
+          this.startCardId,
+          this.recentServedIds,
+          mode,
+        )
       : api.getNext(
           this.units,
           0,
-          PREFETCH_BATCH,
+          limit,
           this.startCardId,
           this.recentServedIds,
+          mode,
         );
     return loader.then(
       (queue) => {
@@ -157,6 +174,12 @@ Page({
         this.setData({
           loading: false,
           queue: nextQueue,
+          stage: mode,
+          canContinue:
+            Number(nextQueue.new_remaining || 0) +
+              Number(nextQueue.fallback_remaining || 0) >
+            0,
+          done: false,
           error: "",
           pendingNext: false,
         });
@@ -367,8 +390,22 @@ Page({
     this.deferredCards.push({
       card,
       remaining: AGAIN_DELAY_CARDS,
+      kind: "again",
     });
     this.deferredIds.add(card.concept_id);
+  },
+
+  scheduleConsolidation(card) {
+    this.deferredCards = (this.deferredCards || []).filter(
+      (item) => item.card.concept_id !== card.concept_id,
+    );
+    this.deferredCards.push({
+      card,
+      remaining: CONSOLIDATION_DELAY_CARDS,
+      kind: "consolidation",
+    });
+    this.deferredIds.add(card.concept_id);
+    this.consolidationIds.add(card.concept_id);
   },
 
   rememberServed(cards) {
@@ -384,10 +421,18 @@ Page({
 
   prefetchMore() {
     if (this.prefetching || this.data.offline || !api.hasToken()) return;
+    if (this.data.stage !== "review") return;
     this.prefetching = true;
     const loader = this.custom
-      ? api.getCustomNext(PREFETCH_BATCH, "", this.recentServedIds)
-      : api.getNext(this.units, 0, PREFETCH_BATCH, "", this.recentServedIds);
+      ? api.getCustomNext(PREFETCH_BATCH, "", this.recentServedIds, "review")
+      : api.getNext(
+          this.units,
+          0,
+          PREFETCH_BATCH,
+          "",
+          this.recentServedIds,
+          "review",
+        );
     loader
       .then(
         (queue) => {
@@ -716,19 +761,67 @@ Page({
         this.pendingCards = dueDeferred.concat(this.pendingCards || []);
         this.rememberServed(dueDeferred);
       }
-      if (rating === "again") this.scheduleAgain(ratedCard);
+      const isConsolidation = this.consolidationIds.has(
+        ratedCard.concept_id,
+      );
+      if (rating === "again") {
+        const nextCount =
+          (this.againCounts.get(ratedCard.concept_id) || 0) + 1;
+        this.againCounts.set(ratedCard.concept_id, nextCount);
+        if (nextCount <= AGAIN_MAX_PER_DAY) {
+          this.scheduleAgain(ratedCard);
+        }
+      } else if (
+        !isConsolidation &&
+        Number(ratedCard.seen_count || 0) === 0
+      ) {
+        this.scheduleConsolidation(ratedCard);
+      }
+
+      if (
+        (!this.pendingCards || !this.pendingCards.length) &&
+        this.deferredCards.length
+      ) {
+        const flushCards = this.deferredCards.map((item) => item.card);
+        this.deferredCards = [];
+        flushCards.forEach((card) =>
+          this.deferredIds.delete(card.concept_id),
+        );
+        this.pendingCards = flushCards;
+        this.rememberServed(flushCards);
+      }
+
       this.ratingLock = false;
       if (this.advanceToNextCard()) return;
-      this.fetchNext({ silent: true }).then(() => {
-        this.ratingLock = false;
-        this.setData({ rating: "" });
-      });
+      this.setData({ rating: "" });
+      if (this.data.stage === "review") {
+        this.fetchNext({ silent: true, mode: "review" }).then(() => {
+          this.ratingLock = false;
+        });
+      } else {
+        this.finish();
+      }
     }, wait);
   },
 
   bumpRating(rating) {
     const key = rating === "known" ? "known" : "again";
     this.setData({ [key]: this.data[key] + 1, flipped: false });
+  },
+
+  startNewPack() {
+    if (this.data.loading) return;
+    const size = this.newPackSize;
+    this.newPackSize = 20;
+    this.setData({
+      stage: "new",
+      done: false,
+      canContinue: false,
+      known: 0,
+      again: 0,
+      error: "",
+    });
+    this.fetchNext({ mode: "new", limit: size });
   },
 
   finish() {
@@ -741,6 +834,10 @@ Page({
       flipped: false,
       loading: false,
       rating: "",
+      canContinue:
+        Number(this.data.queue.new_remaining || 0) +
+          Number(this.data.queue.fallback_remaining || 0) >
+        0,
       pendingNext: false,
       inWordbook: false,
       cardLeaving: false,
@@ -770,10 +867,15 @@ Page({
     this.recentServedIds = [];
     this.deferredCards = [];
     this.deferredIds = new Set();
+    this.consolidationIds = new Set();
+    this.againCounts = new Map();
+    this.newPackSize = 50;
     this.setData({
+      stage: "review",
       known: 0,
       again: 0,
       done: false,
+      canContinue: false,
       nextCard: null,
       error: "",
       pendingNext: false,

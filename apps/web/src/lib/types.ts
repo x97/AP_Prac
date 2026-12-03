@@ -563,6 +563,7 @@ export type FlashcardNext = {
   new_today: number;
   new_limit: number;
   new_remaining: number;
+  fallback_remaining?: number;
   new_limit_reached: boolean;
   unlimited?: boolean;
   reviewed_today: number;

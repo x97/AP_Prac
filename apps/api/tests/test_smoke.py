@@ -3497,3 +3497,47 @@ def test_custom_flashcard_next_excludes_recent_cards(client):
     ).json()
     assert second["card"]["concept_id"] != first_id
     assert second["card"]["concept_id"] in ids
+
+
+def test_custom_flashcard_review_and_new_modes(client):
+    login(client)
+    ids = []
+    for term in ("Mode card one", "Mode card two", "Mode card three"):
+        created = client.post(
+            "/api/v1/flashcards/custom",
+            json={
+                "term": term,
+                "short_meaning": "short",
+                "detail_meaning": "detail",
+            },
+        )
+        assert created.status_code == 200, created.text
+        ids.append(created.json()["id"])
+
+    review = client.get(
+        "/api/v1/flashcards/custom/next?mode=review&limit=12"
+    ).json()
+    assert review["cards"] == []
+    assert review["new_remaining"] == 3
+    assert review["fallback_remaining"] == 0
+
+    new = client.get(
+        "/api/v1/flashcards/custom/next?mode=new&limit=50"
+    ).json()
+    assert {card["concept_id"] for card in new["cards"]} == set(ids)
+    assert all(card["queue_reason"] == "new" for card in new["cards"])
+    assert new["new_remaining"] == 0
+
+    for card in new["cards"]:
+        reviewed = client.post(
+            f"/api/v1/flashcards/custom/{card['concept_id']}/review",
+            json={"rating": "known"},
+        )
+        assert reviewed.status_code == 200, reviewed.text
+
+    fallback = client.get(
+        "/api/v1/flashcards/custom/next?mode=new&limit=20"
+    ).json()
+    assert {card["concept_id"] for card in fallback["cards"]} == set(ids)
+    assert all(card["queue_reason"] == "old" for card in fallback["cards"])
+    assert fallback["new_remaining"] == 0

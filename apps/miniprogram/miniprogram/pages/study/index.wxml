@@ -5,6 +5,7 @@
       <text wx:if="{{loading}}">加载中…</text>
       <text wx:elif="{{offline}}">示例模式</text>
       <text wx:elif="{{pendingNext}}">等待加载</text>
+      <text wx:elif="{{stage === 'new'}}">本组学习 · 可继续 {{queue.new_remaining + queue.fallback_remaining}} 张</text>
       <text wx:elif="{{custom}}">我的卡片 · 待复习 {{queue.due}} · 新卡 {{queue.new_remaining}}</text>
       <text wx:elif="{{queue.unlimited}}">待复习 {{queue.due}} · 今日新卡 {{queue.new_today}} 张（不限）</text>
       <text wx:else>待复习 {{queue.due}} · 新卡 {{queue.new_today}}/{{queue.new_limit}}</text>
@@ -26,7 +27,7 @@
       <view class="done-mark">{{queue.total ? '✓' : '·'}}</view>
       <view class="eyebrow done-eyebrow">{{offline ? 'LOCAL PREVIEW' : 'SESSION COMPLETE'}}</view>
       <view class="done-title">
-        {{custom ? (queue.total ? '我的卡片复习完成' : '还没有创建任何卡片') : (offline ? '示例复习完成' : (queue.total ? '今日复习完成' : '当前筛选范围没有卡片'))}}
+        {{offline ? '示例复习完成' : (stage === 'review' ? '复习完成' : '本组新卡完成')}}
       </view>
       <view wx:if="{{queue.total}}" class="done-sub">
         本次 认识了 {{known}} 张 · 还不熟 {{again}} 张
@@ -46,10 +47,26 @@
       <view wx:if="{{!offline && queue.next_due_at}}" class="done-note">
         后续到期卡片会在到时间后重新进入队列。
       </view>
+      <view wx:if="{{!offline && canContinue}}" class="done-note">
+        还可继续学习 {{queue.new_remaining + queue.fallback_remaining}} 张
+      </view>
       <view wx:if="{{offline}}" class="done-note">
         本地预览模式，本次评分不会同步。
       </view>
-      <button class="btn btn-primary" hover-class="btn-hover" bindtap="restart">
+      <button
+        wx:if="{{!offline && canContinue}}"
+        class="btn btn-primary"
+        hover-class="btn-hover"
+        bindtap="startNewPack"
+      >
+        {{stage === 'review' && queue.new_remaining ? '学习新卡' : '继续学习'}}
+      </button>
+      <button
+        wx:else
+        class="btn btn-primary"
+        hover-class="btn-hover"
+        bindtap="restart"
+      >
         {{offline ? '重新开始' : '重新检查'}}
       </button>
       <button class="btn done-back" hover-class="btn-hover" bindtap="backToCards">

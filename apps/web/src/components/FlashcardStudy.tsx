@@ -3,9 +3,7 @@
 import {
   Check,
   Loader2,
-  QrCode,
   RotateCcw,
-  Smartphone,
   Sparkles,
   Star,
   Volume2,
@@ -14,7 +12,6 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { miniprogramProfile } from "@/config/miniprogram";
 import { apiGet, apiPost } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n";
 import type { Flashcard, FlashcardDeck, FlashcardNext } from "@/lib/types";
@@ -22,6 +19,8 @@ import type { Flashcard, FlashcardDeck, FlashcardNext } from "@/lib/types";
 const BATCH_SIZE = 12;
 const RECENT_WINDOW = 13;
 const AGAIN_DELAY_CARDS = 13;
+const AGAIN_MAX_PER_DAY = 3;
+const CONSOLIDATION_DELAY_CARDS = 20;
 
 const UNIT_LABEL: Record<string, string> = {
   "0": "Research Methods",
@@ -86,6 +85,7 @@ export function FlashcardStudy({
   const [again, setAgain] = useState(0);
   const [loading, setLoading] = useState(true);
   const [fetchingBatch, setFetchingBatch] = useState(false);
+  const [stage, setStage] = useState<"review" | "new">("review");
   const [rating, setRating] = useState<"known" | "again" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [speechSupported, setSpeechSupported] = useState(false);
@@ -99,8 +99,13 @@ export function FlashcardStudy({
   const prefetchPromiseRef = useRef<Promise<void> | null>(null);
   const prefetchTokenRef = useRef<object | null>(null);
   const generationRef = useRef(0);
-  const deferredRef = useRef<Array<{ card: Flashcard; remaining: number }>>([]);
+  const deferredRef = useRef<
+    Array<{ card: Flashcard; remaining: number; kind: "again" | "consolidation" }>
+  >([]);
   const deferredIdsRef = useRef<Set<string>>(new Set());
+  const consolidationIdsRef = useRef<Set<string>>(new Set());
+  const againCountsRef = useRef<Map<string, number>>(new Map());
+  const newPackSizeRef = useRef(50);
 
   const load = useCallback(async (resetSession = true, silent = false) => {
     if (!silent) setLoading(true);
@@ -118,10 +123,17 @@ export function FlashcardStudy({
       recentIdsRef.current = [];
       deferredRef.current = [];
       deferredIdsRef.current = new Set();
+      consolidationIdsRef.current = new Set();
+      againCountsRef.current = new Map();
+      newPackSizeRef.current = 50;
+      setStage("review");
     }
     try {
       if (continuous && !preview) {
-        const qs = new URLSearchParams({ limit: String(BATCH_SIZE) });
+        const qs = new URLSearchParams({
+          limit: String(BATCH_SIZE),
+          mode: "review",
+        });
         if (!custom) {
           if (unit) qs.set("unit_id", unit);
           if (minStars > 0) qs.set("min_stars", String(minStars));
@@ -189,12 +201,8 @@ export function FlashcardStudy({
   }, [load]);
 
   const card = deck?.cards[index];
-  const continuousDone = continuous && Boolean(queue?.caught_up);
-  const showMiniProgramPrompt =
-    continuousDone &&
-    !custom &&
-    miniprogramProfile.enabled &&
-    Boolean(queue?.new_limit_reached);
+  const canContinueLearning =
+    (queue?.new_remaining ?? 0) + (queue?.fallback_remaining ?? 0) > 0;
   const done = Boolean(deck && index >= deck.cards.length);
   const overdueDays = card?.next_due_at
     ? Math.max(
@@ -290,7 +298,7 @@ export function FlashcardStudy({
   }
 
   async function prefetchMore(fromIndex = index) {
-    if (!continuous || preview) return;
+    if (!continuous || preview || stage !== "review") return;
     if (prefetchingRef.current) return prefetchPromiseRef.current;
     const currentQueue = queueRef.current;
     if (!currentQueue || currentQueue.caught_up) return;
@@ -300,7 +308,10 @@ export function FlashcardStudy({
     prefetchingRef.current = true;
     const promise = (async () => {
       try {
-        const qs = new URLSearchParams({ limit: String(BATCH_SIZE) });
+        const qs = new URLSearchParams({
+          limit: String(BATCH_SIZE),
+          mode: "review",
+        });
         if (!custom) {
           if (unit) qs.set("unit_id", unit);
           if (minStars > 0) qs.set("min_stars", String(minStars));
@@ -358,6 +369,72 @@ export function FlashcardStudy({
     return promise;
   }
 
+  async function startNewPack() {
+    if (!continuous || preview || fetchingBatch) return;
+    const limit = newPackSizeRef.current;
+    setFetchingBatch(true);
+    setError(null);
+    const generation = generationRef.current + 1;
+    generationRef.current = generation;
+    prefetchingRef.current = false;
+    prefetchPromiseRef.current = null;
+    prefetchTokenRef.current = null;
+    deferredRef.current = [];
+    deferredIdsRef.current = new Set();
+    try {
+      const qs = new URLSearchParams({
+        limit: String(limit),
+        mode: "new",
+      });
+      if (!custom) {
+        if (unit) qs.set("unit_id", unit);
+        if (minStars > 0) qs.set("min_stars", String(minStars));
+      }
+      if (recentIdsRef.current.length) {
+        qs.set("exclude", recentIdsRef.current.join(","));
+      }
+      const endpoint = custom ? "/flashcards/custom/next" : "/flashcards/next";
+      const data = await apiGet<FlashcardNext>(`${endpoint}?${qs.toString()}`);
+      if (generation !== generationRef.current) return;
+      const rawCards = data.cards?.length
+        ? data.cards
+        : data.card
+          ? [data.card]
+          : [];
+      const cards = rawCards.filter(
+        (item) => !deferredIdsRef.current.has(item.concept_id),
+      );
+      recentIdsRef.current = [
+        ...recentIdsRef.current,
+        ...cards.map((item) => item.concept_id),
+      ].slice(-RECENT_WINDOW);
+      const nextDeck: FlashcardDeck = {
+        cards,
+        stats: {
+          total: data.total,
+          due: data.due,
+          new: data.new_remaining,
+          reviewed: data.reviewed_today,
+        },
+        ahead: false,
+      };
+      queueRef.current = data;
+      deckRef.current = nextDeck;
+      setQueue(data);
+      setDeck(nextDeck);
+      setIndex(0);
+      setFlipped(false);
+      setKnown(0);
+      setAgain(0);
+      setStage("new");
+      newPackSizeRef.current = 20;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t("加载卡片失败"));
+    } finally {
+      setFetchingBatch(false);
+    }
+  }
+
   async function rate(value: "known" | "again") {
     if (!card || rating) return;
     setRating(value);
@@ -372,9 +449,14 @@ export function FlashcardStudy({
       if (value === "known") setKnown((current) => current + 1);
       else setAgain((current) => current + 1);
       setFlipped(false);
+
       if (continuous && !preview) {
         const dueDeferred: Flashcard[] = [];
-        const waiting: Array<{ card: Flashcard; remaining: number }> = [];
+        const waiting: Array<{
+          card: Flashcard;
+          remaining: number;
+          kind: "again" | "consolidation";
+        }> = [];
         for (const item of deferredRef.current) {
           item.remaining -= 1;
           if (item.remaining <= 0) dueDeferred.push(item.card);
@@ -384,76 +466,100 @@ export function FlashcardStudy({
         dueDeferred.forEach((item) =>
           deferredIdsRef.current.delete(item.concept_id),
         );
-        const deckBeforeInsert = deckRef.current;
-        if (dueDeferred.length && deckBeforeInsert) {
-          const dueIds = new Set(
-            dueDeferred.map((item) => item.concept_id),
-          );
-          const cards = deckBeforeInsert.cards.filter(
+
+        let currentDeck = deckRef.current;
+        if (dueDeferred.length && currentDeck) {
+          const dueIds = new Set(dueDeferred.map((item) => item.concept_id));
+          const cards = currentDeck.cards.filter(
             (item, position) =>
               position <= index || !dueIds.has(item.concept_id),
           );
-          const insertAt = Math.min(index + 1, cards.length);
-          cards.splice(insertAt, 0, ...dueDeferred);
-          const nextDeck: FlashcardDeck = {
-            ...deckBeforeInsert,
-            cards,
-          };
+          cards.splice(Math.min(index + 1, cards.length), 0, ...dueDeferred);
+          const nextDeck: FlashcardDeck = { ...currentDeck, cards };
           deckRef.current = nextDeck;
           setDeck(nextDeck);
+          currentDeck = nextDeck;
           recentIdsRef.current = [
             ...recentIdsRef.current,
             ...dueDeferred.map((item) => item.concept_id),
           ].slice(-RECENT_WINDOW);
         }
+
+        const isConsolidation = consolidationIdsRef.current.has(
+          card.concept_id,
+        );
         if (value === "again") {
-          const currentDeck = deckRef.current;
-          if (currentDeck) {
-            const cards = currentDeck.cards.filter(
-              (item, position) =>
-                position <= index || item.concept_id !== card.concept_id,
+          const nextCount =
+            (againCountsRef.current.get(card.concept_id) || 0) + 1;
+          againCountsRef.current.set(card.concept_id, nextCount);
+          if (nextCount <= AGAIN_MAX_PER_DAY) {
+            deferredRef.current = deferredRef.current.filter(
+              (item) => item.card.concept_id !== card.concept_id,
             );
-            if (cards.length !== currentDeck.cards.length) {
-              const nextDeck: FlashcardDeck = {
-                ...currentDeck,
-                cards,
-              };
-              deckRef.current = nextDeck;
-              setDeck(nextDeck);
-            }
+            deferredRef.current.push({
+              card,
+              remaining: AGAIN_DELAY_CARDS,
+              kind: "again",
+            });
+            deferredIdsRef.current.add(card.concept_id);
           }
+        } else if (!isConsolidation && card.seen_count === 0) {
           deferredRef.current = deferredRef.current.filter(
             (item) => item.card.concept_id !== card.concept_id,
           );
           deferredRef.current.push({
             card,
-            remaining: AGAIN_DELAY_CARDS,
+            remaining: CONSOLIDATION_DELAY_CARDS,
+            kind: "consolidation",
           });
           deferredIdsRef.current.add(card.concept_id);
+          consolidationIdsRef.current.add(card.concept_id);
         }
-      }
-      if (continuous && !preview) {
-        const currentDeck = deckRef.current;
+
+        currentDeck = deckRef.current;
+        if (
+          currentDeck &&
+          index + 1 >= currentDeck.cards.length &&
+          deferredRef.current.length
+        ) {
+          const flushCards = deferredRef.current.map((item) => item.card);
+          deferredRef.current = [];
+          flushCards.forEach((item) =>
+            deferredIdsRef.current.delete(item.concept_id),
+          );
+          const flushIds = new Set(flushCards.map((item) => item.concept_id));
+          const cards = currentDeck.cards.filter(
+            (item, position) =>
+              position <= index || !flushIds.has(item.concept_id),
+          );
+          cards.push(...flushCards);
+          const nextDeck: FlashcardDeck = { ...currentDeck, cards };
+          deckRef.current = nextDeck;
+          setDeck(nextDeck);
+          currentDeck = nextDeck;
+          recentIdsRef.current = [
+            ...recentIdsRef.current,
+            ...flushCards.map((item) => item.concept_id),
+          ].slice(-RECENT_WINDOW);
+        }
+
+        if (
+          currentDeck &&
+          index + 1 >= currentDeck.cards.length &&
+          prefetchPromiseRef.current
+        ) {
+          await prefetchPromiseRef.current;
+          currentDeck = deckRef.current;
+        }
+
         if (currentDeck && index + 1 < currentDeck.cards.length) {
           const nextIndex = index + 1;
           setIndex(nextIndex);
-          if (nextIndex >= currentDeck.cards.length - 2) {
+          if (
+            stage === "review" &&
+            nextIndex >= currentDeck.cards.length - 2
+          ) {
             void prefetchMore(nextIndex);
-          }
-        } else {
-          if (prefetchPromiseRef.current) {
-            await prefetchPromiseRef.current;
-          }
-          const latestDeck = deckRef.current;
-          if (latestDeck && index + 1 < latestDeck.cards.length) {
-            setIndex(index + 1);
-          } else {
-            setFetchingBatch(true);
-            try {
-              await load(false, true);
-            } finally {
-              setFetchingBatch(false);
-            }
           }
         }
       } else {
@@ -484,66 +590,71 @@ export function FlashcardStudy({
     return <div className="feedback feedback-bad text-[12.5px]">{error}</div>;
   }
 
-  if (continuousDone) {
+  if (continuous && stage === "review" && done) {
     return (
       <div className="card card-pad text-center">
-        <div className="eyebrow">{t("今日学习完成")}</div>
-        <h2 className="h1 text-[26px] mt-2">{t("今天到期的卡片已经复习完")}</h2>
+        <div className="eyebrow">{t("复习完成")}</div>
+        <h2 className="h1 text-[26px] mt-2">{t("今日到期复习已完成")}</h2>
         <p className="muted text-[13px] mt-2">
-          {custom
-            ? t("今日已复习 {n} 张", { n: queue?.reviewed_today ?? 0 })
-            : t("今日新卡 {today} / {limit} · 今日已复习 {reviewed} 张", {
-                today: queue?.new_today ?? 0,
-                limit: queue?.new_limit ?? 0,
-                reviewed: queue?.reviewed_today ?? 0,
-              })}
+          {t("今日已复习 {reviewed} 张 · 本次 {session} 张", {
+            reviewed: queue?.reviewed_today ?? 0,
+            session: known + again,
+          })}
         </p>
-        {queue?.new_limit_reached && (
+        {canContinueLearning ? (
           <p className="muted text-[12.5px] mt-2">
-            {t("今日新卡上限已到。到期卡片仍会按时间自动出现。")}
+            {t("剩余可学习 {n} 张", {
+              n:
+                (queue?.new_remaining ?? 0) +
+                (queue?.fallback_remaining ?? 0),
+            })}
           </p>
-        )}
+        ) : null}
+        <div className="flex flex-wrap justify-center gap-2 mt-5">
+          {canContinueLearning ? (
+            <button
+              className="btn btn-primary"
+              onClick={() => void startNewPack()}
+            >
+              <Sparkles size={15} /> {t(queue?.new_remaining ? "学习新卡" : "继续学习")}
+            </button>
+          ) : (
+            <span className="pill">{t("全部卡片已学完")}</span>
+          )}
+          {showAllLink && (
+            <Link href="/cards" className="btn">
+              {t("全部卡片")}
+            </Link>
+          )}
+        </div>
         {queue?.next_due_at && (
           <p className="muted text-[12.5px] mt-2">
             {t("后续到期卡片会在到时间后重新进入队列。")}
           </p>
         )}
-        {showMiniProgramPrompt && (
-          <div className="mp-continue text-left mt-5">
-            <div className="min-w-0 flex-1">
-              <div className="mp-continue-eyebrow">{t("今日新卡额度已用完")}</div>
-              <div className="mp-continue-title">{t("去微信小程序继续背")}</div>
-              <p className="mp-continue-note">
-                {t("Web 端每天最多引入 {limit} 张新卡；小程序不限新卡，学习进度与网页同步。", {
-                  limit: queue?.new_limit ?? 60,
-                })}
-              </p>
-              <div className="mp-continue-name">
-                <Smartphone size={13} />
-                <span>{miniprogramProfile.name || t("小程序名称待配置")}</span>
-              </div>
-            </div>
-            {miniprogramProfile.qrImage ? (
-              <img
-                src={miniprogramProfile.qrImage}
-                alt={t("微信小程序二维码")}
-                className="mp-continue-qr"
-              />
-            ) : (
-              <div className="mp-continue-qr mp-continue-qr-empty">
-                <QrCode size={24} />
-                <span>{t("小程序二维码待配置")}</span>
-                <span className="text-[10px] faint">
-                  {t("在 config/miniprogram.ts 配置")}
-                </span>
-              </div>
-            )}
-          </div>
-        )}
+      </div>
+    );
+  }
+
+  if (continuous && stage === "new" && done) {
+    return (
+      <div className="card card-pad text-center">
+        <div className="eyebrow">{t("本组新卡完成")}</div>
+        <h2 className="h1 text-[26px] mt-2">{t("本组新卡完成")}</h2>
+        <p className="muted text-[13px] mt-2">
+          {t("本次新卡 {n} 张", { n: known + again })}
+        </p>
         <div className="flex flex-wrap justify-center gap-2 mt-5">
-          <button className="btn btn-primary" onClick={() => void load(true)}>
-            <RotateCcw size={15} /> {t("重新检查")}
-          </button>
+          {canContinueLearning ? (
+            <button
+              className="btn btn-primary"
+              onClick={() => void startNewPack()}
+            >
+              <Sparkles size={15} /> {t("继续学习")}
+            </button>
+          ) : (
+            <span className="pill">{t("全部卡片已学完")}</span>
+          )}
           {showAllLink && (
             <Link href="/cards" className="btn">
               {t("全部卡片")}
@@ -598,15 +709,18 @@ export function FlashcardStudy({
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] muted mb-3">
           <span>
             {continuous && queue
-              ? custom
-                ? t("待复习 {due} · 新卡 {new}", {
-                    due: queue.due,
-                    new: queue.new_remaining,
+              ? stage === "new"
+                ? t("本组剩余 {n} 张 · 可继续 {m} 张", {
+                    n: Math.max(0, deck.cards.length - index),
+                    m:
+                      (queue.new_remaining ?? 0) +
+                      (queue.fallback_remaining ?? 0),
                   })
-                : t("待复习 {due} · 今日新卡 {today}/{limit}", {
+                : t("待复习 {due} · 可学新卡 {new} 张", {
                     due: queue.due,
-                    today: queue.new_today,
-                    limit: queue.new_limit,
+                    new:
+                      (queue.new_remaining ?? 0) +
+                      (queue.fallback_remaining ?? 0),
                   })
               : t("本组 {n} 张 · 共 {total} 张", {
                   n: deck.cards.length,

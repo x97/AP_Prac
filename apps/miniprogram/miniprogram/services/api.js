@@ -334,8 +334,9 @@ function getPreview(limit, units) {
   }));
 }
 
-function getNext(units, minStars, limit, startConceptId, excludeIds) {
+function getNext(units, minStars, limit, startConceptId, excludeIds, mode) {
   const parts = ["client=miniprogram"];
+  if (mode) parts.push(`mode=${encodeURIComponent(mode)}`);
   if (units && units.length) {
     parts.push(`units=${encodeURIComponent(units.join(","))}`);
   }
@@ -406,9 +407,10 @@ function deleteMyCard(cardId) {
   });
 }
 
-function getCustomNext(limit, startId, excludeIds) {
+function getCustomNext(limit, startId, excludeIds, mode) {
   const parts = [];
   if (limit) parts.push(`limit=${limit}`);
+  if (mode) parts.push(`mode=${encodeURIComponent(mode)}`);
   if (startId) parts.push(`start_id=${encodeURIComponent(startId)}`);
   if (excludeIds && excludeIds.length) {
     parts.push(`exclude=${encodeURIComponent(excludeIds.join(","))}`);

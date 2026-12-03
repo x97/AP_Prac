@@ -213,7 +213,8 @@ def get_deck(
 
 @router.get("/next")
 def next_card(
-    limit: int = Query(default=1, ge=1, le=30),
+    limit: int = Query(default=1, ge=1, le=100),
+    mode: Literal["mixed", "review", "new"] = Query(default="mixed"),
     start_id: Optional[str] = Query(default=None),
     exclude: Optional[str] = Query(default=None),
     db: Session = Depends(get_db),
@@ -233,6 +234,115 @@ def next_card(
     for card in cards:
         if card.last_reviewed_at and shanghai_date(card.last_reviewed_at) == today:
             reviewed_today += 1
+    exclude_ids = {
+        part.strip() for part in (exclude or "").split(",") if part.strip()
+    }
+    if mode in ("review", "new"):
+        new_cards = [
+            card for card in cards if card.next_due_at is None
+        ]
+        new_ids = [
+            card.id for card in new_cards if card.id not in exclude_ids
+        ]
+        reasons: dict[str, str] = {}
+        fallback_remaining = 0
+        if mode == "review":
+            selected_cards = sorted(
+                (
+                    card
+                    for card in cards
+                    if card.next_due_at is not None
+                    and as_utc(card.next_due_at) <= now
+                ),
+                key=lambda card: as_utc(card.next_due_at),
+            )
+            selected_cards = [
+                card
+                for card in selected_cards
+                if card.id not in exclude_ids
+            ][:limit]
+            reasons = {card.id: "due" for card in selected_cards}
+            new_remaining = len(new_ids)
+            fallback_remaining = sum(
+                1
+                for card in cards
+                if card.id not in exclude_ids
+                and (card.next_due_at is not None or card.seen_count > 0)
+            )
+        else:
+            allowed_new = set(new_ids)
+            selected_cards = [
+                card for card in new_cards if card.id in allowed_new
+            ][:limit]
+            reasons = {card.id: "new" for card in selected_cards}
+            new_remaining = max(0, len(new_ids) - len(selected_cards))
+            selected_ids = {card.id for card in selected_cards}
+            old_candidates = sorted(
+                (
+                    card
+                    for card in cards
+                    if card.next_due_at is not None
+                    and card.id not in exclude_ids
+                    and card.id not in selected_ids
+                ),
+                key=lambda card: (
+                    as_utc(card.last_reviewed_at)
+                    if card.last_reviewed_at
+                    else now
+                ),
+            )
+            fill = [] if selected_cards else old_candidates[:limit]
+            selected_cards.extend(fill)
+            reasons.update({card.id: "old" for card in fill})
+            fallback_remaining = len(old_candidates) - len(fill)
+        if start_id:
+            pinned = next((card for card in cards if card.id == start_id), None)
+            if pinned is not None:
+                selected_cards = [pinned] + [
+                    card for card in selected_cards if card.id != pinned.id
+                ]
+                selected_cards = selected_cards[:limit]
+                if pinned.next_due_at is None:
+                    reasons[pinned.id] = "new"
+                elif as_utc(pinned.next_due_at) <= now:
+                    reasons[pinned.id] = "due"
+                else:
+                    reasons[pinned.id] = "shared"
+        payloads = []
+        for card in selected_cards:
+            payload = _study_payload(card)
+            payload["queue_reason"] = reasons.get(card.id, "new")
+            payloads.append(payload)
+        future_due = sorted(
+            as_utc(card.next_due_at)
+            for card in cards
+            if card.next_due_at and as_utc(card.next_due_at) > now
+        )
+        return {
+            "card": payloads[0] if payloads else None,
+            "cards": payloads,
+            "reason": payloads[0]["queue_reason"] if payloads else None,
+            "mode": mode,
+            "due": sum(
+                1
+                for card in cards
+                if card.next_due_at is not None
+                and as_utc(card.next_due_at) <= now
+            ),
+            "new_today": 0,
+            "new_limit": 0,
+            "new_remaining": new_remaining,
+            "fallback_remaining": fallback_remaining,
+            "new_limit_reached": False,
+            "reviewed_today": reviewed_today,
+            "today_remaining": 0,
+            "old_remaining": fallback_remaining,
+            "total": len(cards),
+            "caught_up": not payloads,
+            "ahead": fallback_remaining > 0,
+            "next_due_at": future_due[0].isoformat() if future_due else None,
+        }
+
     exposure = flashcard_queue.exposure_counts(
         db,
         user_id=user.id,
@@ -240,9 +350,6 @@ def next_card(
         day=today,
         card_ids=[card.id for card in cards],
     )
-    exclude_ids = {
-        part.strip() for part in (exclude or "").split(",") if part.strip()
-    }
     due: list[UserFlashcard] = []
     new: list[UserFlashcard] = []
     today_cards: list[UserFlashcard] = []

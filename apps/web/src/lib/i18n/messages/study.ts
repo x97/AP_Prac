@@ -101,8 +101,8 @@ const messages: Record<string, string> = {
   "按单元筛选": "Filter by unit",
   "重要程度": "Importance",
   "按重要程度筛选": "Filter by importance",
-  "星星表示概念权重：5★ 最重要。高权重卡片优先出现，也可以在上方筛选 4★+。卡片按到期顺序连续出现，不再按组抽取。每天最多引入 60 张新卡；新卡第一次选择「Already Know」后会作为今日卡再次出现，第二次后进入 1 / 2 / 4 / 7 / 15 天间隔；「Review Later」约 13 张卡片后再次出现。逾期卡片显示「逾期 N 天」，最长间隔为 15 天。":
-    "Stars show concept weight: 5★ is the most important. Higher-weight cards appear first, and you can filter for 4★+ above. Cards appear continuously in due order instead of being drawn by group. At most 60 new cards are introduced per day; after you first choose “Already Know” on a new card, it returns once as a same-day card, and after the second time it moves to a 1 / 2 / 4 / 7 / 15-day interval; “Review Later” makes it reappear after about 13 cards. Overdue cards show “Overdue N days”, and the maximum interval is 15 days.",
+  "星星表示概念权重：5★ 最重要。高权重卡片优先出现，也可以在上方筛选 4★+。卡片按到期顺序连续出现，不再按组抽取。先从到期复习卡开始；复习完成后点击「学习新卡」，首次 50 张，之后每次「继续学习」再加 20 张，不设每日新卡总上限。新卡第一次选择「Already Know」后当天最多巩固 1 次，巩固后进入 1 / 2 / 4 / 7 / 15 天间隔；旧复习卡点「Already Know」当天不再出现；「Review Later」隔 13 张卡片后再次出现，每天最多 3 次。没有新卡后，会从最久未复习的旧卡继续兜底。逾期卡片显示「逾期 N 天」，最长间隔为 15 天。":
+    "Stars show concept weight: 5★ is the most important. Higher-weight cards appear first, and you can filter for 4★+ above. Cards appear continuously in due order instead of being drawn by group. Due reviews come first. After they are complete, tap “Learn new cards”: 50 cards the first time, then 20 more each time, with no daily new-card cap. A new card gets at most one same-day consolidation after “Already Know”; reviewed cards do not return the same day. “Review Later” returns after 13 cards, up to 3 times per day. When no new cards remain, the least recently reviewed cards are used as fallback; “Review Later” makes it reappear after about 13 cards. Overdue cards show “Overdue N days”, and the maximum interval is 15 days.",
 
   // Wrong book
   "全部进行中": "All Active",

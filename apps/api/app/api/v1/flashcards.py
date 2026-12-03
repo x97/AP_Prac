@@ -298,7 +298,8 @@ def next_card(
     units: Optional[str] = Query(default=None),
     min_stars: int = Query(default=0, ge=0, le=5),
     client: Optional[str] = Query(default=None),
-    limit: int = Query(default=1, ge=1, le=30),
+    mode: Literal["mixed", "review", "new"] = Query(default="mixed"),
+    limit: int = Query(default=1, ge=1, le=100),
     start_concept_id: Optional[str] = Query(default=None),
     exclude: Optional[str] = Query(default=None),
     db: Session = Depends(get_db),
@@ -361,6 +362,127 @@ def next_card(
         and shanghai_date(review.last_reviewed_at) == today
     )
     new_limit = max(1, int(get_settings().flashcard_new_per_day))
+    exclude_ids = {
+        part.strip() for part in (exclude or "").split(",") if part.strip()
+    }
+
+    if mode in ("review", "new"):
+        new_ids = [
+            concept_id for concept_id in all_ids if concept_id not in reviews
+        ]
+        new_ids = [
+            concept_id for concept_id in new_ids if concept_id not in exclude_ids
+        ]
+        reasons: dict[str, str] = {}
+        fallback_remaining = 0
+        if mode == "review":
+            selected = sorted(
+                (
+                    concept_id
+                    for concept_id, review in reviews.items()
+                    if review.next_due_at is None
+                    or as_utc(review.next_due_at) <= now
+                ),
+                key=lambda concept_id: (
+                    as_utc(reviews[concept_id].next_due_at)
+                    if reviews[concept_id].next_due_at
+                    else now
+                ),
+            )
+            selected = [
+                concept_id
+                for concept_id in selected
+                if concept_id not in exclude_ids
+            ][:limit]
+            reasons = {concept_id: "due" for concept_id in selected}
+            new_remaining = len(new_ids)
+            fallback_remaining = sum(
+                1 for concept_id in reviews if concept_id not in exclude_ids
+            )
+        else:
+            selected = new_ids[:limit]
+            reasons = {concept_id: "new" for concept_id in selected}
+            new_remaining = max(0, len(new_ids) - len(selected))
+            old_candidates = sorted(
+                (
+                    concept_id
+                    for concept_id, review in reviews.items()
+                    if concept_id not in exclude_ids
+                    and concept_id not in selected
+                ),
+                key=lambda concept_id: (
+                    as_utc(reviews[concept_id].last_reviewed_at)
+                    if reviews[concept_id].last_reviewed_at
+                    else now
+                ),
+            )
+            fill = [] if selected else old_candidates[:limit]
+            selected.extend(fill)
+            reasons.update({concept_id: "old" for concept_id in fill})
+            fallback_remaining = len(old_candidates) - len(fill)
+
+        if start_concept_id and start_concept_id in known_ids:
+            selected = [start_concept_id] + [
+                concept_id
+                for concept_id in selected
+                if concept_id != start_concept_id
+            ]
+            selected = selected[:limit]
+            start_review = reviews.get(start_concept_id)
+            if start_review is None:
+                reasons[start_concept_id] = "new"
+            elif (
+                start_review.next_due_at is None
+                or as_utc(start_review.next_due_at) <= now
+            ):
+                reasons[start_concept_id] = "due"
+            else:
+                reasons[start_concept_id] = "shared"
+
+        details = {
+            item["cluster_id"]: item
+            for item in store.get_flashcard_concepts(selected)
+        }
+        cards = []
+        for concept_id in selected:
+            detail = details.get(concept_id)
+            if detail is None:
+                continue
+            payload = _card_payload(detail, reviews.get(concept_id))
+            payload["queue_reason"] = reasons.get(concept_id, "new")
+            cards.append(payload)
+        card = cards[0] if cards else None
+        future_due = sorted(
+            as_utc(review.next_due_at)
+            for review in reviews.values()
+            if review.next_due_at and as_utc(review.next_due_at) > now
+        )
+        return {
+            "card": card,
+            "cards": cards,
+            "reason": card["queue_reason"] if card else None,
+            "mode": mode,
+            "due": sum(
+                1
+                for review in reviews.values()
+                if review.next_due_at is None
+                or as_utc(review.next_due_at) <= now
+            ),
+            "new_today": new_today,
+            "new_limit": 0,
+            "new_remaining": new_remaining,
+            "fallback_remaining": fallback_remaining,
+            "new_limit_reached": False,
+            "unlimited": True,
+            "reviewed_today": reviewed_today,
+            "today_remaining": 0,
+            "old_remaining": fallback_remaining,
+            "total": len(all_ids),
+            "caught_up": card is None,
+            "ahead": fallback_remaining > 0,
+            "next_due_at": future_due[0].isoformat() if future_due else None,
+        }
+
     exposure = flashcard_queue.exposure_counts(
         db,
         user_id=user.id,
@@ -368,10 +490,6 @@ def next_card(
         day=today,
         card_ids=all_ids,
     )
-    exclude_ids = {
-        part.strip() for part in (exclude or "").split(",") if part.strip()
-    }
-
     due_ids: list[str] = []
     new_ids: list[str] = []
     today_ids: list[str] = []

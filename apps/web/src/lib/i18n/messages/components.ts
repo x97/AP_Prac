@@ -44,6 +44,17 @@ const messages: Record<string, string> = {
   // FlashcardStudy
   "保存卡片进度失败": "Failed to save card progress",
   "今日学习完成": "Study complete for today",
+  "复习完成": "Review complete",
+  "今日到期复习已完成": "You've finished today's due reviews",
+  "学习新卡": "Learn new cards",
+  "本组新卡完成": "New-card set complete",
+  "继续学习": "Continue learning",
+  "全部卡片已学完": "You've learned every card",
+  "本次新卡 {n} 张": "New cards this set: {n}",
+  "剩余新卡 {n} 张": "{n} new cards remaining",
+  "剩余可学习 {n} 张": "{n} more cards available",
+  "待复习 {due} · 可学新卡 {new} 张": "Due {due} · {new} new cards available",
+  "本组剩余 {n} 张 · 可继续 {m} 张": "{n} left in this set · {m} more available",
   "今天到期的卡片已经复习完": "You've reviewed all cards due today",
   "今日已复习 {n} 张": "Reviewed {n} cards today",
   "今日新卡 {today} / {limit} · 今日已复习 {reviewed} 张":
