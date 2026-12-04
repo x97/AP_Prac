@@ -1,5 +1,7 @@
 {
   "navigationBarTitleText": "复习",
   "backgroundColor": "#F7F6F2",
-  "usingComponents": {}
+  "usingComponents": {
+    "flashcard-card": "/components/flashcard-card/index"
+  }
 }

@@ -8,7 +8,7 @@
     "pages/calendar/index",
     "pages/notes/index",
     "pages/bind-email/index",
-    "pages/unfamiliar/index",
+    "pages/vocabulary/index",
     "pages/my-cards/index",
     "pages/my-cards/edit/index"
   ],

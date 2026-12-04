@@ -1,0 +1,95 @@
+<view class="page vocabulary-page">
+  <view class="vocab-head">
+    <view class="eyebrow">VOCABULARY</view>
+    <view class="page-title">词汇库</view>
+    <view class="page-sub">
+      按单元逐张浏览概念卡片。这里只查看，不会记录「还不熟」或「认识了」。
+    </view>
+  </view>
+
+  <scroll-view
+    class="unit-scroll"
+    scroll-x
+    enhanced
+    show-scrollbar="{{false}}"
+  >
+    <view class="unit-row">
+      <view
+        wx:for="{{unitFilters}}"
+        wx:key="id"
+        class="unit-chip {{unitId === item.id ? 'is-on' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="selectUnit"
+      >{{item.label}}</view>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{loading}}" class="vocab-loading">
+    <view class="skeleton vocab-skeleton-card"></view>
+    <view class="skeleton vocab-skeleton-line"></view>
+  </view>
+
+  <view wx:elif="{{error && !cards.length}}" class="card vocab-empty">
+    <view class="empty-title">加载失败</view>
+    <view class="empty-sub">{{error}}</view>
+    <button class="btn vocab-retry" hover-class="btn-hover" bindtap="retry">
+      重试
+    </button>
+  </view>
+
+  <view wx:elif="{{!cards.length}}" class="card vocab-empty">
+    <view class="empty-title">这个单元还没有词汇卡片</view>
+    <view class="empty-sub">切换到「全部」或其他单元看看。</view>
+  </view>
+
+  <block wx:else>
+    <view class="vocab-meta">
+      <text>{{unitLabel}} · 第 {{index + 1}} / {{total}} 张</text>
+      <text class="vocab-browse-note">仅浏览</text>
+    </view>
+
+    <view
+      class="vocab-stage"
+      bindtouchstart="onTouchStart"
+      catchtouchmove="onTouchMove"
+      bindtouchend="onTouchEnd"
+      bindtouchcancel="onTouchCancel"
+    >
+      <view
+        class="vocab-card-drag {{cardDragging ? 'is-dragging' : ''}}"
+        style="transform: translate3d({{cardDragX}}px, 0, 0);"
+      >
+        <flashcard-card
+          card="{{card}}"
+          flipped="{{flipped}}"
+          in-wordbook="{{inWordbook}}"
+          audio-playing="{{audioPlaying}}"
+          show-stars="{{true}}"
+          bind:flip="flip"
+          bind:playaudio="playAudio"
+          bind:togglewordbook="toggleWordbook"
+        />
+      </view>
+    </view>
+
+    <view class="vocab-nav">
+      <button
+        class="btn vocab-nav-btn"
+        hover-class="btn-hover"
+        bindtap="prevCard"
+      >上一张</button>
+      <button
+        class="btn btn-primary vocab-nav-btn"
+        hover-class="btn-hover"
+        bindtap="nextCard"
+      >下一张</button>
+    </view>
+
+    <view wx:if="{{loadingMore}}" class="vocab-foot">加载更多…</view>
+    <view wx:else class="vocab-foot">左滑下一张 · 右滑上一张 · 轻触卡片翻面</view>
+
+    <view wx:if="{{error}}" class="vocab-error">{{error}}</view>
+  </block>
+
+  <view class="footer-brand">PsyPrac · AP Psychology</view>
+</view>

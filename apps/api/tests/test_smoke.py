@@ -3657,3 +3657,33 @@ def test_admin_hide_question_excludes_student_content(client):
         assert client.patch(frq_url, json={"hidden": False}).status_code == 200
     finally:
         pass
+
+
+def test_flashcard_library_is_browse_only(client):
+    login(client)
+
+    first = client.get("/api/v1/flashcards/library?limit=5&offset=0")
+    assert first.status_code == 200, first.text
+    body = first.json()
+    assert body["total"] > 5
+    assert len(body["cards"]) == 5
+    assert body["has_more"] is True
+    assert all(card["term"] for card in body["cards"])
+
+    second = client.get("/api/v1/flashcards/library?limit=5&offset=5")
+    assert second.status_code == 200, second.text
+    first_ids = {card["concept_id"] for card in body["cards"]}
+    second_ids = {card["concept_id"] for card in second.json()["cards"]}
+    assert first_ids.isdisjoint(second_ids)
+
+    unit_one = client.get("/api/v1/flashcards/library?unit_id=1&limit=10")
+    assert unit_one.status_code == 200, unit_one.text
+    assert unit_one.json()["cards"]
+    assert all(card["ap_unit"] == "1" for card in unit_one.json()["cards"])
+
+    methods = client.get("/api/v1/flashcards/library?unit_id=methods&limit=10")
+    assert methods.status_code == 200, methods.text
+    assert all(card["ap_unit"] in {"0", "EM"} for card in methods.json()["cards"])
+
+    # Browsing must not create review state.
+    assert client.get("/api/v1/flashcards/unfamiliar").json()["total"] == 0

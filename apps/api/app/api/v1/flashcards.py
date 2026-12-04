@@ -655,6 +655,43 @@ def next_card(
     }
 
 
+@router.get("/library")
+def library_cards(
+    unit_id: Optional[str] = None,
+    limit: int = Query(default=30, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=10000),
+    store: ContentStore = Depends(get_store),
+    user: User = Depends(get_current_user),
+):
+    """Browse every flashcard without reading or writing review state.
+
+    The vocabulary library is a reference browser, not a study queue. It
+    returns the same card payload as study screens but deliberately does not
+    touch ``flashcard_reviews``.
+    """
+    pool = _pool_for(store, unit_id=unit_id)
+    total = len(pool)
+    page = pool[offset : offset + limit]
+    details = {
+        item["cluster_id"]: item
+        for item in store.get_flashcard_concepts(
+            [str(item["cluster_id"]) for item in page]
+        )
+    }
+    cards = [
+        _card_payload(details[str(item["cluster_id"])], None)
+        for item in page
+        if str(item["cluster_id"]) in details
+    ]
+    return {
+        "cards": cards,
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "has_more": offset + len(page) < total,
+    }
+
+
 @router.get("/unfamiliar")
 def unfamiliar_cards(
     limit: int = Query(default=50, ge=1, le=100),

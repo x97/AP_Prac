@@ -10,7 +10,7 @@ Page({
     nickname: "",
     heroSub: "AP Psychology 记忆卡片",
     streakDays: 0,
-    unfamiliarLabel: "—",
+    vocabularyLabel: "—",
     myCardsLabel: "—",
     notesLabel: "—",
     syncLabel: "—",
@@ -73,7 +73,7 @@ Page({
         heroSub: "AP Psychology 记忆卡片",
         streakDays: 0,
         emailLabel: "未绑定",
-        unfamiliarLabel: "—",
+        vocabularyLabel: "—",
         myCardsLabel: "—",
         notesLabel: "—",
       });
@@ -81,7 +81,7 @@ Page({
     }
     this.loadProfile();
     this.loadActivity();
-    this.loadUnfamiliarCount();
+    this.loadVocabularyCount();
     this.loadMyCardsCount();
     this.loadNotesCount();
   },
@@ -197,16 +197,16 @@ Page({
     wx.navigateTo({ url: "/pages/bind-email/index" });
   },
 
-  loadUnfamiliarCount() {
+  loadVocabularyCount() {
     if (!api.hasToken()) {
-      this.setData({ unfamiliarLabel: "—" });
+      this.setData({ vocabularyLabel: "—" });
       return;
     }
-    this.setData({ unfamiliarLabel: "…" });
-    api.getUnfamiliar(1, 0).then(
+    this.setData({ vocabularyLabel: "…" });
+    api.getVocabulary("all", 1, 0).then(
       (data) => {
         const total = Number(data.total || 0);
-        this.setData({ unfamiliarLabel: `${total} 条` });
+        this.setData({ vocabularyLabel: `${total} 张` });
       },
       (err) => {
         if (err && err.authRequired) {
@@ -214,13 +214,13 @@ Page({
           wx.reLaunch({ url: "/pages/login/index" });
           return;
         }
-        this.setData({ unfamiliarLabel: "—" });
+        this.setData({ vocabularyLabel: "—" });
       },
     );
   },
 
-  onUnfamiliar() {
-    wx.navigateTo({ url: "/pages/unfamiliar/index" });
+  onVocabulary() {
+    wx.navigateTo({ url: "/pages/vocabulary/index" });
   },
 
   loadMyCardsCount() {

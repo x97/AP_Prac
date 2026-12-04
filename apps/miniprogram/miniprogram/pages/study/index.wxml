@@ -93,63 +93,16 @@
         class="card-drag {{cardDragging ? 'is-dragging' : ''}} {{cardLeaving ? 'is-leaving' : ''}} {{cardSettling ? 'is-settling' : ''}}"
         style="transform: translate3d({{cardDragX}}px, {{cardDragY}}px, 0) rotate({{cardDragRotate}}deg);"
       >
-        <view class="flashcard {{flipped ? 'is-flipped' : ''}}" bindtap="flip">
-        <view class="flashcard-inner">
-          <view class="flashcard-face flashcard-front">
-            <view class="card-head">
-              <view class="card-meta">
-                <view wx:if="{{!custom}}" class="card-stars">
-                  <text
-                    wx:for="{{starSlots}}"
-                    wx:key="*this"
-                    class="card-star {{card.stars > index ? 'is-on' : ''}}"
-                  >★</text>
-                </view>
-                <button
-                  class="audio-btn {{audioPlaying ? 'is-playing' : ''}}"
-                  hover-class="btn-hover"
-                  catchtap="playAudio"
-                  aria-label="播放发音"
-                >
-                  <view class="speaker-icon">
-                    <view class="speaker-body"></view>
-                    <view class="speaker-cone"></view>
-                    <view class="speaker-wave speaker-wave-1"></view>
-                    <view class="speaker-wave speaker-wave-2"></view>
-                  </view>
-                </button>
-                <view
-                  class="audio-btn notebook-btn"
-                  hover-class="btn-hover"
-                  catchtap="toggleWordbook"
-                  aria-role="button"
-                  aria-label="{{inWordbook ? '移出生词本' : '加入生词本'}}"
-                >
-                  <image
-                    class="notebook-icon"
-                    src="{{inWordbook ? '/assets/icons/notebook-active.svg' : '/assets/icons/notebook.svg'}}"
-                    mode="aspectFit"
-                  />
-                </view>
-              </view>
-            </view>
-            <view class="card-term">{{card.term}}</view>
-            <view wx:if="{{card.ipa}}" class="card-ipa">/{{card.ipa}}/</view>
-            <view class="card-hint">轻触卡片翻面</view>
-          </view>
-
-          <view class="flashcard-face flashcard-back">
-            <view class="back-head">
-              <view wx:if="{{card.origin}}" class="back-origin">{{card.origin}}</view>
-              <view class="back-term">{{card.term}}</view>
-              <view wx:if="{{card.ipa}}" class="back-ipa">/{{card.ipa}}/</view>
-            </view>
-            <view class="card-def">{{card.definition || card.quote}}</view>
-            <view wx:if="{{card.showQuote}}" class="card-quote">
-              {{card.quote}}
-            </view>
-          </view>
-        </view>
+        <flashcard-card
+          card="{{card}}"
+          flipped="{{flipped}}"
+          in-wordbook="{{inWordbook}}"
+          audio-playing="{{audioPlaying}}"
+          show-stars="{{!custom}}"
+          bind:flip="flip"
+          bind:playaudio="playAudio"
+          bind:togglewordbook="toggleWordbook"
+        />
         <view
           wx:if="{{canNote && noteLoaded}}"
           class="card-note-entry"
@@ -160,18 +113,17 @@
         </view>
       </view>
 
-        <view
-          wx:if="{{swipeHint}}"
-          class="swipe-hint is-{{swipeHint}}"
-          style="opacity: {{swipeOpacity}}; transform: scale({{swipeScale}});"
-        >
-          <image
-            class="swipe-hint-icon"
-            src="{{swipeHint === 'again' ? '/assets/icons/swipe-again.svg' : '/assets/icons/swipe-known.svg'}}"
-            mode="aspectFit"
-          />
-          <text class="swipe-hint-text">{{swipeHint === 'again' ? '还不熟' : '认识了'}}</text>
-        </view>
+      <view
+        wx:if="{{swipeHint}}"
+        class="swipe-hint is-{{swipeHint}}"
+        style="opacity: {{swipeOpacity}}; transform: scale({{swipeScale}});"
+      >
+        <image
+          class="swipe-hint-icon"
+          src="{{swipeHint === 'again' ? '/assets/icons/swipe-again.svg' : '/assets/icons/swipe-known.svg'}}"
+          mode="aspectFit"
+        />
+        <text class="swipe-hint-text">{{swipeHint === 'again' ? '还不熟' : '认识了'}}</text>
       </view>
     </view>
 

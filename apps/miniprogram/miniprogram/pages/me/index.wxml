@@ -26,12 +26,12 @@
       <view class="quick-label">笔记本</view>
       <view class="quick-count">{{notesLabel}}</view>
     </view>
-    <view class="quick-item" bindtap="onUnfamiliar">
+    <view class="quick-item" bindtap="onVocabulary">
       <view class="quick-icon">
         <image src="/assets/icons/me-unfamiliar.svg" mode="aspectFit" />
       </view>
-      <view class="quick-label">仍不熟悉</view>
-      <view class="quick-count">{{unfamiliarLabel}}</view>
+      <view class="quick-label">词汇库</view>
+      <view class="quick-count">{{vocabularyLabel}}</view>
     </view>
   </view>
 

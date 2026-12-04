@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "词汇库",
+  "backgroundColor": "#F7F6F2",
+  "usingComponents": {
+    "flashcard-card": "/components/flashcard-card/index"
+  }
+}

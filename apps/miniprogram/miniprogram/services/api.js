@@ -379,6 +379,23 @@ function getUnfamiliar(limit, offset) {
   }));
 }
 
+function getVocabulary(unitId, limit, offset) {
+  const size = limit || 30;
+  const start = offset || 0;
+  const parts = [`limit=${size}`, `offset=${start}`];
+  if (unitId && unitId !== "all") {
+    parts.push(`unit_id=${encodeURIComponent(unitId)}`);
+  }
+  return request(`/api/v1/flashcards/library?${parts.join("&")}`).then(
+    (data) => ({
+      ...data,
+      cards: (data.cards || []).map(normalizeCard),
+      total: Number(data.total || 0),
+      hasMore: Boolean(data.has_more),
+    }),
+  );
+}
+
 function getFlashcardActivity() {
   return request("/api/v1/flashcards/activity");
 }
@@ -652,6 +669,7 @@ module.exports = {
   getNext,
   reviewCard,
   getUnfamiliar,
+  getVocabulary,
   getFlashcardActivity,
   getMyCards,
   createMyCard,
