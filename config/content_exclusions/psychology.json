@@ -2,10 +2,6 @@
   "schema_version": 1,
   "subject_id": "psychology",
   "exclusions": [
-    {"question_id": "psychology-barrons-2027-ch9-review-014", "reason": "missing_answer", "note": "No correct option; exclude from practice until fixed."},
-    {"question_id": "psychology-barrons-2027-ch9-review-015", "reason": "missing_answer", "note": "No correct option; exclude from practice until fixed."},
-    {"question_id": "psychology-barrons-2027-ch10-review-004", "reason": "missing_answer", "note": "No correct option; exclude from practice until fixed."},
-    {"question_id": "psychology-barrons-2027-ch10-review-005", "reason": "missing_answer", "note": "No correct option; exclude from practice until fixed."},
     {"question_id": "psychology-2018-mcq-098", "reason": "empty_option", "note": "4/5 options empty; option images exist but P0 excludes image-only options."},
     {"question_id": "psychology-2019-mcq-098", "reason": "option_ocr_unusable", "note": "Option OCR is garbage; option images exist but P0 excludes image-only options."},
     {"question_id": "psychology-2021-mcq-023", "reason": "empty_option", "note": "All options empty; option images exist but P0 excludes image-only options."},
