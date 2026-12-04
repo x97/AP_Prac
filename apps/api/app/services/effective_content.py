@@ -450,6 +450,46 @@ def _apply_link_records(
         )
 
 
+def _ensure_question_hidden_column(conn: sqlite3.Connection) -> None:
+    cols = set(_body(conn, "questions"))
+    if cols and "hidden" not in cols:
+        conn.execute(
+            "ALTER TABLE questions ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0"
+        )
+    config_cols = set(_body(conn, "paper_exam_configs"))
+    if config_cols and "frq_form_counts" not in config_cols:
+        conn.execute("ALTER TABLE paper_exam_configs ADD COLUMN frq_form_counts TEXT")
+
+
+def _apply_question_hidden(
+    conn: sqlite3.Connection, records: Iterable[Any]
+) -> None:
+    for row in records:
+        data = dict(row.data or {})
+        question_id = str(data.get("question_id") or row.entity_id)
+        hidden = 1 if bool(data.get("hidden")) else 0
+        conn.execute(
+            "UPDATE questions SET hidden=? WHERE question_id=?",
+            (hidden, question_id),
+        )
+
+
+def _recalculate_visible_counts(conn: sqlite3.Connection) -> None:
+    if "hidden" not in set(_body(conn, "questions")):
+        return
+    conn.execute(
+        """
+        UPDATE practice_topics
+        SET question_count = (
+          SELECT COUNT(*)
+          FROM practice_topic_questions ptq
+          JOIN questions q ON q.question_id = ptq.question_id
+          WHERE ptq.topic_id = practice_topics.topic_id AND q.hidden = 0
+        )
+        """
+    )
+
+
 def _recalculate_papers(exam: sqlite3.Connection) -> None:
     exam.execute(
         """
@@ -457,23 +497,23 @@ def _recalculate_papers(exam: sqlite3.Connection) -> None:
         SET question_count = CASE
           WHEN paper_type IN ('practice_bundle', 'bundle') THEN (
             SELECT COUNT(*) FROM paper_question_map m
-            WHERE m.paper_id = papers.paper_id
+            JOIN questions q ON q.question_id = m.question_id
+            WHERE m.paper_id = papers.paper_id AND q.hidden = 0
           )
           ELSE (
-            SELECT COUNT(*) FROM questions q WHERE q.paper_id = papers.paper_id
+            SELECT COUNT(*) FROM questions q
+            WHERE q.paper_id = papers.paper_id AND q.hidden = 0
           )
         END
         """
     )
-    # Keep MCQ counts in sync with admin-created/deleted questions. FRQ counts
-    # are intentionally left alone because a paper may carry two FRQ sets in
-    # the source table while the exam config counts one set.
+    # Keep MCQ counts in sync with admin-created/deleted questions.
     for row in exam.execute(
         "SELECT paper_id, mcq_count FROM paper_exam_configs "
         "WHERE mcq_count IS NOT NULL AND mcq_count > 0"
     ).fetchall():
         actual = exam.execute(
-            "SELECT COUNT(*) FROM questions WHERE paper_id=? AND section='MCQ'",
+            "SELECT COUNT(*) FROM questions WHERE paper_id=? AND section='MCQ' AND hidden=0",
             (row["paper_id"],),
         ).fetchone()[0]
         if int(actual or 0) != int(row["mcq_count"] or 0):
@@ -481,6 +521,46 @@ def _recalculate_papers(exam: sqlite3.Connection) -> None:
                 "UPDATE paper_exam_configs SET mcq_count=? WHERE paper_id=?",
                 (actual, row["paper_id"]),
             )
+
+    # Multi-form FRQ papers may carry two sets of questions. Keep a per-form
+    # visible count so hiding one question does not break the other set.
+    for row in exam.execute(
+        "SELECT paper_id, frq_count, frq_forms FROM paper_exam_configs "
+        "WHERE frq_count IS NOT NULL AND frq_count > 0"
+    ).fetchall():
+        counts = {
+            str(item["form"] or ""): int(item["n"] or 0)
+            for item in exam.execute(
+                "SELECT form, COUNT(*) AS n FROM questions "
+                "WHERE paper_id=? AND section='FRQ' AND hidden=0 "
+                "GROUP BY form",
+                (row["paper_id"],),
+            ).fetchall()
+        }
+        raw_forms = row["frq_forms"]
+        forms = json.loads(raw_forms) if raw_forms else []
+        if forms:
+            per_form = {
+                str(form): counts.get(str(form), 0) for form in forms
+            }
+            actual = max(per_form.values(), default=0)
+            values: tuple[Any, ...] = (
+                actual,
+                json.dumps(per_form, ensure_ascii=False),
+                row["paper_id"],
+            )
+            exam.execute(
+                "UPDATE paper_exam_configs SET frq_count=?, frq_form_counts=? "
+                "WHERE paper_id=?",
+                values,
+            )
+        else:
+            actual = counts.get("", 0)
+            if actual != int(row["frq_count"] or 0):
+                exam.execute(
+                    "UPDATE paper_exam_configs SET frq_count=? WHERE paper_id=?",
+                    (actual, row["paper_id"]),
+                )
 
 
 def _write_manifest(staging: Path, base: Path, revision: int) -> None:
@@ -529,6 +609,7 @@ def _build(
         try:
             exam.execute("PRAGMA foreign_keys=ON")
             know.execute("PRAGMA foreign_keys=ON")
+            _ensure_question_hidden_column(exam)
             for table in MARKER_TABLES["exam"]:
                 _ensure_marker_columns(exam, table)
             for table in MARKER_TABLES["knowledge"]:
@@ -542,6 +623,8 @@ def _build(
                 _apply_practice_placements(
                     exam, grouped.get("practice_placement", []), now
                 )
+                _apply_question_hidden(exam, grouped.get("question_hidden", []))
+                _recalculate_visible_counts(exam)
                 _recalculate_papers(exam)
             with know:
                 _apply_concepts(know, grouped.get("concept", []), now)

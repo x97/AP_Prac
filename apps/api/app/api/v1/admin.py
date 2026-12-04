@@ -33,6 +33,7 @@ from app.api.v1.schemas import (
     ConceptPatch,
     KnowledgePointPatch,
     PaperPatch,
+    QuestionHiddenPatch,
     QuestionMediaPatch,
     QuestionNotePatch,
     QuestionPatch,
@@ -78,6 +79,7 @@ from app.users.models import (
     PracticeSession,
     PracticeSessionQuestion,
     QuestionAdminNote,
+    QuestionHidden,
     QuestionReport,
     QuestionStar,
     ReleaseJob,
@@ -776,6 +778,20 @@ def _question_notes(
     return {row.question_id: row.note for row in rows}
 
 
+def _question_hidden_map(
+    db: Session, subject_id: str, question_ids: list[str]
+) -> dict[str, bool]:
+    if not question_ids:
+        return {}
+    rows = db.scalars(
+        select(QuestionHidden).where(
+            QuestionHidden.subject_id == subject_id,
+            QuestionHidden.question_id.in_(question_ids),
+        )
+    )
+    return {row.question_id: True for row in rows}
+
+
 def _attach_admin_question_meta(
     db: Session, subject_id: str, question: dict
 ) -> dict:
@@ -786,6 +802,9 @@ def _attach_admin_question_meta(
     question["admin_note"] = _question_notes(db, subject_id, [question_id]).get(
         question_id
     )
+    question["hidden"] = _question_hidden_map(
+        db, subject_id, [question_id]
+    ).get(question_id, False)
     return question
 
 
@@ -795,10 +814,12 @@ def _attach_admin_meta_to_questions(
     question_ids = [str(item["question_id"]) for item in questions]
     stars = _question_stars(db, subject_id, question_ids)
     notes = _question_notes(db, subject_id, question_ids)
+    hidden = _question_hidden_map(db, subject_id, question_ids)
     for item in questions:
         question_id = str(item["question_id"])
         item["stars"] = stars.get(question_id)
         item["admin_note"] = notes.get(question_id)
+        item["hidden"] = hidden.get(question_id, False)
     return questions
 
 
@@ -1301,6 +1322,34 @@ def admin_update_question_note(
         "question_id": question_id,
         "admin_note": note or None,
     }
+
+
+@router.patch("/content/questions/{question_id}/hidden")
+def admin_set_question_hidden(
+    question_id: str,
+    body: QuestionHiddenPatch,
+    request: Request,
+    subject: Optional[str] = None,
+    db: Session = Depends(get_db),
+    admin: AdminUser = Depends(require_admin_roles("super_admin", "content_editor")),
+):
+    subject_id = _admin_subject(subject)
+    _prepare_admin_content(db, subject_id)
+    hidden = admin_content_edits.set_question_hidden(
+        db, admin, question_id, body.hidden, subject_id=subject_id
+    )
+    record_audit(
+        db,
+        admin,
+        "content.question.hidden.update",
+        target_type="question",
+        target_id=question_id,
+        detail={"subject_id": subject_id, "hidden": hidden},
+        request=request,
+    )
+    db.commit()
+    admin_content_edits.refresh_content(db, subject_id)
+    return {"ok": True, "question_id": question_id, "hidden": hidden}
 
 
 @router.post("/content/questions")

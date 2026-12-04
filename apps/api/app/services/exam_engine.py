@@ -255,7 +255,13 @@ def create_attempt(
         if len(mcq_ids) != int(config.get("mcq_count") or 0):
             raise AppError(409, "PAPER_INCOMPLETE", "MCQ 题数与配置不一致")
     if body.mode in ("frq", "full"):
-        if len(frq_ids) != int(config.get("frq_count") or 0):
+        form_counts = config.get("frq_form_counts") or {}
+        expected_frq = int(
+            form_counts.get(
+                frq_form or "", config.get("frq_count") or 0
+            )
+        )
+        if expected_frq <= 0 or len(frq_ids) != expected_frq:
             raise AppError(409, "PAPER_INCOMPLETE", "FRQ 题数与配置不一致")
 
     mcq_questions = store.get_questions(mcq_ids, include_answers=False)

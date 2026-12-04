@@ -4,6 +4,8 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  Eye,
+  EyeOff,
   ListChecks,
   Loader2,
   Pencil,
@@ -27,6 +29,7 @@ import {
   writeCachedQuestionIds,
   type QuestionOrigin,
 } from "@/lib/question-nav";
+import { invalidateCachedQuestion } from "@/lib/question-detail-cache";
 import type {
   AdminQuestionListItem,
   AdminQuestionListResponse,
@@ -83,6 +86,7 @@ export default function QuestionsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [starError, setStarError] = useState<string | null>(null);
+  const [hiddenError, setHiddenError] = useState<string | null>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [preview, setPreview] = useState<QuestionDetail | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -308,6 +312,41 @@ export default function QuestionsPage() {
     }
   }
 
+  async function saveHidden(questionId: string, hidden: boolean) {
+    const previous =
+      questions.find((item) => item.question_id === questionId)?.hidden ?? false;
+    setHiddenError(null);
+    setQuestions((prev) =>
+      prev.map((item) =>
+        item.question_id === questionId ? { ...item, hidden } : item,
+      ),
+    );
+    setPreview((prev) =>
+      prev && prev.question_id === questionId ? { ...prev, hidden } : prev,
+    );
+    try {
+      await apiPatch(
+        `/content/questions/${questionId}/hidden?subject=${encodeURIComponent(subjectId)}`,
+        { hidden },
+      );
+      invalidateCachedQuestion(questionId, subjectId);
+    } catch (e) {
+      setQuestions((prev) =>
+        prev.map((item) =>
+          item.question_id === questionId ? { ...item, hidden: previous } : item,
+        ),
+      );
+      setPreview((prev) =>
+        prev && prev.question_id === questionId
+          ? { ...prev, hidden: previous }
+          : prev,
+      );
+      setHiddenError(
+        e instanceof Error ? e.message : hidden ? "隐藏失败" : "取消隐藏失败",
+      );
+    }
+  }
+
   const page = Math.floor(offset / LIMIT) + 1;
   const pages = Math.max(1, Math.ceil(total / LIMIT));
   const previewMeta = previewId
@@ -484,6 +523,11 @@ export default function QuestionsPage() {
           星级保存失败：{starError}
         </div>
       )}
+      {hiddenError && (
+        <div className="mb-3 rounded-xl border border-[#f6d5d2] bg-[var(--danger-soft)] px-3 py-2 text-[12px] text-[var(--danger)]">
+          {hiddenError}
+        </div>
+      )}
 
       <div className="a-card overflow-hidden">
         <div className="overflow-x-auto">
@@ -521,6 +565,7 @@ export default function QuestionsPage() {
                     returnHref={buildReturnHref(listOrigin)}
                     canEdit={canEdit}
                     onStarsChange={saveStars}
+                    onHiddenChange={saveHidden}
                     onEditNote={openNoteEditor}
                     onPreview={setPreviewId}
                   />
@@ -601,7 +646,20 @@ export default function QuestionsPage() {
                   )}
                 </>
               )}
+              {preview.hidden && <span className="a-badge a-badge-warn">已隐藏</span>}
               <StarRating value={preview.stars} size={14} label="题目星级" />
+              {canEdit && (
+                <button
+                  type="button"
+                  className="a-btn a-btn-sm"
+                  onClick={() =>
+                    void saveHidden(preview.question_id, !preview.hidden)
+                  }
+                >
+                  {preview.hidden ? <Eye size={13} /> : <EyeOff size={13} />}
+                  {preview.hidden ? "取消隐藏" : "隐藏题目"}
+                </button>
+              )}
             </div>
             {previewMeta && (
               <div className="text-[11.5px] text-[var(--muted)]">
@@ -887,6 +945,7 @@ function QuestionListRow({
   returnHref,
   canEdit,
   onStarsChange,
+  onHiddenChange,
   onEditNote,
   onPreview,
 }: {
@@ -895,12 +954,14 @@ function QuestionListRow({
   returnHref: string;
   canEdit: boolean;
   onStarsChange: (questionId: string, stars: number | null) => Promise<void>;
+  onHiddenChange: (questionId: string, hidden: boolean) => Promise<void>;
   onEditNote: (question: AdminQuestionListItem) => void;
   onPreview: (questionId: string) => void;
 }) {
   const [savingStars, setSavingStars] = useState(false);
+  const [savingHidden, setSavingHidden] = useState(false);
   return (
-    <tr>
+    <tr className={question.hidden ? "opacity-60" : undefined}>
       <td>
         <button
           type="button"
@@ -910,8 +971,15 @@ function QuestionListRow({
           <div className="line-clamp-2 text-[12.5px] leading-5">
             {shortStem(question.stem)}
           </div>
-          <div className="mt-1 font-mono text-[9.5px] text-[var(--faint)]">
-            {question.question_id}
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[9.5px] text-[var(--faint)]">
+              {question.question_id}
+            </span>
+            {question.hidden && (
+              <span className="a-badge a-badge-warn">
+                <EyeOff size={10} /> 已隐藏
+              </span>
+            )}
           </div>
         </button>
       </td>
@@ -1002,6 +1070,29 @@ function QuestionListRow({
       </td>
       <td className="text-right">
         <div className="flex justify-end gap-2">
+          {canEdit && (
+            <button
+              type="button"
+              className="a-btn a-btn-sm"
+              disabled={savingHidden}
+              title={question.hidden ? "学生端恢复展示" : "学生端不再展示"}
+              onClick={() => {
+                setSavingHidden(true);
+                onHiddenChange(question.question_id, !question.hidden).finally(
+                  () => setSavingHidden(false),
+                );
+              }}
+            >
+              {savingHidden ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : question.hidden ? (
+                <Eye size={13} />
+              ) : (
+                <EyeOff size={13} />
+              )}
+              {question.hidden ? "取消隐藏" : "隐藏"}
+            </button>
+          )}
           <button
             type="button"
             className="a-btn a-btn-sm"

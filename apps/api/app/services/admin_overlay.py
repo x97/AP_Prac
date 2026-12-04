@@ -23,6 +23,7 @@ ENTITY_TYPES = {
     "question_kp_link",
     "question_asset",
     "practice_placement",
+    "question_hidden",
 }
 
 

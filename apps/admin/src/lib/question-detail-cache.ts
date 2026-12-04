@@ -22,6 +22,13 @@ export function setCachedQuestion(
   detailCache.set(key(question.question_id, subjectId), question);
 }
 
+export function invalidateCachedQuestion(
+  questionId: string,
+  subjectId: string,
+): void {
+  detailCache.delete(key(questionId, subjectId));
+}
+
 export function loadQuestion(
   questionId: string,
   subjectId: string,

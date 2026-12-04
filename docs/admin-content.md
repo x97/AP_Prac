@@ -28,6 +28,7 @@ admin_content_revisions
 - `knowledge_point`
 - `question_concept_link`
 - `question_kp_link`
+- `question_hidden`
 
 `origin`：
 
@@ -84,9 +85,23 @@ Admin API 在题目、知识点、试卷、关联记录中返回 `admin_origin` 
 - 题目详情和试卷题目列表都返回 `stars`，未评级为 `null`。
 - 写入要求 `super_admin` / `content_editor`，并记录 `content.question.stars.update` 审计日志。
 
+## 题目隐藏
+
+- 后台题目列表和题目详情都有「隐藏 / 取消隐藏」按钮。
+- 隐藏状态保存在 `question_hidden(subject_id, question_id, hidden_by, created_at)`，同时写入 `question_hidden` Admin 覆盖记录。
+- 有效内容的 `questions` 表增加 `hidden INTEGER NOT NULL DEFAULT 0`；隐藏后重建有效内容，学生端题目列表、练习、试卷、知识图谱和题目预览都不再返回该题。
+- 隐藏会同步重算：
+  - `papers.question_count`
+  - `paper_exam_configs.mcq_count`
+  - 多套 FRQ 的 `frq_form_counts`
+  - `practice_topics.question_count`
+- Admin 题目列表、详情和试卷题目列表仍能看到隐藏题，并显示「已隐藏」标记。
+- 取消隐藏会恢复学生端展示和题目计数。
+- 写入要求 `super_admin` / `content_editor`，并记录 `content.question.hidden.update` 审计日志。
+
 ## 题目总览
 
-- 后台「题目」入口跨试卷列出当前科目的全部题目，并可直接在列表中修改星级。
+- 后台「题目」入口跨试卷列出当前科目的全部题目，并可直接在列表中修改星级、隐藏题目。
 - 筛选条件：
   - `source`：`all` / `unit`（单元练习）/ `real_exam`（真题）/ `mock_exam`（模拟题）/ `unit_practice`（章节练习）/ `self_bank`（自研题）。
   - `unit`：0–5，仅在 `source=unit` 时生效。Unit 1–5 通过 `paper_question_map` + `practice_groups` 判断练习包归属；Unit 0（Science Practices / 研究方法）没有练习包，改用概念层 `ap_unit='0'` 关联筛选。

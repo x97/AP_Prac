@@ -785,6 +785,23 @@ class QuestionAdminNote(Base):
     )
 
 
+class QuestionHidden(Base):
+    """Admin-hidden question; web content excludes it without touching Releases."""
+
+    __tablename__ = "question_hidden"
+
+    subject_id: Mapped[str] = mapped_column(
+        String(64), primary_key=True, default="psychology"
+    )
+    question_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    hidden_by: Mapped[Optional[str]] = mapped_column(
+        ForeignKey("admin_users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+
 class ActivationCodeBatch(Base):
     __tablename__ = "activation_code_batches"
     __table_args__ = (Index("idx_activation_batch_created", "created_at"),)

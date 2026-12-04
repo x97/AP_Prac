@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Search, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, Eye, EyeOff, Loader2, Pencil, Plus, Search, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -67,6 +67,8 @@ export default function QuestionDetailPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [starSaving, setStarSaving] = useState(false);
   const [starError, setStarError] = useState<string | null>(null);
+  const [hiddenSaving, setHiddenSaving] = useState(false);
+  const [hiddenError, setHiddenError] = useState<string | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkQuery, setLinkQuery] = useState("");
   const [linkResults, setLinkResults] = useState<Concept[]>([]);
@@ -284,6 +286,30 @@ export default function QuestionDetailPage() {
       setStarError(e instanceof Error ? e.message : "星级保存失败");
     } finally {
       setStarSaving(false);
+    }
+  }
+
+  async function saveHidden(hidden: boolean) {
+    if (!question || hiddenSaving) return;
+    const previous = Boolean(question.hidden);
+    setHiddenSaving(true);
+    setHiddenError(null);
+    setQuestion((prev) => (prev ? { ...prev, hidden } : prev));
+    try {
+      await apiPatch(
+        `/content/questions/${question.question_id}/hidden?subject=${encodeURIComponent(subjectId)}`,
+        { hidden },
+      );
+      const updated = { ...question, hidden };
+      setQuestion(updated);
+      setCachedQuestion(updated, subjectId);
+    } catch (e) {
+      setQuestion((prev) => (prev ? { ...prev, hidden: previous } : prev));
+      setHiddenError(
+        e instanceof Error ? e.message : hidden ? "隐藏失败" : "取消隐藏失败",
+      );
+    } finally {
+      setHiddenSaving(false);
     }
   }
 
@@ -521,6 +547,11 @@ export default function QuestionDetailPage() {
             </span>
             {question.form && <span className="a-badge">{question.form}</span>}
             <span className="a-badge">{subject?.name || subjectId}</span>
+            {question.hidden && (
+              <span className="a-badge a-badge-warn">
+                <EyeOff size={12} /> 已隐藏
+              </span>
+            )}
             <span className="a-badge gap-1.5 py-1">
               星级
               <StarRating
@@ -539,9 +570,26 @@ export default function QuestionDetailPage() {
           </div>
           <div className="flex items-center gap-2">
             {canEdit ? (
-              <button className="a-btn a-btn-sm" onClick={() => setEditOpen(true)}>
-                <Pencil size={13} /> 编辑题目
-              </button>
+              <>
+                <button
+                  className="a-btn a-btn-sm"
+                  disabled={hiddenSaving}
+                  title={question.hidden ? "学生端恢复展示" : "学生端不再展示"}
+                  onClick={() => void saveHidden(!question.hidden)}
+                >
+                  {hiddenSaving ? (
+                    <Loader2 size={13} className="animate-spin" />
+                  ) : question.hidden ? (
+                    <Eye size={13} />
+                  ) : (
+                    <EyeOff size={13} />
+                  )}
+                  {question.hidden ? "取消隐藏" : "隐藏题目"}
+                </button>
+                <button className="a-btn a-btn-sm" onClick={() => setEditOpen(true)}>
+                  <Pencil size={13} /> 编辑题目
+                </button>
+              </>
             ) : (
               <span className="a-badge">只读</span>
             )}
@@ -554,6 +602,11 @@ export default function QuestionDetailPage() {
         {starError && (
           <div className="mt-3 rounded-xl border border-[#f6d5d2] bg-[var(--danger-soft)] px-3 py-2 text-[12px] text-[var(--danger)]">
             星级保存失败：{starError}
+          </div>
+        )}
+        {hiddenError && (
+          <div className="mt-3 rounded-xl border border-[#f6d5d2] bg-[var(--danger-soft)] px-3 py-2 text-[12px] text-[var(--danger)]">
+            {hiddenError}
           </div>
         )}
 

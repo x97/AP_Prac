@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.services import admin_content, admin_overlay, effective_content
-from app.users.models import AdminUser
+from app.users.models import AdminUser, QuestionHidden
 
 SUBJECT_ID = "psychology"
 
@@ -32,6 +32,50 @@ def refresh_content(db: Session, subject_id: str = SUBJECT_ID) -> None:
             "ADMIN_CONTENT_MATERIALIZE_FAILED",
             "管理员内容已保存，但生成学生端内容失败，请重试",
         ) from exc
+
+
+def set_question_hidden(
+    db: Session,
+    admin: AdminUser,
+    question_id: str,
+    hidden: bool,
+    *,
+    subject_id: str = SUBJECT_ID,
+) -> bool:
+    """Hide or unhide a question for student-facing content.
+
+    The app table makes the state easy to query in admin metadata; the overlay
+    record makes it part of the materialized effective content that ContentStore
+    reads.
+    """
+    _ensure_content(db, subject_id)
+    if not admin_content.get_question(question_id, subject_id=subject_id):
+        raise AppError(404, "QUESTION_NOT_FOUND", "题目不存在")
+    row = db.get(QuestionHidden, (subject_id, question_id))
+    if hidden:
+        if row is None:
+            db.add(
+                QuestionHidden(
+                    subject_id=subject_id,
+                    question_id=question_id,
+                    hidden_by=admin.id,
+                )
+            )
+        else:
+            row.hidden_by = admin.id
+    elif row is not None:
+        db.delete(row)
+    _save(
+        db,
+        admin,
+        "question_hidden",
+        question_id,
+        admin_overlay.ORIGIN_EDITED,
+        {"question_id": question_id, "hidden": bool(hidden)},
+        subject_id=subject_id,
+    )
+    db.flush()
+    return bool(hidden)
 
 
 def _base_release_id(subject_id: str = SUBJECT_ID) -> Optional[str]:

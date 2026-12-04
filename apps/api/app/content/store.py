@@ -80,6 +80,7 @@ class ContentStore:
         self.release_id = str(self.release.get("release_id") or "local")
         self.subject_id = subject_id or str(self.release.get("subject_id") or "psychology")
         self.exclusions = self._load_exclusions()
+        self.has_hidden = self._has_question_hidden()
         self.has_pronunciations = self._has_pronunciations()
 
     def _has_pronunciations(self) -> bool:
@@ -116,6 +117,16 @@ class ContentStore:
             yield conn
         finally:
             conn.close()
+
+    def _has_question_hidden(self) -> bool:
+        with self._exam() as conn:
+            return any(
+                row["name"] == "hidden"
+                for row in conn.execute("PRAGMA table_info(questions)")
+            )
+
+    def _hidden_sql(self, alias: str) -> str:
+        return f" AND {alias}.hidden=0" if self.has_hidden else ""
 
     def _load_exclusions(self) -> set[str]:
         with self._exam() as conn:
@@ -378,11 +389,12 @@ class ContentStore:
     def question_ids_for_topic(self, topic_id: str) -> list[str]:
         with self._exam() as conn:
             rows = conn.execute(
-                """
-                SELECT question_id
-                FROM practice_topic_questions
-                WHERE topic_id=? AND is_primary=1
-                ORDER BY sort_order
+                f"""
+                SELECT ptq.question_id
+                FROM practice_topic_questions ptq
+                JOIN questions q ON q.question_id=ptq.question_id
+                WHERE ptq.topic_id=? AND ptq.is_primary=1{self._hidden_sql("q")}
+                ORDER BY ptq.sort_order
                 """,
                 (topic_id,),
             ).fetchall()
@@ -391,12 +403,13 @@ class ContentStore:
     def question_ids_for_group(self, group_id: str) -> list[str]:
         with self._exam() as conn:
             rows = conn.execute(
-                """
-                SELECT DISTINCT q.question_id
-                FROM practice_topic_questions q
-                JOIN practice_topics t ON t.topic_id=q.topic_id
-                WHERE t.group_id=? AND q.is_primary=1
-                ORDER BY q.sort_order
+                f"""
+                SELECT DISTINCT ptq.question_id
+                FROM practice_topic_questions ptq
+                JOIN practice_topics t ON t.topic_id=ptq.topic_id
+                JOIN questions q ON q.question_id=ptq.question_id
+                WHERE t.group_id=? AND ptq.is_primary=1{self._hidden_sql("q")}
+                ORDER BY ptq.sort_order
                 """,
                 (group_id,),
             ).fetchall()
@@ -405,12 +418,13 @@ class ContentStore:
     def topic_question_map(self, group_id: str) -> dict[str, list[str]]:
         with self._exam() as conn:
             rows = conn.execute(
-                """
-                SELECT t.topic_id, q.question_id
-                FROM practice_topic_questions q
-                JOIN practice_topics t ON t.topic_id=q.topic_id
-                WHERE t.group_id=? AND q.is_primary=1
-                ORDER BY t.sort_order, q.sort_order
+                f"""
+                SELECT t.topic_id, ptq.question_id
+                FROM practice_topic_questions ptq
+                JOIN practice_topics t ON t.topic_id=ptq.topic_id
+                JOIN questions q ON q.question_id=ptq.question_id
+                WHERE t.group_id=? AND ptq.is_primary=1{self._hidden_sql("q")}
+                ORDER BY t.sort_order, ptq.sort_order
                 """,
                 (group_id,),
             ).fetchall()
@@ -428,12 +442,13 @@ class ContentStore:
                 ph = _placeholders(chunk)
                 rows = conn.execute(
                     f"""
-                    SELECT q.question_id, t.topic_id, t.unit_id, t.group_id,
+                    SELECT ptq.question_id, t.topic_id, t.unit_id, t.group_id,
                            t.title_zh, t.title_en, t.code
-                    FROM practice_topic_questions q
-                    JOIN practice_topics t ON t.topic_id=q.topic_id
-                    WHERE q.question_id IN ({ph}) AND q.is_primary=1
-                    ORDER BY q.question_id, t.sort_order
+                    FROM practice_topic_questions ptq
+                    JOIN practice_topics t ON t.topic_id=ptq.topic_id
+                    JOIN questions q ON q.question_id=ptq.question_id
+                    WHERE ptq.question_id IN ({ph}) AND ptq.is_primary=1{self._hidden_sql("q")}
+                    ORDER BY ptq.question_id, t.sort_order
                     """,
                     chunk,
                 ).fetchall()
@@ -572,7 +587,7 @@ class ContentStore:
                 for row in conn.execute(
                     f"""
                     SELECT question_id, paper_id, number, stem, section
-                    FROM questions WHERE question_id IN ({ph})
+                    FROM questions q WHERE question_id IN ({ph}){self._hidden_sql("q")}
                     """,
                     chunk,
                 ):
@@ -694,6 +709,12 @@ class ContentStore:
         links = self._unit_question_links(concept_ids)
         question_ids = sorted({str(row["question_id"]) for row in links})
         question_meta, paper_meta = self._unit_question_meta(question_ids)
+        if self.has_hidden:
+            links = [
+                row
+                for row in links
+                if str(row["question_id"]) in question_meta
+            ]
 
         def paper_label(paper_id: str | None) -> str:
             paper = paper_meta.get(str(paper_id or ""), {})
@@ -1058,8 +1079,8 @@ class ContentStore:
             rows = conn.execute(
                 f"""
                 SELECT question_id, number, form
-                FROM questions
-                WHERE paper_id=? AND subject_id=? AND section=?{form_sql}
+                FROM questions q
+                WHERE paper_id=? AND subject_id=? AND section=?{form_sql}{self._hidden_sql("q")}
                 ORDER BY number
                 """,
                 params,
@@ -1076,6 +1097,8 @@ class ContentStore:
         data = dict(row)
         forms = data.get("frq_forms")
         data["frq_forms"] = json.loads(forms) if forms else []
+        form_counts = data.get("frq_form_counts")
+        data["frq_form_counts"] = json.loads(form_counts) if form_counts else {}
         order = data.get("section_order")
         data["section_order"] = json.loads(order) if order else []
         return data
@@ -1104,8 +1127,8 @@ class ContentStore:
                     f"""
                     SELECT question_id, paper_id, section, number, stem, context,
                            correct_answer, answer_text, answer_source, answer_confidence, form
-                    FROM questions
-                    WHERE question_id IN ({ph})
+                    FROM questions q
+                    WHERE question_id IN ({ph}){self._hidden_sql("q")}
                     """,
                     chunk,
                 ):

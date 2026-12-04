@@ -200,6 +200,7 @@ export type QuestionSummary = {
   answer_confidence: string | null;
   stars?: number | null;
   admin_note?: string | null;
+  hidden?: boolean;
   option_count: number;
   correct_count: number;
 };
@@ -317,6 +318,7 @@ export type QuestionDetail = {
   answer_confidence: string | null;
   stars?: number | null;
   admin_note?: string | null;
+  hidden?: boolean;
   options: QuestionOption[];
   assets: QuestionAsset[];
   concepts: QuestionConceptLink[];

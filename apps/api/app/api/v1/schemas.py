@@ -149,6 +149,10 @@ class QuestionNotePatch(BaseModel):
     note: Optional[str] = Field(default=None, max_length=2000)
 
 
+class QuestionHiddenPatch(BaseModel):
+    hidden: bool
+
+
 class QuestionMediaPatch(BaseModel):
     path: str = Field(min_length=1, max_length=500)
     title: Optional[str] = Field(default=None, max_length=200)

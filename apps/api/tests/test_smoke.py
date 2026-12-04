@@ -3541,3 +3541,119 @@ def test_custom_flashcard_review_and_new_modes(client):
     assert {card["concept_id"] for card in fallback["cards"]} == set(ids)
     assert all(card["queue_reason"] == "old" for card in fallback["cards"])
     assert fallback["new_remaining"] == 0
+
+
+def test_admin_hide_question_excludes_student_content(client):
+    """Hiding is an admin overlay: admin still sees the question, students do not."""
+    import uuid as uuid_module
+
+    from app.content.store import ContentStore
+    from app.core.config import get_settings
+    from app.core.db import SessionLocal
+    from app.core.security import hash_password
+    from app.services.effective_content import ensure_effective_content
+    from app.users.models import AdminUser
+
+    username = f"admin_hidden_{uuid_module.uuid4().hex[:8]}"
+    with SessionLocal() as db:
+        db.add(
+            AdminUser(
+                username=username,
+                email=f"{username}@example.com",
+                password_hash=hash_password("StrongPass123!"),
+                role="content_editor",
+                status="active",
+            )
+        )
+        db.commit()
+
+    response = client.post(
+        "/api/v1/admin/auth/login",
+        json={"identifier": username, "password": "StrongPass123!"},
+    )
+    assert response.status_code == 200, response.text
+    try:
+        paper_id = "psychology-ap-2025"
+        paper = client.get(f"/api/v1/admin/content/papers/{paper_id}")
+        assert paper.status_code == 200, paper.text
+        question = next(
+            item for item in paper.json()["questions"] if item["section"] == "MCQ"
+        )
+        question_id = question["question_id"]
+        before_count = paper.json()["question_count"]
+        url = (
+            f"/api/v1/admin/content/questions/{question_id}/hidden"
+            "?subject=psychology"
+        )
+
+        hidden = client.patch(url, json={"hidden": True})
+        assert hidden.status_code == 200, hidden.text
+        assert hidden.json()["hidden"] is True
+
+        detail = client.get(
+            f"/api/v1/admin/content/questions/{question_id}"
+            "?subject=psychology"
+        )
+        assert detail.status_code == 200, detail.text
+        assert detail.json()["hidden"] is True
+        listed = client.get(
+            "/api/v1/admin/content/questions",
+            params={"q": question_id, "limit": 5, "subject": "psychology"},
+        )
+        assert listed.status_code == 200, listed.text
+        assert any(
+            item["question_id"] == question_id and item["hidden"] is True
+            for item in listed.json()["questions"]
+        )
+
+        with SessionLocal() as db:
+            path = ensure_effective_content(db)
+        store = ContentStore(path, get_settings())
+        assert store.has_hidden is True
+        assert store.get_questions([question_id]) == {}
+        assert question_id not in store.question_ids_for_paper(paper_id, "MCQ")
+        assert store.get_paper(paper_id)["question_count"] == before_count - 1
+
+        shown = client.patch(url, json={"hidden": False})
+        assert shown.status_code == 200, shown.text
+        assert shown.json()["hidden"] is False
+        assert client.get(
+            f"/api/v1/admin/content/questions/{question_id}"
+            "?subject=psychology"
+        ).json()["hidden"] is False
+
+        with SessionLocal() as db:
+            path = ensure_effective_content(db)
+        store = ContentStore(path, get_settings())
+        assert question_id in store.get_questions([question_id])
+        assert question_id in store.question_ids_for_paper(paper_id, "MCQ")
+        assert store.get_paper(paper_id)["question_count"] == before_count
+
+        # Multi-form FRQ papers keep a per-form count so hiding one question in
+        # Set 1 does not make Set 2 or the other set unusable.
+        frq = next(
+            item
+            for item in paper.json()["questions"]
+            if item["section"] == "FRQ" and item["form"] == "Set 1"
+        )
+        assert store.get_exam_config(paper_id)["frq_form_counts"] == {
+            "Set 1": 2,
+            "Set 2": 2,
+        }
+        frq_url = (
+            f"/api/v1/admin/content/questions/{frq['question_id']}/hidden"
+            "?subject=psychology"
+        )
+        assert client.patch(frq_url, json={"hidden": True}).status_code == 200
+        with SessionLocal() as db:
+            path = ensure_effective_content(db)
+        store = ContentStore(path, get_settings())
+        assert store.get_exam_config(paper_id)["frq_form_counts"] == {
+            "Set 1": 1,
+            "Set 2": 2,
+        }
+        assert len(store.question_ids_for_paper(paper_id, "FRQ", "Set 1")) == 1
+        assert len(store.question_ids_for_paper(paper_id, "FRQ", "Set 2")) == 2
+        assert client.patch(frq_url, json={"hidden": False}).status_code == 200
+    finally:
+        pass
