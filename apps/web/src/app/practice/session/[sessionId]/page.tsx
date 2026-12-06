@@ -808,7 +808,12 @@ export default function PracticeSessionPage() {
             </div>
           </div>
 
-          <QuestionView question={current} onSelect={select} disabled={busy || submitted} />
+          <QuestionView
+            question={current}
+            onSelect={select}
+            disabled={busy || submitted}
+            highlightScope={`practice:${sessionId}`}
+          />
 
           {isHomework ? (
             <div className="card card-pad mt-4">

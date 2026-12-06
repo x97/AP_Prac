@@ -3,6 +3,7 @@
 import { AlertTriangle, Bookmark, BookmarkCheck, BookOpen, Check, Star, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { HighlightedText } from "@/components/HighlightedText";
 import { ReportQuestionModal } from "@/components/ReportQuestionModal";
 import { useLanguage } from "@/lib/i18n";
 import type { Question } from "@/lib/types";
@@ -17,6 +18,7 @@ export function QuestionView({
   readOnly = false,
   bookmarked = false,
   onToggleBookmark,
+  highlightScope,
 }: {
   question: Question;
   onSelect: (label: string) => void;
@@ -27,6 +29,7 @@ export function QuestionView({
   readOnly?: boolean;
   bookmarked?: boolean;
   onToggleBookmark?: () => void;
+  highlightScope?: string;
 }) {
   const { t } = useLanguage();
   const view = question.feedback ?? question;
@@ -105,8 +108,18 @@ export function QuestionView({
       </div>
 
       {question.context && (
-        <div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-4 text-[13.5px] whitespace-pre-wrap muted" lang="en">
-          {question.context}
+        <div
+          className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-4 text-[13.5px] whitespace-pre-wrap muted"
+          lang="en"
+        >
+          {highlightScope ? (
+            <HighlightedText
+              text={question.context}
+              storageKey={`${highlightScope}:${question.question_id}:context`}
+            />
+          ) : (
+            question.context
+          )}
         </div>
       )}
 
@@ -133,7 +146,14 @@ export function QuestionView({
       )}
 
       <div className="question-stem mt-5" lang="en">
-        {question.stem}
+        {highlightScope ? (
+          <HighlightedText
+            text={question.stem}
+            storageKey={`${highlightScope}:${question.question_id}:stem`}
+          />
+        ) : (
+          question.stem
+        )}
       </div>
 
       <div className="mt-5 space-y-2.5">
