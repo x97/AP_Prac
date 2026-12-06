@@ -3,6 +3,7 @@
 import { Check, ChevronDown, Loader2 } from "lucide-react";
 import { useState } from "react";
 
+import { sanitizeFrqHtml, frqPlainText } from "@/components/bluebook/richText";
 import { apiPost } from "@/lib/api";
 import type { FrqReviewItem } from "@/lib/types";
 
@@ -106,8 +107,20 @@ export function FrqReviewCard({
 
       <div className="mt-4">
         <div className="text-[12px] muted">Your Response</div>
-        <div className="mt-1 rounded-xl border border-[var(--line)] p-4 text-[13.5px] leading-6 whitespace-pre-wrap min-h-[80px]" lang="en">
-          {item.frq_text?.trim() || "Not answered"}
+        <div
+          className="mt-1 rounded-xl border border-[var(--line)] p-4 text-[13.5px] leading-6 whitespace-pre-wrap min-h-[80px]"
+          lang="en"
+        >
+          {frqPlainText(item.frq_text).trim() ? (
+            <div
+              style={{ whiteSpace: "normal" }}
+              dangerouslySetInnerHTML={{
+                __html: sanitizeFrqHtml(item.frq_text),
+              }}
+            />
+          ) : (
+            "Not answered"
+          )}
         </div>
       </div>
 

@@ -2,34 +2,25 @@
 
 import {
   AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
-  CheckCircle2,
-  ChevronDown,
-  Flag,
   Loader2,
   LogOut,
   Pause,
   Play,
-  Send,
   XCircle,
 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { ExamQuestionSplit } from "@/components/ExamQuestionSplit";
+import { BluebookBreakScreen } from "@/components/bluebook/BluebookBreakScreen";
+import { BluebookExamView } from "@/components/bluebook/BluebookExamView";
+import type { LocalAnswer } from "@/components/bluebook/bluebookTypes";
+import { loadSavedIndex, saveIndex } from "@/components/bluebook/bluebookUtils";
+import { frqPlainText } from "@/components/bluebook/richText";
 import { Modal } from "@/components/Modal";
-import { QuestionReportButton } from "@/components/QuestionReportButton";
 import { apiGet, apiPatch, apiPost } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n";
 import type { AttemptAnswer, AttemptState, Paper } from "@/lib/types";
-
-type LocalAnswer = {
-  selected_label: string | null;
-  flagged: boolean;
-  frq_text: string;
-};
 
 function formatTime(ms: number) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -58,8 +49,6 @@ export default function ExamAttemptPage() {
   const [frqDraft, setFrqDraft] = useState("");
   const [frqSaved, setFrqSaved] = useState(false);
   const [startingFrq, setStartingFrq] = useState(false);
-  const [navigatorOpen, setNavigatorOpen] = useState(false);
-  const [navigatorFilter, setNavigatorFilter] = useState<"all" | "flagged">("all");
   const [paused, setPaused] = useState(false);
   const [pauseOpen, setPauseOpen] = useState(false);
   const [pauseBusy, setPauseBusy] = useState(false);
@@ -91,6 +80,13 @@ export default function ExamAttemptPage() {
       };
     });
     setAnswers(map);
+    setIndex(
+      loadSavedIndex(
+        state.attempt.id,
+        state.section.name,
+        state.questions.length,
+      ),
+    );
     if (state.attempt.status !== "in_progress") submittedRef.current = true;
     if (state.section.status === "active") autoTriedRef.current = false;
     const isPaused = Boolean(state.paused ?? state.section.paused);
@@ -115,6 +111,11 @@ export default function ExamAttemptPage() {
       }
     }
   }
+
+  useEffect(() => {
+    if (!data) return;
+    saveIndex(attemptId, data.section.name, index);
+  }, [attemptId, data, index]);
 
   useEffect(() => {
     let alive = true;
@@ -347,18 +348,53 @@ export default function ExamAttemptPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentId]);
 
+  function flushFrqDraft() {
+    if (!isFrq || !current) return;
+    if (frqTimer.current) window.clearTimeout(frqTimer.current);
+    const questionId = current.question_id;
+    setAnswers((prev) => ({
+      ...prev,
+      [questionId]: {
+        ...(prev[questionId] || {
+          selected_label: null,
+          flagged: false,
+          frq_text: "",
+        }),
+        frq_text: frqDraft,
+      },
+    }));
+    void saveFrqText(frqDraft);
+  }
+
+  function prepareIndex(next: number) {
+    if (!data) return;
+    const clamped = Math.max(0, Math.min(data.questions.length - 1, next));
+    if (isFrq && clamped !== index) {
+      const nextQuestion = data.questions[clamped];
+      setFrqDraft(
+        answers[nextQuestion?.question_id]?.frq_text || "",
+      );
+      setFrqSaved(false);
+    }
+    setIndex(clamped);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   function go(delta: number) {
     if (!data || pausedRef.current) return;
-    if (isFrq && current) {
-      if (frqTimer.current) window.clearTimeout(frqTimer.current);
-      void saveFrqText(frqDraft);
-    }
-    setIndex((i) => Math.max(0, Math.min(data.questions.length - 1, i + delta)));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    flushFrqDraft();
+    prepareIndex(index + delta);
+  }
+
+  function jumpTo(next: number) {
+    if (!data || pausedRef.current) return;
+    flushFrqDraft();
+    prepareIndex(next);
   }
 
   async function select(label: string) {
     if (!current || isFrq || submittedRef.current || pausedRef.current) return;
+    if (savingId) return;
     const before = answers[current.question_id] || {
       selected_label: null,
       flagged: false,
@@ -574,86 +610,35 @@ export default function ExamAttemptPage() {
   const isSubmitted = ["submitted", "awaiting_self_grade", "graded", "abandoned"].includes(
     data.attempt.status,
   );
-  const timerClass =
-    remaining !== null && remaining <= 60_000
-      ? "danger"
-      : remaining !== null && remaining <= 5 * 60_000
-        ? "warn"
-        : "";
   const answeredCount = data.questions.filter((q) => {
     const a = answers[q.question_id];
-    if (sectionName !== "frq") return Boolean(a?.selected_label);
+    if (!isFrq) return Boolean(a?.selected_label);
     const text =
       q.question_id === current?.question_id ? frqDraft : a?.frq_text || "";
-    return Boolean(text.trim());
+    return Boolean(frqPlainText(text).trim());
   }).length;
-  const flaggedCount = Object.values(answers).filter((a) => a.flagged).length;
-  const sectionLabel =
-    sectionName === "frq"
-      ? "Section II · FRQ"
-      : data.attempt.mode === "full"
-        ? "Section I · MCQ"
-        : "Section I · MCQ";
-  const submitLabel =
-    sectionName === "frq"
-      ? "Submit FRQ"
-      : data.attempt.mode === "full"
-        ? "Submit Section I"
-        : "Submit Exam";
-  const unansweredCount = data.questions.length - answeredCount;
-  const unansweredNoun = isFrq
-    ? unansweredCount === 1
-      ? "response"
-      : "responses"
-    : unansweredCount === 1
-      ? "question"
-      : "questions";
-  const unansweredVerb = unansweredCount === 1 ? "is" : "are";
 
   // Transition page between MCQ and FRQ in full mode.
   if (isFrq && data.can_start && !isSubmitted) {
     return (
-      <div>
-        <header className="exam-top">
-          <div className="exam-top-inner">
-            <div className="min-w-0 flex-1">
-              <div className="eyebrow">Section I submitted</div>
-              <div className="font-semibold text-[14px] truncate">
-                {paper.title || paper.paper_id}
-              </div>
-            </div>
-            <span className="pill">Section II · FRQ</span>
-          </div>
-        </header>
-        <div className="exam-wrap">
-          <div className="card card-pad">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 size={19} className="text-[var(--success)]" />
-              <h1 className="h1 text-[24px]">Section I Submitted</h1>
-            </div>
-            <p className="muted text-[13.5px] mt-2">
-              Next is Section II: {paper.frq_count} FRQs in {paper.frq_minutes} minutes.
-              The timer starts only after you click “Start Section II”.
-            </p>
-            <div className="feedback mt-4 text-[12.5px]">
-              Section I explanations stay locked until you submit FRQ and review the full exam.
-            </div>
-            {error && <div className="feedback feedback-bad mt-3">{error}</div>}
-            <button className="btn btn-primary mt-4" onClick={startFrq} disabled={startingFrq}>
-              {startingFrq ? <Loader2 size={15} className="animate-spin" /> : <ArrowRight size={15} />}
-              Start Section II
-            </button>
-          </div>
-        </div>
-      </div>
+      <BluebookBreakScreen
+        attemptId={attemptId}
+        paper={paper}
+        starting={startingFrq}
+        error={error}
+        onStart={startFrq}
+      />
     );
   }
 
-  if (isSubmitted && data.questions.length === 0) {
+  if (isSubmitted) {
     return (
-      <div className="exam-wrap">
+      <div className="exam-wrap" style={{ paddingTop: 40 }}>
         <div className="card card-pad">
           <div className="font-semibold">Exam Submitted</div>
+          <div className="text-[12px] muted mt-1">
+            Your answers are saved. Review explanations and self-grade FRQ.
+          </div>
           <Link
             href={`/exams/${paperId}/attempt/${attemptId}/review`}
             className="btn btn-primary btn-sm mt-3"
@@ -674,251 +659,38 @@ export default function ExamAttemptPage() {
   }
 
   return (
-    <div>
-      <header className="exam-top">
-        <div className="exam-top-inner">
-          <div className="min-w-0 flex-1">
-            <div className="eyebrow truncate">
-              {paper.paper_type === "real_exam" ? "Real Exam" : "Mock Exam"} · {paper.year}
-              {paper.frq_forms.length ? ` · ${data.attempt.frq_form || ""}` : ""}
-            </div>
-            <div className="font-semibold text-[14px] truncate">
-              {paper.title || paper.paper_id}
-            </div>
-          </div>
-          <div className="text-center shrink-0">
-            <div className={`exam-timer ${timerClass}`}>
-              {remaining === null ? "—" : formatTime(remaining)}
-            </div>
-            <div className={`text-[10px] ${paused ? "text-[var(--accent)]" : "faint"}`}>
-              {paused ? "Paused" : sectionLabel}
-            </div>
-          </div>
-          <div className="hidden sm:flex items-center gap-2 text-[12px] muted">
-            <span>
-              {answeredCount}/{data.questions.length}
-            </span>
-            <span>·</span>
-            <span>⚑ {flaggedCount}</span>
-          </div>
-          {!isSubmitted && (
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                className="btn btn-sm"
-                onClick={() => {
-                  if (paused) {
-                    setError(null);
-                    setPauseOpen(true);
-                  } else {
-                    void pauseExam();
-                  }
-                }}
-                disabled={submitting || pauseBusy || Boolean(savingId)}
-                aria-label={paused ? "Open paused exam menu" : "Pause exam timer"}
-              >
-                {pauseBusy ? (
-                  <Loader2 size={14} className="animate-spin" />
-                ) : paused ? (
-                  <Play size={14} />
-                ) : (
-                  <Pause size={14} />
-                )}
-                <span className="hidden sm:inline">{paused ? "Resume" : "Pause"}</span>
-              </button>
-              <button
-                className="btn btn-primary btn-sm"
-                onClick={() => submitSection(false)}
-                disabled={submitting || Boolean(savingId) || paused}
-              >
-                {submitting ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-                {submitLabel}
-              </button>
-            </div>
-          )}
-        </div>
-      </header>
-
-      <div className={isFrq ? "exam-wrap" : "exam-wrap exam-wrap-single"}>
-        <div>
-          {error && <div className="feedback feedback-bad mb-3">{error}</div>}
-          {isSubmitted ? (
-            <div className="card card-pad mb-3">
-              <div className="font-semibold">Exam Submitted</div>
-              <div className="text-[12px] muted mt-1">Your answers are saved. Review explanations and self-grade FRQ.</div>
-              <Link
-                href={`/exams/${paperId}/attempt/${attemptId}/review`}
-                className="btn btn-primary btn-sm mt-3"
-              >
-                View Review
-              </Link>
-            </div>
-          ) : isFrq ? (
-            <div className="card card-pad">
-              <div className="flex items-center justify-between gap-2">
-                <span className="pill pill-primary font-mono">FRQ {data.questions[index]?.display_number}</span>
-                <div className="flex flex-wrap items-center justify-end gap-2">
-                  <QuestionReportButton
-                    questionId={current.question_id}
-                    attemptId={attemptId}
-                  />
-                  <button
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => toggleFlag(current.question_id)}
-                  >
-                    <Flag
-                      size={14}
-                      className={answers[current.question_id]?.flagged ? "text-[var(--accent)]" : ""}
-                    />
-                    {answers[current.question_id]?.flagged ? "Marked for Review" : "Mark for Review"}
-                  </button>
-                </div>
-              </div>
-              {(current.assets || []).filter((a) => !a.option_label).length > 0 && (
-                <div className="mt-3 space-y-2">
-                  {current.assets
-                    .filter((a) => !a.option_label)
-                    .map((a) => (
-                      <figure key={a.asset_id} className="question-figure">
-                        {a.title && (
-                          <figcaption className="question-figure-title" lang="en">
-                            {a.title}
-                          </figcaption>
-                        )}
-                        <a href={a.url} target="_blank" rel="noreferrer">
-                          <img
-                            src={a.url}
-                            alt={a.description || a.title || "FRQ material"}
-                            className="max-w-full rounded-xl border border-[var(--line)] bg-white"
-                          />
-                        </a>
-                      </figure>
-                    ))}
-                </div>
-              )}
-              <div className="mt-4 max-h-[42vh] overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-4 whitespace-pre-wrap text-[13.5px] leading-6" lang="en">
-                {current.stem}
-              </div>
-              <div className="mt-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-[12px] muted">Your Response</span>
-                  <span className="text-[11px] faint">
-                    {frqDraft.length} characters {frqSaved ? "· Saved" : ""}
-                  </span>
-                </div>
-                <textarea
-                  className="input mt-2 min-h-[320px] resize-y leading-6"
-                  placeholder="Answer each part A–F in separate paragraphs. Your work is saved automatically."
-                  value={frqDraft}
-                  onChange={(e) => onFrqChange(e.target.value)}
-                  maxLength={50000}
-                  lang="en"
-                />
-              </div>
-              <div className="flex items-center justify-between mt-4">
-                <button className="btn" onClick={() => go(-1)} disabled={index === 0}>
-                  <ArrowLeft size={15} /> Back
-                </button>
-                <span className="text-[11px] faint">
-                  {index + 1} / {data.questions.length}
-                </span>
-                <button
-                  className="btn btn-primary"
-                  onClick={() => go(1)}
-                  disabled={index === data.questions.length - 1}
-                >
-                  Next <ArrowRight size={15} />
-                </button>
-              </div>
-            </div>
-          ) : (
-            <>
-              <ExamQuestionSplit
-                question={current}
-                attemptId={attemptId}
-                onSelect={select}
-                selectedLabel={answers[current.question_id]?.selected_label}
-                disabled={savingId === current.question_id || isSubmitted || paused}
-                flagged={Boolean(answers[current.question_id]?.flagged)}
-                onToggleFlag={() => toggleFlag(current.question_id)}
-              />
-
-              <div className="exam-question-nav mt-3">
-                <button
-                  type="button"
-                  className="exam-question-jump"
-                  onClick={() => {
-                    setNavigatorFilter("all");
-                    setNavigatorOpen(true);
-                  }}
-                  aria-haspopup="dialog"
-                  aria-label={`Question ${index + 1} of ${data.questions.length}${answers[current.question_id]?.flagged ? ", marked for review" : ""}. Open question navigator.`}
-                >
-                  <span className="font-mono">
-                    Question {index + 1} of {data.questions.length}
-                  </span>
-                  <ChevronDown size={16} />
-                </button>
-                <button
-                  className="btn btn-sm"
-                  onClick={() => go(-1)}
-                  disabled={index === 0}
-                  aria-label="Back to previous question"
-                >
-                  <ArrowLeft size={15} /> Back
-                </button>
-                <button
-                  className="btn btn-sm btn-primary"
-                  onClick={() => go(1)}
-                  disabled={index === data.questions.length - 1}
-                  aria-label="Next question"
-                >
-                  Next <ArrowRight size={15} />
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-
-        {isFrq && (
-        <aside className="card card-pad">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[13px] font-semibold">Answer Sheet</h2>
-            <span className="pill">{data.questions.length}</span>
-          </div>
-          <div className="palette-grid mt-3">
-            {data.questions.map((q, i) => {
-              const a = answers[q.question_id];
-              const done = isFrq ? Boolean(a?.frq_text.trim()) : Boolean(a?.selected_label);
-              return (
-                <button
-                  key={q.question_id}
-                  className={[
-                    "palette-btn",
-                    i === index ? "current" : "",
-                    done ? "answered" : "",
-                    a?.flagged ? "flagged" : "",
-                  ].join(" ")}
-                  onClick={() => setIndex(i)}
-                  aria-label={`Question ${q.display_number}${done ? ", answered" : ""}${a?.flagged ? ", marked for review" : ""}`}
-                  title={a?.flagged ? "Marked for Review" : undefined}
-                >
-                  {q.display_number}
-                </button>
-              );
-            })}
-          </div>
-          <div className="mt-4 grid grid-cols-2 gap-2 text-[10.5px] faint">
-            <span>Answered {answeredCount}</span>
-            <span>Unanswered {data.questions.length - answeredCount}</span>
-            <span>⚑ Marked for Review {flaggedCount}</span>
-            <span>Total {data.questions.length}</span>
-          </div>
-          <div className="border-t border-[var(--line)] mt-4 pt-3 text-[11px] faint leading-5">
-            After submitting FRQ, self-grade each rubric point. No automatic scoring.
-          </div>
-        </aside>
-        )}
-      </div>
+    <>
+      <BluebookExamView
+        attemptId={attemptId}
+        data={data}
+        paper={paper}
+        index={index}
+        answers={answers}
+        remaining={remaining}
+        paused={paused}
+        submitting={submitting}
+        savingId={savingId}
+        error={error}
+        isFrq={isFrq}
+        frqDraft={frqDraft}
+        frqSaved={frqSaved}
+        submitConfirmOpen={submitConfirmOpen}
+        onSelect={select}
+        onToggleFlag={toggleFlag}
+        onGo={go}
+        onJump={jumpTo}
+        onFrqChange={onFrqChange}
+        onPause={() => {
+          setError(null);
+          void pauseExam();
+        }}
+        onRequestSubmit={() => submitSection(false)}
+        onConfirmSubmit={() => void submitSection(false, true)}
+        onCloseSubmitConfirm={() => {
+          setSubmitConfirmOpen(false);
+          setError(null);
+        }}
+      />
 
       {leavePausing && (
         <div className="exam-grading-overlay" role="status" aria-live="assertive">
@@ -939,11 +711,11 @@ export default function ExamAttemptPage() {
         narrow
         dismissible={false}
       >
-        <p className="text-[13px] muted leading-6">
-          {leavePauseError}
-        </p>
+        <p className="text-[13px] muted leading-6">{leavePauseError}</p>
         <p className="mt-2 text-[11.5px] faint leading-5">
-          {t("暂停请求没有成功，考试仍在计时。请重试；只有暂停成功后才会返回上一页。")}
+          {t(
+            "暂停请求没有成功，考试仍在计时。请重试；只有暂停成功后才会返回上一页。",
+          )}
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <button
@@ -981,8 +753,8 @@ export default function ExamAttemptPage() {
                 <AlertTriangle size={22} />
               </div>
               <p className="mt-3 max-w-[300px] text-[13px] muted leading-6">
-                Your saved answers will stay available in review, but this attempt
-                cannot be resumed.
+                Your saved answers will stay available in review, but this
+                attempt cannot be resumed.
               </p>
             </div>
 
@@ -1049,7 +821,9 @@ export default function ExamAttemptPage() {
               >
                 <LogOut size={16} />
                 <span>Save for Later</span>
-                <span className="ml-auto text-[10.5px] faint">Exit and keep this time</span>
+                <span className="ml-auto text-[10.5px] faint">
+                  Exit and keep this time
+                </span>
               </button>
               <button
                 type="button"
@@ -1062,7 +836,9 @@ export default function ExamAttemptPage() {
               >
                 <XCircle size={16} />
                 <span>Abandon Exam</span>
-                <span className="ml-auto text-[10.5px] faint">End this attempt</span>
+                <span className="ml-auto text-[10.5px] faint">
+                  End this attempt
+                </span>
               </button>
               <button
                 type="button"
@@ -1070,220 +846,26 @@ export default function ExamAttemptPage() {
                 onClick={resumeExam}
                 disabled={pauseBusy}
               >
-                {pauseBusy ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />}
+                {pauseBusy ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <Play size={16} />
+                )}
                 <span>Continue Exam</span>
-                <span className="ml-auto text-[10.5px] opacity-75">Resume the timer</span>
+                <span className="ml-auto text-[10.5px] opacity-75">
+                  Resume the timer
+                </span>
               </button>
             </div>
             <p className="mt-3 text-[10.5px] faint leading-5">
-              This menu stays open while the exam is paused. You can close the tab and
-              return later; the timer stays frozen. Choose Continue Exam to resume it.
-              Using the browser back button pauses the exam first, then returns to the previous page.
+              This menu stays open while the exam is paused. You can close the
+              tab and return later; the timer stays frozen. Choose Continue
+              Exam to resume it. Using the browser back button pauses the exam
+              first, then returns to the previous page.
             </p>
           </>
         )}
       </Modal>
-
-      <Modal
-        open={submitConfirmOpen}
-        onClose={() => {
-          if (submitting) return;
-          setSubmitConfirmOpen(false);
-          setError(null);
-        }}
-        title={`${submitLabel}?`}
-        narrow
-        dismissible={!submitting}
-      >
-        <div className="flex flex-col items-center text-center">
-          <div className="grid h-12 w-12 place-items-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)]">
-            <Send size={22} />
-          </div>
-          <p className="mt-3 max-w-[310px] text-[13px] muted leading-6">
-            {isFrq
-              ? "Submit your responses and continue to rubric self-grading?"
-              : "Once submitted, this section cannot be changed."}
-          </p>
-        </div>
-
-        <div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3.5 text-[12px]">
-          <div className="flex items-center justify-between gap-3">
-            <span className="muted">Answered</span>
-            <span className="font-mono font-semibold">
-              {answeredCount} / {data.questions.length}
-            </span>
-          </div>
-          <div className="mt-2 flex items-center justify-between gap-3">
-            <span className="muted">Unanswered</span>
-            <span
-              className={`font-mono font-semibold ${
-                unansweredCount > 0 ? "text-[var(--accent)]" : "text-[var(--success)]"
-              }`}
-            >
-              {unansweredCount}
-            </span>
-          </div>
-          <div className="mt-2 flex items-center justify-between gap-3">
-            <span className="muted">Marked for Review</span>
-            <span className="font-mono font-semibold">{flaggedCount}</span>
-          </div>
-          <div className="mt-2 flex items-center justify-between gap-3">
-            <span className="muted">Time remaining</span>
-            <span className="font-mono font-semibold">
-              {remaining === null ? "—" : formatTime(remaining)}
-            </span>
-          </div>
-        </div>
-
-        {unansweredCount > 0 ? (
-          <div className="feedback mt-3 flex items-start gap-2 text-[12px] leading-5">
-            <AlertTriangle
-              size={15}
-              className="mt-0.5 shrink-0 text-[var(--accent)]"
-            />
-            <span>
-              {unansweredCount} {unansweredNoun} {unansweredVerb} unanswered.{" "}
-              {isFrq
-                ? "Empty responses receive no credit."
-                : "Unanswered questions will be scored incorrect."}
-            </span>
-          </div>
-        ) : (
-          <div className="feedback feedback-ok mt-3 flex items-center gap-2 text-[12px]">
-            <CheckCircle2 size={15} className="text-[var(--success)]" />
-            <span>
-              All {isFrq ? "responses" : "questions"} answered.
-            </span>
-          </div>
-        )}
-
-        {error && <div className="feedback feedback-bad mt-3">{error}</div>}
-
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            className="btn"
-            onClick={() => {
-              setSubmitConfirmOpen(false);
-              setError(null);
-            }}
-            disabled={submitting}
-          >
-            Keep Working
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => void submitSection(false, true)}
-            disabled={submitting}
-          >
-            {submitting ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              <Send size={16} />
-            )}
-            {submitLabel}
-          </button>
-        </div>
-        <p className="mt-3 text-center text-[10.5px] faint leading-5">
-          {isFrq
-            ? "After submitting, you will self-grade each rubric point."
-            : data.attempt.mode === "full"
-              ? "After Section I, Section II will start. Explanations stay locked until the full exam is submitted."
-              : "Explanations and answers unlock after submission."}
-        </p>
-      </Modal>
-
-      <Modal
-        open={navigatorOpen}
-        onClose={() => setNavigatorOpen(false)}
-        title="Question Navigator"
-        wide
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] muted">
-          <span>
-            Question {index + 1} of {data.questions.length}
-          </span>
-          <span>
-            Answered {answeredCount} · Marked for Review {flaggedCount}
-          </span>
-        </div>
-        <div className="palette-filter mt-3" role="group" aria-label="Filter questions">
-          <button
-            type="button"
-            className={navigatorFilter === "all" ? "palette-filter-btn active" : "palette-filter-btn"}
-            onClick={() => setNavigatorFilter("all")}
-            aria-pressed={navigatorFilter === "all"}
-          >
-            All <span className="palette-filter-count">{data.questions.length}</span>
-          </button>
-          <button
-            type="button"
-            className={navigatorFilter === "flagged" ? "palette-filter-btn active" : "palette-filter-btn"}
-            onClick={() => setNavigatorFilter("flagged")}
-            aria-pressed={navigatorFilter === "flagged"}
-          >
-            <Flag size={12} /> Marked for Review <span className="palette-filter-count">{flaggedCount}</span>
-          </button>
-        </div>
-        <div className="palette-grid palette-grid-wide mt-3">
-          {data.questions.map((q, i) => {
-            const a = answers[q.question_id];
-            const done = isFrq ? Boolean(a?.frq_text.trim()) : Boolean(a?.selected_label);
-            return { q, i, a, done };
-          }).filter(({ q }) => navigatorFilter === "all" || answers[q.question_id]?.flagged)
-            .map(({ q, i, a, done }) => (
-              <button
-                key={q.question_id}
-                className={[
-                  "palette-btn",
-                  i === index ? "current" : "",
-                  done ? "answered" : "",
-                  a?.flagged ? "flagged" : "",
-                ].join(" ")}
-                onClick={() => {
-                  setIndex(i);
-                  setNavigatorOpen(false);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-                aria-label={`Question ${q.display_number}${done ? ", answered" : ""}${a?.flagged ? ", marked for review" : ""}`}
-                title={a?.flagged ? "Marked for Review" : undefined}
-              >
-                {q.display_number}
-              </button>
-            ))}
-        </div>
-        {navigatorFilter === "flagged" && flaggedCount === 0 && (
-          <p className="mt-4 text-center text-[12px] muted">
-            No questions marked for review yet.
-          </p>
-        )}
-        <div className="mt-4 grid grid-cols-2 gap-2 text-[10.5px] faint sm:grid-cols-4">
-          <span>Answered {answeredCount}</span>
-          <span>Unanswered {data.questions.length - answeredCount}</span>
-          <span>⚑ Marked for Review {flaggedCount}</span>
-          <span>Total {data.questions.length}</span>
-        </div>
-        <div className="border-t border-[var(--line)] mt-4 pt-3 text-[11px] faint leading-5">
-          Answers and explanations stay locked until submission. Refresh restores saved answers.
-        </div>
-      </Modal>
-
-      {submitting && (
-        <div className="exam-grading-overlay" role="status" aria-live="assertive">
-          <div className="exam-grading-card">
-            <Loader2 size={30} className="animate-spin text-[var(--primary)]" />
-            <div className="exam-grading-title">
-              {sectionName === "frq" ? t("正在交卷…") : t("正在批改中…")}
-            </div>
-            <p className="exam-grading-copy">
-              {sectionName === "frq"
-                ? t("交卷后进入评分标准自评；错题会在整卷完成后统一记录。")
-                : t("交卷后统一批改；错题会在批改完成后进入错题本。")}
-            </p>
-          </div>
-        </div>
-      )}
-    </div>
+    </>
   );
 }

@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { BluebookStartScreen } from "@/components/bluebook/BluebookStartScreen";
 import { apiGet, apiPost } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n";
 import type { Paper } from "@/lib/types";
@@ -38,6 +39,11 @@ export default function PaperPage() {
   const [frqForm, setFrqForm] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [intro, setIntro] = useState<{
+    mode: string;
+    frqForm: string;
+    restart: boolean;
+  } | null>(null);
 
   useEffect(() => {
     apiGet<Paper>(`/papers/${paperId}`)
@@ -49,22 +55,41 @@ export default function PaperPage() {
       .catch((e: Error) => setError(e.message));
   }, [paperId]);
 
-  async function start(override?: {
+  function beginStart(override?: {
     mode?: string;
     frqForm?: string | null;
     restart?: boolean;
   }) {
     if (!paper) return;
     const nextMode = override?.mode || mode;
-    const nextForm = override ? override.frqForm : frqForm;
+    const nextForm =
+      override?.frqForm !== undefined
+        ? override.frqForm
+        : nextMode === "mcq"
+          ? ""
+          : frqForm;
+    setError(null);
+    setIntro({
+      mode: nextMode,
+      frqForm: nextForm || "",
+      restart: Boolean(override?.restart),
+    });
+  }
+
+  async function startNow(payload: {
+    mode: string;
+    frqForm: string;
+    restart: boolean;
+  }) {
+    if (!paper) return;
     setLoading(true);
     setError(null);
     try {
       const state = await apiPost<AttemptState>("/attempts", {
         paper_id: paper.paper_id,
-        mode: nextMode,
-        frq_form: nextMode === "mcq" ? null : nextForm || null,
-        restart: override?.restart || false,
+        mode: payload.mode,
+        frq_form: payload.mode === "mcq" ? null : payload.frqForm || null,
+        restart: payload.restart,
       });
       router.push(`/exams/${paper.paper_id}/attempt/${state.attempt.id}`);
     } catch (e) {
@@ -144,7 +169,7 @@ export default function PaperPage() {
                     <button
                       className="btn btn-sm"
                       onClick={() =>
-                        start({
+                        beginStart({
                           mode: a.mode,
                           frqForm: a.frq_form,
                           restart: true,
@@ -251,7 +276,7 @@ export default function PaperPage() {
 
           <button
             className="btn btn-primary w-full mt-4"
-            onClick={() => start()}
+            onClick={() => beginStart()}
             disabled={loading || activeAttempts.length > 0 || paper.locked}
           >
             {paper.locked ? (
@@ -270,10 +295,26 @@ export default function PaperPage() {
           <p className="text-[11px] faint mt-2 leading-5">
             {paper.locked
               ? t("这套试卷需要激活码。可在「我的 → 课程权限」中输入激活码后开始。")
-              : "The timer starts immediately. Refreshing or leaving the page restores saved answers. Explanations remain locked until submission."}
+              : "The section timer starts when you click Start Section I. Refreshing or leaving the page restores saved answers. Explanations remain locked until submission."}
           </p>
         </div>
       </div>
+
+      {intro && (
+        <BluebookStartScreen
+          paper={paper}
+          mode={intro.mode}
+          frqForm={intro.frqForm}
+          busy={loading}
+          error={error}
+          onStart={() => void startNow(intro)}
+          onCancel={() => {
+            if (loading) return;
+            setIntro(null);
+            setError(null);
+          }}
+        />
+      )}
     </div>
   );
 }
