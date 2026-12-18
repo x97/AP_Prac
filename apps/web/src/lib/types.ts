@@ -36,7 +36,8 @@ export type ScopedGrant = {
   scope_type: "paper" | "unit";
   scope_id: string;
   label: string;
-  expires_at: string;
+  expires_at: string | null;
+  permanent: boolean;
   source: string | null;
 };
 
@@ -47,6 +48,7 @@ export type SubjectEntitlement = {
   enabled: boolean;
   active: boolean;
   expires_at: string | null;
+  permanent: boolean;
   source: string | null;
   free_unit_ids: string[];
   free_paper_ids: string[];

@@ -111,7 +111,9 @@ export function CourseAccessCard({ embedded = false }: { embedded?: boolean }) {
                       </div>
                       <div className="mt-0.5 text-[11px] text-[var(--muted)]">
                         {item.active
-                          ? t("已激活 · 有效期至 {date}", { date: formatDate(item.expires_at) })
+                          ? item.permanent
+                            ? t("已激活 · 永久有效")
+                            : t("已激活 · 有效期至 {date}", { date: formatDate(item.expires_at) })
                           : grants.length > 0
                             ? t("已开通部分内容 · {count} 项", { count: grants.length })
                             : item.free_unit_ids.length > 0 || item.free_paper_ids.length > 0
@@ -141,7 +143,8 @@ export function CourseAccessCard({ embedded = false }: { embedded?: boolean }) {
                         key={`${grant.scope_type}:${grant.scope_id}`}
                         className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2 py-1 text-[10.5px] text-[var(--muted)]"
                       >
-                        {grant.scope_type === "paper" ? t("试卷") : t("单元")} · {grant.label} · {formatDate(grant.expires_at)}
+                        {grant.scope_type === "paper" ? t("试卷") : t("单元")} · {grant.label} ·{" "}
+                        {grant.permanent ? t("永久有效") : formatDate(grant.expires_at)}
                       </span>
                     ))}
                   </div>

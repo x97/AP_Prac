@@ -74,12 +74,19 @@ export function ActivatedSubjectsCard() {
                 </div>
                 {item.active ? (
                   <div className="text-[10.5px] muted">
-                    {t("有效期至 {date}", { date: formatDate(item.expires_at) })}
+                    {item.permanent
+                      ? t("永久有效")
+                      : t("有效期至 {date}", { date: formatDate(item.expires_at) })}
                   </div>
                 ) : (
                   <div className="text-[10.5px] muted">
                     {(item.scoped_grants || [])
-                      .map((grant) => `${grant.label}（${formatDate(grant.expires_at)}）`)
+                      .map(
+                        (grant) =>
+                          `${grant.label}（${
+                            grant.permanent ? t("永久有效") : formatDate(grant.expires_at)
+                          }）`,
+                      )
                       .join(" · ")}
                   </div>
                 )}

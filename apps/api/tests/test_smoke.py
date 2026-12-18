@@ -3242,6 +3242,199 @@ def test_scoped_activation_codes_unlock_papers_and_units(client):
     assert payload["active_count"] == 1
 
 
+def test_permanent_subject_activation_code(client):
+    from app.core.db import SessionLocal
+    from app.core.security import hash_password
+    from app.users.models import AdminUser
+
+    with SessionLocal() as db:
+        db.add(
+            AdminUser(
+                username="admin_permanent_test",
+                email="admin_permanent_test@example.com",
+                password_hash=hash_password("StrongPass123!"),
+                role="super_admin",
+                status="active",
+            )
+        )
+        db.commit()
+    login_response = client.post(
+        "/api/v1/admin/auth/login",
+        json={"identifier": "admin_permanent_test", "password": "StrongPass123!"},
+    )
+    assert login_response.status_code == 200, login_response.text
+
+    def create_subject_code(**extra):
+        body = {
+            "scope_type": "subject",
+            "subject_id": "psychology",
+            "count": 1,
+            "note": "permanent test",
+        }
+        body.update(extra)
+        return client.post("/api/v1/admin/codes/batches", json=body)
+
+    invalid = create_subject_code(permanent=True, duration_days=30)
+    assert invalid.status_code == 400
+    assert invalid.json()["code"] == "CODE_TERM_INVALID"
+
+    permanent = create_subject_code(permanent=True)
+    assert permanent.status_code == 200, permanent.text
+    batch = permanent.json()["batch"]
+    assert batch["permanent"] is True
+    assert batch["duration_days"] is None
+    assert batch["expires_on"] is None
+    permanent_code = permanent.json()["codes"][0]
+    download = client.get(f"/api/v1/admin/codes/batches/{batch['id']}/download")
+    assert download.status_code == 200 and "# term: permanent" in download.text
+
+    timed = create_subject_code(duration_days=30)
+    assert timed.status_code == 200, timed.text
+    timed_batch = timed.json()["batch"]
+    timed_code = timed.json()["codes"][0]
+    assert timed_batch["permanent"] is False
+
+    login(client, entitle=False)
+    redeemed = client.post(
+        "/api/v1/me/activation-codes/redeem", json={"code": permanent_code}
+    )
+    assert redeemed.status_code == 200, redeemed.text
+    scope = redeemed.json()["subjects"][0]
+    assert scope["permanent"] is True
+    assert scope["expires_at"] is None
+
+    groups = client.get("/api/v1/practice-groups").json()
+    assert all(item["locked"] is False for item in groups)
+    papers = client.get("/api/v1/papers").json()
+    assert all(item["locked"] is False for item in papers)
+
+    entitlements = client.get("/api/v1/me/entitlements").json()
+    psychology = next(
+        item
+        for item in entitlements["entitlements"]
+        if item["subject_id"] == "psychology"
+    )
+    assert psychology["active"] is True
+    assert psychology["permanent"] is True
+    assert psychology["expires_at"] is None
+    assert entitlements["active_count"] == 1
+
+    blocked = client.post(
+        "/api/v1/me/activation-codes/redeem", json={"code": timed_code}
+    )
+    assert blocked.status_code == 409
+    assert blocked.json()["code"] == "CODE_ALREADY_COVERED"
+    detail = client.get(f"/api/v1/admin/codes/batches/{timed_batch['id']}/codes")
+    assert detail.status_code == 200
+    assert detail.json()["codes"][0]["used_count"] == 0
+
+
+def test_permanent_scoped_activation_codes(client):
+    from app.core.db import SessionLocal
+    from app.core.security import hash_password
+    from app.users.models import AdminUser
+
+    with SessionLocal() as db:
+        db.add(
+            AdminUser(
+                username="admin_permanent_scope_test",
+                email="admin_permanent_scope_test@example.com",
+                password_hash=hash_password("StrongPass123!"),
+                role="super_admin",
+                status="active",
+            )
+        )
+        db.commit()
+    login_response = client.post(
+        "/api/v1/admin/auth/login",
+        json={"identifier": "admin_permanent_scope_test", "password": "StrongPass123!"},
+    )
+    assert login_response.status_code == 200, login_response.text
+
+    def create_unit_code(targets, **extra):
+        body = {
+            "scope_type": "unit",
+            "subject_id": "psychology",
+            "target_ids": targets,
+            "count": 1,
+            "note": "permanent scope test",
+        }
+        body.update(extra)
+        return client.post("/api/v1/admin/codes/batches", json=body)
+
+    unit3_permanent = create_unit_code(["3"], permanent=True)
+    assert unit3_permanent.status_code == 200, unit3_permanent.text
+    unit3_permanent_batch = unit3_permanent.json()["batch"]
+    assert unit3_permanent_batch["permanent"] is True
+    unit3_permanent_code = unit3_permanent.json()["codes"][0]
+
+    unit3_timed = create_unit_code(["3"], duration_days=30)
+    assert unit3_timed.status_code == 200, unit3_timed.text
+    unit3_timed_code = unit3_timed.json()["codes"][0]
+
+    unit4_timed = create_unit_code(["4"], duration_days=30)
+    assert unit4_timed.status_code == 200, unit4_timed.text
+    unit4_timed_code = unit4_timed.json()["codes"][0]
+
+    unit4_permanent = create_unit_code(["4"], permanent=True)
+    assert unit4_permanent.status_code == 200, unit4_permanent.text
+    unit4_permanent_code = unit4_permanent.json()["codes"][0]
+
+    login(client, entitle=False)
+    redeemed = client.post(
+        "/api/v1/me/activation-codes/redeem", json={"code": unit3_permanent_code}
+    )
+    assert redeemed.status_code == 200, redeemed.text
+    scope = redeemed.json()["scopes"][0]
+    assert scope["scope_id"] == "3"
+    assert scope["permanent"] is True
+    assert scope["expires_at"] is None
+
+    groups = {item["unit_id"]: item for item in client.get("/api/v1/practice-groups").json()}
+    assert groups["3"]["locked"] is False
+    assert groups["2"]["locked"] is True
+    graph = {
+        item["unit_id"]: item
+        for item in client.get("/api/v1/knowledge-graph").json()["units"]
+    }
+    assert graph["3"]["locked"] is False
+
+    blocked = client.post(
+        "/api/v1/me/activation-codes/redeem", json={"code": unit3_timed_code}
+    )
+    assert blocked.status_code == 409
+    assert blocked.json()["code"] == "CODE_ALREADY_COVERED"
+
+    timed_first = client.post(
+        "/api/v1/me/activation-codes/redeem", json={"code": unit4_timed_code}
+    )
+    assert timed_first.status_code == 200, timed_first.text
+    assert timed_first.json()["scopes"][0]["permanent"] is False
+    assert timed_first.json()["scopes"][0]["expires_at"]
+
+    upgraded = client.post(
+        "/api/v1/me/activation-codes/redeem", json={"code": unit4_permanent_code}
+    )
+    assert upgraded.status_code == 200, upgraded.text
+    assert upgraded.json()["scopes"][0]["permanent"] is True
+    assert upgraded.json()["scopes"][0]["expires_at"] is None
+
+    entitlements = client.get("/api/v1/me/entitlements").json()
+    psychology = next(
+        item
+        for item in entitlements["entitlements"]
+        if item["subject_id"] == "psychology"
+    )
+    assert psychology["active"] is False
+    grants = {
+        grant["scope_id"]: grant for grant in psychology["scoped_grants"]
+    }
+    assert grants["3"]["permanent"] is True
+    assert grants["3"]["expires_at"] is None
+    assert grants["4"]["permanent"] is True
+    assert grants["4"]["expires_at"] is None
+
+
 def test_knowledge_graph_visibility_follows_unit_access(client):
     assert client.get("/api/v1/knowledge-graph").status_code == 401
 

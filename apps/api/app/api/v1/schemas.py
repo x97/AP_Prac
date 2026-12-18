@@ -266,6 +266,7 @@ class ActivationCodeBatchCreate(BaseModel):
     scope_type: Literal["all", "subject", "paper", "unit"] = "subject"
     subject_id: Optional[str] = None
     target_ids: list[str] = Field(default_factory=list, max_length=100)
+    permanent: bool = False
     duration_days: Optional[int] = Field(default=None, ge=1, le=3650)
     expires_on: Optional[date] = None
     count: int = Field(default=10, ge=1, le=500)

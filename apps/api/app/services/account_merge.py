@@ -223,6 +223,7 @@ def _merge_entitlements(db: Session, source_id: str, target_id: str) -> int:
             not existing.expires_at or row.expires_at > existing.expires_at
         ):
             existing.expires_at = row.expires_at
+            existing.permanent = row.permanent
             existing.source = row.source
             existing.last_code_id = row.last_code_id
         db.delete(row)
@@ -253,6 +254,7 @@ def _merge_scope_entitlements(db: Session, source_id: str, target_id: str) -> in
             not existing.expires_at or row.expires_at > existing.expires_at
         ):
             existing.expires_at = row.expires_at
+            existing.permanent = row.permanent
             existing.source = row.source
             existing.last_code_id = row.last_code_id
         db.delete(row)

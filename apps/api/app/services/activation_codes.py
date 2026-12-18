@@ -35,6 +35,7 @@ CODE_PREFIX = "AP"
 CODE_BODY_LENGTH = 12
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 CODE_KDF_INFO = b"activation-code-encryption-v1"
+PERMANENT_EXPIRES_AT = datetime(9999, 12, 31, 23, 59, 59, tzinfo=timezone.utc)
 
 
 def normalize_code(value: str) -> str:
@@ -160,13 +161,15 @@ def create_batch(
     expires_on: date | None,
     count: int,
     note: str | None,
+    permanent: bool = False,
     target_ids: list[str] | None = None,
     store=None,
 ) -> tuple[ActivationCodeBatch, list[str]]:
     if count < 1 or count > 500:
         raise AppError(400, "CODE_COUNT_INVALID", "单批数量必须在 1 到 500 之间")
-    if (duration_days is None) == (expires_on is None):
-        raise AppError(400, "CODE_TERM_INVALID", "有效时长和指定日期必须二选一")
+    term_count = int(bool(permanent)) + int(duration_days is not None) + int(expires_on is not None)
+    if term_count != 1:
+        raise AppError(400, "CODE_TERM_INVALID", "有效时长、指定日期和永久有效必须三选一")
     if duration_days is not None and not (1 <= duration_days <= 3650):
         raise AppError(400, "CODE_TERM_INVALID", "有效时长必须在 1 到 3650 天之间")
     if expires_on is not None and expires_on < date.today():
@@ -246,6 +249,7 @@ def batch_payload(db: Session, batch: ActivationCodeBatch) -> dict[str, Any]:
         "scope_type": batch.scope_type,
         "subject_ids": batch.subject_ids or [],
         "target_ids": batch_target_ids(db, batch.id),
+        "permanent": batch.duration_days is None and batch.expires_on is None,
         "duration_days": batch.duration_days,
         "expires_on": batch.expires_on.isoformat() if batch.expires_on else None,
         "count": batch.count,
@@ -275,11 +279,12 @@ def code_payload(code: ActivationCode) -> dict[str, Any]:
 
 def batch_download_text(db: Session, batch: ActivationCodeBatch) -> str:
     codes = batch_codes(db, batch.id)
-    term = (
-        f"until {batch.expires_on.isoformat()}"
-        if batch.expires_on
-        else f"{batch.duration_days} days"
-    )
+    if batch.duration_days is None and batch.expires_on is None:
+        term = "permanent"
+    elif batch.expires_on:
+        term = f"until {batch.expires_on.isoformat()}"
+    else:
+        term = f"{batch.duration_days} days"
     lines = [
         "# AP Psychology activation codes",
         f"# batch: {batch.id}",
@@ -347,6 +352,10 @@ def _next_expiry(
     return base + timedelta(days=int(batch.duration_days or 0))
 
 
+def _batch_is_permanent(batch: ActivationCodeBatch) -> bool:
+    return batch.duration_days is None and batch.expires_on is None
+
+
 def _redeem_scoped(
     db: Session,
     user: User,
@@ -365,6 +374,7 @@ def _redeem_scoped(
         raise AppError(400, "CODE_NO_TARGET", "激活码没有可激活的试卷或单元")
 
     now = utcnow()
+    batch_permanent = _batch_is_permanent(batch)
     existing = {
         str(row.scope_id): row
         for row in db.scalars(
@@ -380,27 +390,46 @@ def _redeem_scoped(
     }
     before: dict[str, str | None] = {}
     after: dict[str, str] = {}
+    permanent_after: dict[str, bool] = {}
     for target_id in targets:
         row = existing.get(target_id)
         current = as_utc(row.expires_at) if row else None
         before[target_id] = _iso(current)
-        expiry = _next_expiry(
-            current,
-            batch,
-            now,
-            {
-                "subject_id": subject_id,
-                "scope_type": scope_type,
-                "scope_id": target_id,
-            },
-        )
-        after[target_id] = _iso(expiry) or ""
+        if row is not None and bool(row.permanent):
+            raise AppError(
+                409,
+                "CODE_ALREADY_COVERED",
+                "该内容已永久有效，无法重复激活",
+                details={
+                    "subject_id": subject_id,
+                    "scope_type": scope_type,
+                    "scope_id": target_id,
+                    "expires_at": _iso(current),
+                },
+            )
+        if batch_permanent:
+            permanent_after[target_id] = True
+            after[target_id] = _iso(PERMANENT_EXPIRES_AT) or ""
+        else:
+            permanent_after[target_id] = False
+            expiry = _next_expiry(
+                current,
+                batch,
+                now,
+                {
+                    "subject_id": subject_id,
+                    "scope_type": scope_type,
+                    "scope_id": target_id,
+                },
+            )
+            after[target_id] = _iso(expiry) or ""
 
     for target_id, expires_at in after.items():
         row = existing.get(target_id)
         expiry = datetime.fromisoformat(expires_at)
         if row:
             row.expires_at = expiry
+            row.permanent = permanent_after[target_id]
             row.source = "code"
             row.last_code_id = code.id
             row.updated_at = now
@@ -412,6 +441,7 @@ def _redeem_scoped(
                     scope_type=scope_type,
                     scope_id=target_id,
                     expires_at=expiry,
+                    permanent=permanent_after[target_id],
                     source="code",
                     last_code_id=code.id,
                 )
@@ -442,8 +472,11 @@ def _redeem_scoped(
                 "subject_id": subject_id,
                 "scope_type": scope_type,
                 "scope_id": target_id,
-                "expires_at": after[target_id],
+                "expires_at": None
+                if permanent_after[target_id]
+                else after[target_id],
                 "previous_expires_at": before[target_id],
+                "permanent": permanent_after[target_id],
             }
             for target_id in targets
         ],
@@ -475,6 +508,7 @@ def redeem(db: Session, user: User, raw_code: str) -> dict[str, Any]:
         return _redeem_scoped(db, user, code, batch, subject_ids)
 
     now = utcnow()
+    batch_permanent = _batch_is_permanent(batch)
     existing = {
         row.subject_id: row
         for row in db.scalars(
@@ -488,22 +522,39 @@ def redeem(db: Session, user: User, raw_code: str) -> dict[str, Any]:
     }
     before: dict[str, str | None] = {}
     after: dict[str, str] = {}
+    permanent_after: dict[str, bool] = {}
     for subject_id in subject_ids:
         row = existing.get(subject_id)
         current = as_utc(row.expires_at) if row else None
         before[subject_id] = _iso(current)
-        expiry = _next_expiry(
-            current,
-            batch,
-            now,
-            {"subject_id": subject_id},
-        )
-        after[subject_id] = _iso(expiry) or ""
+        if row is not None and bool(row.permanent):
+            raise AppError(
+                409,
+                "CODE_ALREADY_COVERED",
+                "该科目已永久有效，无法重复激活",
+                details={
+                    "subject_id": subject_id,
+                    "expires_at": _iso(current),
+                },
+            )
+        if batch_permanent:
+            permanent_after[subject_id] = True
+            after[subject_id] = _iso(PERMANENT_EXPIRES_AT) or ""
+        else:
+            permanent_after[subject_id] = False
+            expiry = _next_expiry(
+                current,
+                batch,
+                now,
+                {"subject_id": subject_id},
+            )
+            after[subject_id] = _iso(expiry) or ""
 
     for subject_id, expires_at in after.items():
         row = existing.get(subject_id)
         if row:
             row.expires_at = datetime.fromisoformat(expires_at)
+            row.permanent = permanent_after[subject_id]
             row.source = "code"
             row.last_code_id = code.id
             row.updated_at = now
@@ -513,6 +564,7 @@ def redeem(db: Session, user: User, raw_code: str) -> dict[str, Any]:
                     user_id=user.id,
                     subject_id=subject_id,
                     expires_at=datetime.fromisoformat(expires_at),
+                    permanent=permanent_after[subject_id],
                     source="code",
                     last_code_id=code.id,
                 )
@@ -538,8 +590,11 @@ def redeem(db: Session, user: User, raw_code: str) -> dict[str, Any]:
         "subjects": [
             {
                 "subject_id": subject_id,
-                "expires_at": after[subject_id],
+                "expires_at": None
+                if permanent_after[subject_id]
+                else after[subject_id],
                 "previous_expires_at": before[subject_id],
+                "permanent": permanent_after[subject_id],
             }
             for subject_id in subject_ids
         ],

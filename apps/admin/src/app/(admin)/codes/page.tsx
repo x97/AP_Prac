@@ -64,6 +64,7 @@ function targetName(
 }
 
 function termText(batch: ActivationCodeBatch) {
+  if (batch.permanent) return "永久有效";
   if (batch.expires_on) return `至 ${batch.expires_on}`;
   if (batch.duration_days === 365) return "1 年";
   if (batch.duration_days === 180) return "6 个月";
@@ -87,7 +88,7 @@ export default function CodesPage() {
   const [targetUnits, setTargetUnits] = useState<TargetUnit[]>([]);
   const [selectedPaperIds, setSelectedPaperIds] = useState<string[]>([]);
   const [selectedUnitIds, setSelectedUnitIds] = useState<string[]>([]);
-  const [mode, setMode] = useState<"duration" | "date">("duration");
+  const [mode, setMode] = useState<"duration" | "date" | "permanent">("duration");
   const [durationDays, setDurationDays] = useState(365);
   const [expiresOn, setExpiresOn] = useState("");
   const [count, setCount] = useState(10);
@@ -179,6 +180,7 @@ export default function CodesPage() {
         scope_type: scope,
         subject_id: scope === "all" ? undefined : subjectId,
         target_ids: needsTargets ? selectedTargetIds : undefined,
+        permanent: mode === "permanent" ? true : undefined,
         duration_days: mode === "duration" ? durationDays : undefined,
         expires_on: mode === "date" ? expiresOn || undefined : undefined,
         count,
@@ -327,10 +329,13 @@ export default function CodesPage() {
             <select
               className="a-input mt-1.5"
               value={mode}
-              onChange={(event) => setMode(event.target.value as "duration" | "date")}
+              onChange={(event) =>
+                setMode(event.target.value as "duration" | "date" | "permanent")
+              }
             >
               <option value="duration">按时长叠加</option>
               <option value="date">指定到期日</option>
+              <option value="permanent">永久有效</option>
             </select>
           </label>
 
@@ -349,7 +354,7 @@ export default function CodesPage() {
                 <option value={7}>1 周</option>
               </select>
             </label>
-          ) : (
+          ) : mode === "date" ? (
             <label className="block">
               <span className="text-[11px] text-[var(--muted)]">指定到期日</span>
               <input
@@ -359,6 +364,13 @@ export default function CodesPage() {
                 onChange={(event) => setExpiresOn(event.target.value)}
                 required
               />
+            </label>
+          ) : (
+            <label className="block">
+              <span className="text-[11px] text-[var(--muted)]">有效期</span>
+              <div className="a-input mt-1.5 flex items-center text-[12px] text-[var(--muted)]">
+                永久有效（不会过期）
+              </div>
             </label>
           )}
 

@@ -17,6 +17,8 @@ const messages: Record<string, string> = {
   "已开通部分内容 · {count} 项": "Partial access · {count} items",
   "已激活": "Active",
   "未激活": "Inactive",
+  "永久有效": "Lifetime access",
+  "已激活 · 永久有效": "Active · Lifetime access",
   "部分已激活": "Partially active",
   "试卷": "Paper",
   "单元": "Unit",

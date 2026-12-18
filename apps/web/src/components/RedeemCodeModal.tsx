@@ -12,8 +12,9 @@ type RedeemScope = {
   subject_id: string;
   scope_type: "paper" | "unit";
   scope_id: string;
-  expires_at: string;
+  expires_at: string | null;
   previous_expires_at: string | null;
+  permanent?: boolean;
   label?: string;
 };
 
@@ -21,8 +22,9 @@ type RedeemResult = {
   ok: boolean;
   subjects: Array<{
     subject_id: string;
-    expires_at: string;
+    expires_at: string | null;
     previous_expires_at: string | null;
+    permanent?: boolean;
   }>;
   scopes?: RedeemScope[];
   entitlements: SubjectEntitlement[];
@@ -107,7 +109,11 @@ export function RedeemCodeModal({
                 className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface-2)] px-3.5 py-2.5 text-left text-[12px]"
               >
                 <span className="font-medium">{item.subject_id}</span>
-                <span className="text-[var(--muted)]">{t("至 {date}", { date: formatDate(item.expires_at) })}</span>
+                <span className="text-[var(--muted)]">
+                  {item.permanent
+                    ? t("永久有效")
+                    : t("至 {date}", { date: formatDate(item.expires_at) })}
+                </span>
               </div>
             ))}
             {(result.scopes || []).map((item) => (
@@ -123,7 +129,11 @@ export function RedeemCodeModal({
                     {item.scope_type === "paper" ? t("试卷") : t("单元")}
                   </span>
                 </span>
-                <span className="shrink-0 text-[var(--muted)]">{t("至 {date}", { date: formatDate(item.expires_at) })}</span>
+                <span className="shrink-0 text-[var(--muted)]">
+                  {item.permanent
+                    ? t("永久有效")
+                    : t("至 {date}", { date: formatDate(item.expires_at) })}
+                </span>
               </div>
             ))}
           </div>

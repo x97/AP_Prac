@@ -158,6 +158,24 @@ def _ensure_study_plan_columns(bind) -> None:  # noqa: ANN001
         )
 
 
+def _ensure_entitlement_columns(bind) -> None:  # noqa: ANN001
+    from sqlalchemy import inspect
+
+    tables = set(inspect(bind).get_table_names())
+    default = "FALSE" if bind.dialect.name == "postgresql" else "0"
+    for table in ("user_entitlements", "user_scope_entitlements"):
+        if table not in tables:
+            continue
+        existing = {column["name"] for column in inspect(bind).get_columns(table)}
+        if "permanent" not in existing:
+            bind.execute(
+                text(
+                    f"ALTER TABLE {table} ADD COLUMN permanent "
+                    f"BOOLEAN NOT NULL DEFAULT {default}"
+                )
+            )
+
+
 def init_db() -> None:
     # Import models so metadata is populated before create_all.
     from app.users import models  # noqa: F401
@@ -178,6 +196,7 @@ def init_db() -> None:
                 _ensure_session_columns(conn)
                 _ensure_user_daily_stat_columns(conn)
                 _ensure_study_plan_columns(conn)
+                _ensure_entitlement_columns(conn)
             finally:
                 conn.execute(
                     text("SELECT pg_advisory_unlock(:key)"),
@@ -192,3 +211,4 @@ def init_db() -> None:
         _ensure_session_columns(conn)
         _ensure_user_daily_stat_columns(conn)
         _ensure_study_plan_columns(conn)
+        _ensure_entitlement_columns(conn)

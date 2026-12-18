@@ -415,6 +415,7 @@ export type ActivationCodeBatch = {
   scope_type: "all" | "subject" | "paper" | "unit";
   subject_ids: string[];
   target_ids: string[];
+  permanent: boolean;
   duration_days: number | null;
   expires_on: string | null;
   count: number;

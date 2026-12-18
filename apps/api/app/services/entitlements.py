@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import REPO_ROOT
@@ -58,7 +58,10 @@ def active_entitlements(db: Session, user_id: str) -> dict[str, UserEntitlement]
     rows = db.scalars(
         select(UserEntitlement).where(
             UserEntitlement.user_id == user_id,
-            UserEntitlement.expires_at > now,
+            or_(
+                UserEntitlement.permanent.is_(True),
+                UserEntitlement.expires_at > now,
+            ),
         )
     )
     return {row.subject_id: row for row in rows}
@@ -70,7 +73,10 @@ def active_scope_entitlements(
     now = utcnow()
     stmt = select(UserScopeEntitlement).where(
         UserScopeEntitlement.user_id == user_id,
-        UserScopeEntitlement.expires_at > now,
+        or_(
+            UserScopeEntitlement.permanent.is_(True),
+            UserScopeEntitlement.expires_at > now,
+        ),
     )
     if subject_id is not None:
         stmt = stmt.where(UserScopeEntitlement.subject_id == subject_id)
@@ -83,7 +89,10 @@ def has_subject_access(db: Session, user_id: str, subject_id: str) -> bool:
         select(UserEntitlement.id).where(
             UserEntitlement.user_id == user_id,
             UserEntitlement.subject_id == subject_id,
-            UserEntitlement.expires_at > now,
+            or_(
+                UserEntitlement.permanent.is_(True),
+                UserEntitlement.expires_at > now,
+            ),
         )
     )
     return row is not None
@@ -120,7 +129,10 @@ def has_scope_access(
             UserScopeEntitlement.subject_id == subject_id,
             UserScopeEntitlement.scope_type == scope_type,
             UserScopeEntitlement.scope_id == value,
-            UserScopeEntitlement.expires_at > now,
+            or_(
+                UserScopeEntitlement.permanent.is_(True),
+                UserScopeEntitlement.expires_at > now,
+            ),
         )
     )
     return row is not None
@@ -219,7 +231,8 @@ def entitlement_payload(
                         grant.scope_id,
                         unit_titles if store_for_subject is not None else None,
                     ),
-                    "expires_at": grant.expires_at,
+                    "expires_at": None if grant.permanent else grant.expires_at,
+                    "permanent": bool(grant.permanent),
                     "source": grant.source,
                 }
             )
@@ -231,7 +244,10 @@ def entitlement_payload(
                 "name_zh": config.get("name_zh") or subject_id,
                 "enabled": bool(config.get("enabled")),
                 "active": row is not None,
-                "expires_at": row.expires_at if row else None,
+                "expires_at": None
+                if row is not None and row.permanent
+                else (row.expires_at if row else None),
+                "permanent": bool(row.permanent) if row else False,
                 "source": row.source if row else None,
                 "free_unit_ids": free.get("free_unit_ids", []),
                 "free_paper_ids": free.get("free_paper_ids", []),
