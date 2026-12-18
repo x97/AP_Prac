@@ -286,8 +286,8 @@ def validate(release: Path) -> Report:
             "WHERE c.subject_id='psychology' AND p.audio_path IS NOT NULL",
         )
         r.check(
-            pronunciation_count == 1105,
-            f"expected 1105 pronunciation rows, got {pronunciation_count}",
+            pronunciation_count == 1126,
+            f"expected 1126 pronunciation rows, got {pronunciation_count}",
         )
         empty_ipa = scalar(
             know,

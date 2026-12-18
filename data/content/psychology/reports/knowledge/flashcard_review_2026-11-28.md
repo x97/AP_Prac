@@ -107,3 +107,9 @@
 - 工作表比本地原词卡新增 21 张（`psy-add-*`）；标为「超纲」33 张从词卡池移除；标为「边缘」3 张保留并改写简明释义。
 - 词卡池实际新增：见第二节；词卡池实际去掉：见第三节（概念仍保留在库中）。
 
+## 七、新增词卡释义与发音
+
+- 21 张新增词卡均有简明释义（`knowledge_points.plain_en`）与完整原文释义（`knowledge_points.definition_quote`）。
+- 已补齐 21 张新增词卡的 IPA 音标与 Kokoro 发音音频（`concept_pronunciations` + `assets/psychology/audio/terms/`）。
+- 当前词卡池 1093 张全部具备音标、发音、简明释义和完整释义；含保留概念在内，`concept_pronunciations` 共 1126 条。
+

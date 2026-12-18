@@ -3708,7 +3708,21 @@ def test_flashcard_review_exclusions_and_additions():
     assert added_id in pool_ids
     added = store.get_flashcard_concepts([added_id])[0]
     assert added["plain_en"] == "neurotransmitter linked to reward, motivation, and movement"
+    assert added["definition_quote"]
+    assert added["ipa"]
+    assert added["audio_url"]
     assert added["book_title"] == "AP Psychology CED 2027"
+    # Every card in the pool must carry a short meaning, a full quote, an IPA
+    # transcription and a pronunciation audio file.
+    pool_details = store.get_flashcard_concepts(sorted(pool_ids))
+    assert len(pool_details) == 1093
+    assert all(
+        detail.get("plain_en")
+        and detail.get("definition_quote")
+        and detail.get("ipa")
+        and detail.get("audio_url")
+        for detail in pool_details
+    )
 
     genes = store.get_flashcard_concepts(["psy-concept-d50722c8718248ec"])[0]
     assert genes["plain_en"] == "units of heredity passed from parents to offspring"
