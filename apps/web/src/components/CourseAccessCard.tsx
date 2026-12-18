@@ -37,7 +37,9 @@ export function CourseAccessCard({ embedded = false }: { embedded?: boolean }) {
         setItems(response.entitlements);
         setActiveCount(
           response.active_count ??
-            response.entitlements.filter((item) => item.active).length,
+            response.entitlements.filter(
+              (item) => item.active || (item.scoped_grants?.length ?? 0) > 0,
+            ).length,
         );
         setError(null);
       })
@@ -77,47 +79,76 @@ export function CourseAccessCard({ embedded = false }: { embedded?: boolean }) {
           </div>
         )}
         {items
-          ?.filter((item) => item.enabled || item.active)
-          .map((item) => (
-          <div key={item.subject_id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <div className="flex items-center gap-2.5">
-              <span
-                className={[
-                  "grid h-8 w-8 place-items-center rounded-full",
-                  item.active
-                    ? "bg-[var(--success-soft)] text-[var(--success)]"
-                    : "bg-[var(--surface-2)] text-[var(--faint)]",
-                ].join(" ")}
-              >
-                {item.active ? <CheckCircle2 size={16} /> : <LockKeyhole size={15} />}
-              </span>
-              <div>
-                <div className="text-[13px] font-medium">
-                  {item.name || SUBJECT_NAMES[item.subject_id] || item.subject_id}
-                  {!item.enabled && (
-                    <span className="ml-2 text-[10px] text-[var(--accent)]">{t("内容暂未开放")}</span>
-                  )}
+          ?.filter(
+            (item) =>
+              item.enabled ||
+              item.active ||
+              (item.scoped_grants?.length ?? 0) > 0,
+          )
+          .map((item) => {
+            const grants = item.scoped_grants || [];
+            const hasAccess = item.active || grants.length > 0;
+            return (
+              <div key={item.subject_id} className="py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className={[
+                        "grid h-8 w-8 place-items-center rounded-full",
+                        hasAccess
+                          ? "bg-[var(--success-soft)] text-[var(--success)]"
+                          : "bg-[var(--surface-2)] text-[var(--faint)]",
+                      ].join(" ")}
+                    >
+                      {hasAccess ? <CheckCircle2 size={16} /> : <LockKeyhole size={15} />}
+                    </span>
+                    <div>
+                      <div className="text-[13px] font-medium">
+                        {item.name || SUBJECT_NAMES[item.subject_id] || item.subject_id}
+                        {!item.enabled && (
+                          <span className="ml-2 text-[10px] text-[var(--accent)]">{t("内容暂未开放")}</span>
+                        )}
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-[var(--muted)]">
+                        {item.active
+                          ? t("已激活 · 有效期至 {date}", { date: formatDate(item.expires_at) })
+                          : grants.length > 0
+                            ? t("已开通部分内容 · {count} 项", { count: grants.length })
+                            : item.free_unit_ids.length > 0 || item.free_paper_ids.length > 0
+                              ? t("未激活 · 可免费体验部分内容")
+                              : t("未激活")}
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    className={
+                      item.active
+                        ? "badge badge-core"
+                        : "badge"
+                    }
+                  >
+                    {item.active
+                      ? t("已激活")
+                      : grants.length > 0
+                        ? t("部分已激活")
+                        : t("未激活")}
+                  </span>
                 </div>
-                <div className="mt-0.5 text-[11px] text-[var(--muted)]">
-                  {item.active
-                    ? t("已激活 · 有效期至 {date}", { date: formatDate(item.expires_at) })
-                    : item.free_unit_ids.length > 0 || item.free_paper_ids.length > 0
-                      ? t("未激活 · 可免费体验部分内容")
-                      : t("未激活")}
-                </div>
+                {!item.active && grants.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5 pl-[42px]">
+                    {grants.map((grant) => (
+                      <span
+                        key={`${grant.scope_type}:${grant.scope_id}`}
+                        className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2 py-1 text-[10.5px] text-[var(--muted)]"
+                      >
+                        {grant.scope_type === "paper" ? t("试卷") : t("单元")} · {grant.label} · {formatDate(grant.expires_at)}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
-            </div>
-            <span
-              className={
-                item.active
-                  ? "badge badge-core"
-                  : "badge"
-              }
-            >
-              {item.active ? t("已激活") : t("未激活")}
-            </span>
-          </div>
-        ))}
+            );
+          })}
       </div>
 
       {items && activeCount === 0 && (

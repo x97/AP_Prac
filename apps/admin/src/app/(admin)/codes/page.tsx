@@ -15,6 +15,20 @@ import { apiDownload, apiGet, apiPost } from "@/lib/api";
 import type { ActivationCode, ActivationCodeBatch } from "@/lib/types";
 
 type SubjectOption = { subject_id: string; name: string; name_zh: string };
+type TargetPaper = {
+  paper_id: string;
+  title: string;
+  year: number | null;
+  paper_type: string;
+};
+type TargetUnit = {
+  unit_id: string;
+  group_id: string | null;
+  title: string;
+  title_en: string;
+  topic_count: number;
+  question_count: number;
+};
 
 function date(value: string | null) {
   if (!value) return "—";
@@ -23,7 +37,30 @@ function date(value: string | null) {
 
 function scopeText(batch: ActivationCodeBatch) {
   if (batch.scope_type === "all") return "全部科目";
-  return batch.subject_ids.join(", ");
+  const subjects = batch.subject_ids.join(", ");
+  if (batch.scope_type === "paper") {
+    return `${subjects} · ${batch.target_ids.length} 套试卷`;
+  }
+  if (batch.scope_type === "unit") {
+    return `${subjects} · ${batch.target_ids.length} 个单元`;
+  }
+  return subjects;
+}
+
+function targetName(
+  scopeType: ActivationCodeBatch["scope_type"],
+  targetId: string,
+  papers: TargetPaper[],
+  units: TargetUnit[],
+) {
+  if (scopeType === "paper") {
+    return papers.find((item) => item.paper_id === targetId)?.title || targetId;
+  }
+  if (scopeType === "unit") {
+    const unit = units.find((item) => item.unit_id === targetId);
+    return unit ? `Unit ${unit.unit_id} ${unit.title}` : `Unit ${targetId}`;
+  }
+  return targetId;
 }
 
 function termText(batch: ActivationCodeBatch) {
@@ -44,8 +81,12 @@ export default function CodesPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const [scope, setScope] = useState<"all" | "subject">("subject");
+  const [scope, setScope] = useState<"all" | "subject" | "paper" | "unit">("subject");
   const [subjectId, setSubjectId] = useState("psychology");
+  const [targetPapers, setTargetPapers] = useState<TargetPaper[]>([]);
+  const [targetUnits, setTargetUnits] = useState<TargetUnit[]>([]);
+  const [selectedPaperIds, setSelectedPaperIds] = useState<string[]>([]);
+  const [selectedUnitIds, setSelectedUnitIds] = useState<string[]>([]);
   const [mode, setMode] = useState<"duration" | "date">("duration");
   const [durationDays, setDurationDays] = useState(365);
   const [expiresOn, setExpiresOn] = useState("");
@@ -81,6 +122,26 @@ export default function CodesPage() {
     };
   }, [load]);
 
+  useEffect(() => {
+    let alive = true;
+    setSelectedPaperIds([]);
+    setSelectedUnitIds([]);
+    apiGet<{ papers: TargetPaper[]; units: TargetUnit[] }>(
+      `/codes/targets?subject=${encodeURIComponent(subjectId)}`,
+    )
+      .then((response) => {
+        if (!alive) return;
+        setTargetPapers(response.papers);
+        setTargetUnits(response.units);
+      })
+      .catch((e: Error) => {
+        if (alive) setError(e.message);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [subjectId]);
+
   async function downloadBatch(batchId: string) {
     const { blob, filename } = await apiDownload(`/codes/batches/${batchId}/download`);
     const url = URL.createObjectURL(blob);
@@ -93,18 +154,31 @@ export default function CodesPage() {
     URL.revokeObjectURL(url);
   }
 
+  const needsTargets = scope === "paper" || scope === "unit";
+  const selectedTargetIds =
+    scope === "paper" ? selectedPaperIds : scope === "unit" ? selectedUnitIds : [];
+
   async function generate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (needsTargets && selectedTargetIds.length === 0) {
+      setError(scope === "paper" ? "请至少选择一套试卷" : "请至少选择一个单元");
+      return;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
+      const endpoint =
+        scope === "all"
+          ? "/codes/batches"
+          : `/codes/batches?subject=${encodeURIComponent(subjectId)}`;
       const response = await apiPost<{
         batch: ActivationCodeBatch;
         codes: string[];
-      }>("/codes/batches", {
+      }>(endpoint, {
         scope_type: scope,
-        subject_id: scope === "subject" ? subjectId : undefined,
+        subject_id: scope === "all" ? undefined : subjectId,
+        target_ids: needsTargets ? selectedTargetIds : undefined,
         duration_days: mode === "duration" ? durationDays : undefined,
         expires_on: mode === "date" ? expiresOn || undefined : undefined,
         count,
@@ -221,10 +295,14 @@ export default function CodesPage() {
             <select
               className="a-input mt-1.5"
               value={scope}
-              onChange={(event) => setScope(event.target.value as "all" | "subject")}
+              onChange={(event) =>
+                setScope(event.target.value as "all" | "subject" | "paper" | "unit")
+              }
             >
-              <option value="subject">指定科目</option>
+              <option value="subject">指定科目（整科）</option>
               <option value="all">全部现有科目</option>
+              <option value="paper">指定试卷（多选）</option>
+              <option value="unit">指定单元练习（多选）</option>
             </select>
           </label>
 
@@ -297,6 +375,119 @@ export default function CodesPage() {
             />
           </label>
 
+          {scope === "paper" && (
+            <div className="md:col-span-2 xl:col-span-4">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <span className="text-[11px] text-[var(--muted)]">
+                  选择试卷（已选 {selectedPaperIds.length} 套）
+                </span>
+                <div className="flex gap-2 text-[11px]">
+                  <button
+                    type="button"
+                    className="text-[var(--primary)] hover:underline"
+                    onClick={() =>
+                      setSelectedPaperIds(targetPapers.map((item) => item.paper_id))
+                    }
+                  >
+                    全选
+                  </button>
+                  <button
+                    type="button"
+                    className="text-[var(--muted)] hover:underline"
+                    onClick={() => setSelectedPaperIds([])}
+                  >
+                    清空
+                  </button>
+                </div>
+              </div>
+              <div className="grid max-h-56 gap-2 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3 md:grid-cols-2">
+                {targetPapers.map((paper) => (
+                  <label
+                    key={paper.paper_id}
+                    className="flex items-start gap-2 text-[12px] leading-5"
+                  >
+                    <input
+                      type="checkbox"
+                      className="mt-0.5"
+                      checked={selectedPaperIds.includes(paper.paper_id)}
+                      onChange={(event) =>
+                        setSelectedPaperIds((prev) =>
+                          event.target.checked
+                            ? [...prev, paper.paper_id]
+                            : prev.filter((id) => id !== paper.paper_id),
+                        )
+                      }
+                    />
+                    <span>
+                      <span className="block">{paper.title}</span>
+                      <span className="text-[10.5px] text-[var(--faint)]">
+                        {paper.paper_type === "real_exam" ? "真题" : "练习题"} ·{" "}
+                        {paper.year ?? "—"}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {scope === "unit" && (
+            <div className="md:col-span-2 xl:col-span-4">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <span className="text-[11px] text-[var(--muted)]">
+                  选择单元练习（已选 {selectedUnitIds.length} 个）
+                </span>
+                <div className="flex gap-2 text-[11px]">
+                  <button
+                    type="button"
+                    className="text-[var(--primary)] hover:underline"
+                    onClick={() =>
+                      setSelectedUnitIds(targetUnits.map((item) => item.unit_id))
+                    }
+                  >
+                    全选
+                  </button>
+                  <button
+                    type="button"
+                    className="text-[var(--muted)] hover:underline"
+                    onClick={() => setSelectedUnitIds([])}
+                  >
+                    清空
+                  </button>
+                </div>
+              </div>
+              <div className="grid max-h-56 gap-2 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3 md:grid-cols-2">
+                {targetUnits.map((unit) => (
+                  <label
+                    key={unit.unit_id}
+                    className="flex items-start gap-2 text-[12px] leading-5"
+                  >
+                    <input
+                      type="checkbox"
+                      className="mt-0.5"
+                      checked={selectedUnitIds.includes(unit.unit_id)}
+                      onChange={(event) =>
+                        setSelectedUnitIds((prev) =>
+                          event.target.checked
+                            ? [...prev, unit.unit_id]
+                            : prev.filter((id) => id !== unit.unit_id),
+                        )
+                      }
+                    />
+                    <span>
+                      <span className="block">
+                        Unit {unit.unit_id} {unit.title}
+                      </span>
+                      <span className="text-[10.5px] text-[var(--faint)]">
+                        {unit.topic_count} 个 Topic · {unit.question_count} 道题（含知识图谱）
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+
           <label className="block md:col-span-2 xl:col-span-3">
             <span className="text-[11px] text-[var(--muted)]">备注（可选）</span>
             <input
@@ -312,8 +503,13 @@ export default function CodesPage() {
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-[11px] text-[var(--faint)]">
             每个激活码只能使用一次；时长码在现有到期时间上累加，指定日期码会延长到该日期。
+            试卷/单元码只解锁所选内容，整科码解锁全科。
           </p>
-          <button className="a-btn a-btn-primary" type="submit" disabled={busy}>
+          <button
+            className="a-btn a-btn-primary"
+            type="submit"
+            disabled={busy || (needsTargets && selectedTargetIds.length === 0)}
+          >
             {busy ? <Loader2 size={15} className="animate-spin" /> : <KeyRound size={15} />}
             {busy ? "生成中…" : "生成并下载 TXT"}
           </button>
@@ -355,7 +551,23 @@ export default function CodesPage() {
                         </div>
                       )}
                     </td>
-                    <td>{scopeText(batch)}</td>
+                    <td>
+                      <div>{scopeText(batch)}</div>
+                      {batch.target_ids.length > 0 && (
+                        <div className="mt-0.5 max-w-[260px] text-[10.5px] text-[var(--faint)]">
+                          {batch.target_ids
+                            .map((id) =>
+                              targetName(
+                                batch.scope_type,
+                                id,
+                                targetPapers,
+                                targetUnits,
+                              ),
+                            )
+                            .join("、")}
+                        </div>
+                      )}
+                    </td>
                     <td>{termText(batch)}</td>
                     <td>{batch.count}</td>
                     <td>

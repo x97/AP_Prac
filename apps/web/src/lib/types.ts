@@ -32,6 +32,14 @@ export type PracticeGroup = {
   locked?: boolean;
 };
 
+export type ScopedGrant = {
+  scope_type: "paper" | "unit";
+  scope_id: string;
+  label: string;
+  expires_at: string;
+  source: string | null;
+};
+
 export type SubjectEntitlement = {
   subject_id: string;
   name: string;
@@ -42,6 +50,7 @@ export type SubjectEntitlement = {
   source: string | null;
   free_unit_ids: string[];
   free_paper_ids: string[];
+  scoped_grants: ScopedGrant[];
 };
 
 export type Topic = {

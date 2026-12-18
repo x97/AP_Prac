@@ -232,15 +232,22 @@ def change_password(
     return {"ok": True}
 
 
+def _active_subject_count(items: list[dict]) -> int:
+    return sum(
+        1 for item in items if item.get("active") or item.get("scoped_grants")
+    )
+
+
 @router.get("/me/entitlements")
 def my_entitlements(
     db: Session = Depends(get_db),
+    store: ContentStore = Depends(get_store),
     user: User = Depends(get_current_user),
 ):
-    items = entitlements.entitlement_payload(db, user.id)
+    items = entitlements.entitlement_payload(db, user.id, store=store)
     return {
         "entitlements": items,
-        "active_count": sum(1 for item in items if item.get("active")),
+        "active_count": _active_subject_count(items),
     }
 
 
@@ -248,12 +255,17 @@ def my_entitlements(
 def redeem_activation_code(
     body: ActivationCodeRedeem,
     db: Session = Depends(get_db),
+    store: ContentStore = Depends(get_store),
     user: User = Depends(get_current_user),
 ):
     result = activation_codes.redeem(db, user, body.code)
-    items = entitlements.entitlement_payload(db, user.id)
+    for scope in result.get("scopes") or []:
+        scope["label"] = entitlements.scope_label(
+            store, str(scope["scope_type"]), str(scope["scope_id"])
+        )
+    items = entitlements.entitlement_payload(db, user.id, store=store)
     result["entitlements"] = items
-    result["active_count"] = sum(1 for item in items if item.get("active"))
+    result["active_count"] = _active_subject_count(items)
     return result
 
 

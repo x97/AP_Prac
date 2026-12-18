@@ -14,8 +14,12 @@ const messages: Record<string, string> = {
   "内容暂未开放": "Content not yet available",
   "已激活 · 有效期至 {date}": "Active · Valid until {date}",
   "未激活 · 可免费体验部分内容": "Inactive · Some content available for free",
+  "已开通部分内容 · {count} 项": "Partial access · {count} items",
   "已激活": "Active",
   "未激活": "Inactive",
+  "部分已激活": "Partially active",
+  "试卷": "Paper",
+  "单元": "Unit",
 
   // ActivatedSubjectsCard
   "当前账号已开通的科目和有效期；未开通科目仍可免费体验部分内容。":
@@ -39,6 +43,8 @@ const messages: Record<string, string> = {
   "激活中…": "Activating…",
   "激活码会绑定当前账号。新时长会叠加到已有有效期上；指定日期码会延长到该日期。":
     "The activation code will be bound to this account. New time is added to any existing access period; date-specific codes extend access to that date.",
+  "激活码会绑定当前账号。新时长会叠加到已有有效期上；指定日期码会延长到该日期。整科码解锁整个科目；试卷/单元码只解锁对应内容。":
+    "The activation code will be bound to this account. New time is added to any existing access period; date-specific codes extend access to that date. Subject codes unlock the whole subject; paper/unit codes unlock only the selected content.",
   "取消": "Cancel",
   "下一步": "Next",
 

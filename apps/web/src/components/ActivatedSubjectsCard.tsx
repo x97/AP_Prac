@@ -38,7 +38,9 @@ export function ActivatedSubjectsCard() {
     };
   }, []);
 
-  const active = (items || []).filter((item) => item.active);
+  const active = (items || []).filter(
+    (item) => item.active || (item.scoped_grants?.length ?? 0) > 0,
+  );
 
   return (
     <section className="card card-pad mt-4" aria-label={t("已激活科目")}>
@@ -70,9 +72,17 @@ export function ActivatedSubjectsCard() {
                 <div className="truncate text-[12.5px] font-medium">
                   {item.name || item.subject_id}
                 </div>
-                <div className="text-[10.5px] muted">
-                  {t("有效期至 {date}", { date: formatDate(item.expires_at) })}
-                </div>
+                {item.active ? (
+                  <div className="text-[10.5px] muted">
+                    {t("有效期至 {date}", { date: formatDate(item.expires_at) })}
+                  </div>
+                ) : (
+                  <div className="text-[10.5px] muted">
+                    {(item.scoped_grants || [])
+                      .map((grant) => `${grant.label}（${formatDate(grant.expires_at)}）`)
+                      .join(" · ")}
+                  </div>
+                )}
               </div>
             </div>
           ))}

@@ -2983,6 +2983,265 @@ def test_activation_code_generate_redeem_stack_and_void(client):
     assert entitlements.json()["active_count"] >= 1
 
 
+def test_scoped_activation_codes_unlock_papers_and_units(client):
+    from datetime import date, timedelta
+
+    from app.core.db import SessionLocal
+    from app.core.security import hash_password
+    from app.users.models import AdminUser
+
+    with SessionLocal() as db:
+        db.add(
+            AdminUser(
+                username="admin_scope_codes_test",
+                email="admin_scope_codes_test@example.com",
+                password_hash=hash_password("StrongPass123!"),
+                role="super_admin",
+                status="active",
+            )
+        )
+        db.commit()
+    admin_login = client.post(
+        "/api/v1/admin/auth/login",
+        json={"identifier": "admin_scope_codes_test", "password": "StrongPass123!"},
+    )
+    assert admin_login.status_code == 200, admin_login.text
+
+    targets = client.get("/api/v1/admin/codes/targets?subject=psychology")
+    assert targets.status_code == 200, targets.text
+    target_payload = targets.json()
+    assert {item["unit_id"] for item in target_payload["units"]} == {"1", "2", "3", "4", "5"}
+    paper_ids = {item["paper_id"] for item in target_payload["papers"]}
+    assert {"psychology-ap-2025", "psychology-ap-2024", "psychology-barrons-2027-pt1"} <= paper_ids
+
+    def create_batch(**extra):
+        body = {
+            "scope_type": "paper",
+            "subject_id": "psychology",
+            "count": 1,
+            "note": "scope test",
+        }
+        body.update(extra)
+        return client.post("/api/v1/admin/codes/batches", json=body)
+
+    missing_target = create_batch(scope_type="paper", duration_days=30)
+    assert missing_target.status_code == 400
+    assert missing_target.json()["code"] == "CODE_TARGET_REQUIRED"
+
+    bad_target = create_batch(
+        scope_type="paper", target_ids=["psychology-missing"], duration_days=30
+    )
+    assert bad_target.status_code == 400
+    assert bad_target.json()["code"] == "CODE_TARGET_INVALID"
+
+    paper_resp = create_batch(
+        scope_type="paper",
+        target_ids=["psychology-ap-2025", "psychology-ap-2024"],
+        duration_days=90,
+    )
+    assert paper_resp.status_code == 200, paper_resp.text
+    paper_code = paper_resp.json()["codes"][0]
+    paper_batch = paper_resp.json()["batch"]
+    assert paper_batch["scope_type"] == "paper"
+    assert paper_batch["target_ids"] == ["psychology-ap-2024", "psychology-ap-2025"]
+    download = client.get(f"/api/v1/admin/codes/batches/{paper_batch['id']}/download")
+    assert download.status_code == 200, download.text
+    assert "psychology-ap-2025" in download.text
+
+    stack_resp = create_batch(
+        scope_type="paper", target_ids=["psychology-ap-2025"], duration_days=30
+    )
+    assert stack_resp.status_code == 200, stack_resp.text
+    stack_code = stack_resp.json()["codes"][0]
+
+    later_date = date.today() + timedelta(days=60)
+    earlier_date = date.today() + timedelta(days=30)
+    date_resp = create_batch(
+        scope_type="paper",
+        target_ids=["psychology-ap-2023"],
+        expires_on=later_date.isoformat(),
+    )
+    assert date_resp.status_code == 200, date_resp.text
+    date_code = date_resp.json()["codes"][0]
+    earlier_resp = create_batch(
+        scope_type="paper",
+        target_ids=["psychology-ap-2023"],
+        expires_on=earlier_date.isoformat(),
+    )
+    assert earlier_resp.status_code == 200, earlier_resp.text
+    earlier_code = earlier_resp.json()["codes"][0]
+
+    unit_resp = create_batch(
+        scope_type="unit", target_ids=["2", "4"], duration_days=60
+    )
+    assert unit_resp.status_code == 200, unit_resp.text
+    unit_code = unit_resp.json()["codes"][0]
+    assert unit_resp.json()["batch"]["target_ids"] == ["2", "4"]
+
+    login(client, entitle=False)
+
+    def papers_map():
+        return {
+            item["paper_id"]: item
+            for item in client.get("/api/v1/papers").json()
+        }
+
+    def groups_map():
+        return {
+            item["unit_id"]: item
+            for item in client.get("/api/v1/practice-groups").json()
+        }
+
+    assert papers_map()["psychology-ap-2025"]["locked"] is True
+    assert papers_map()["psychology-ap-2024"]["locked"] is True
+    assert groups_map()["2"]["locked"] is True
+    assert groups_map()["4"]["locked"] is True
+
+    redeemed = client.post(
+        "/api/v1/me/activation-codes/redeem", json={"code": paper_code}
+    )
+    assert redeemed.status_code == 200, redeemed.text
+    redeemed_body = redeemed.json()
+    assert redeemed_body["subjects"] == []
+    assert {item["scope_id"] for item in redeemed_body["scopes"]} == {
+        "psychology-ap-2024",
+        "psychology-ap-2025",
+    }
+    assert all(item["scope_type"] == "paper" for item in redeemed_body["scopes"])
+    assert all(item["label"] for item in redeemed_body["scopes"])
+    paper_expiry = next(
+        item["expires_at"]
+        for item in redeemed_body["scopes"]
+        if item["scope_id"] == "psychology-ap-2025"
+    )
+
+    current_papers = papers_map()
+    assert current_papers["psychology-ap-2025"]["locked"] is False
+    assert current_papers["psychology-ap-2024"]["locked"] is False
+    assert current_papers["psychology-ap-2023"]["locked"] is True
+    assert current_papers["psychology-ap-2018"]["locked"] is False
+
+    detail = client.get("/api/v1/papers/psychology-ap-2025")
+    assert detail.status_code == 200 and detail.json()["locked"] is False
+    started = client.post(
+        "/api/v1/attempts", json={"paper_id": "psychology-ap-2025", "mode": "mcq"}
+    )
+    assert started.status_code == 200, started.text
+    blocked = client.post(
+        "/api/v1/attempts", json={"paper_id": "psychology-ap-2023", "mode": "mcq"}
+    )
+    assert blocked.status_code == 403
+    assert blocked.json()["code"] == "SUBJECT_LOCKED"
+    free_started = client.post(
+        "/api/v1/attempts", json={"paper_id": "psychology-ap-2018", "mode": "mcq"}
+    )
+    assert free_started.status_code == 200, free_started.text
+
+    # Paper grants do not unlock unit practice or the knowledge graph.
+    assert groups_map()["2"]["locked"] is True
+    graph_units = {
+        item["unit_id"]: item
+        for item in client.get("/api/v1/knowledge-graph").json()["units"]
+    }
+    assert graph_units["2"]["locked"] is True
+
+    stacked = client.post(
+        "/api/v1/me/activation-codes/redeem", json={"code": stack_code}
+    )
+    assert stacked.status_code == 200, stacked.text
+    stacked_scope = stacked.json()["scopes"][0]
+    assert stacked_scope["previous_expires_at"] == paper_expiry
+    from datetime import datetime
+
+    delta_days = (
+        datetime.fromisoformat(stacked_scope["expires_at"])
+        - datetime.fromisoformat(paper_expiry)
+    ).total_seconds() / 86400
+    assert 29 <= delta_days <= 31
+
+    dated = client.post(
+        "/api/v1/me/activation-codes/redeem", json={"code": date_code}
+    )
+    assert dated.status_code == 200, dated.text
+    assert papers_map()["psychology-ap-2023"]["locked"] is False
+    covered = client.post(
+        "/api/v1/me/activation-codes/redeem", json={"code": earlier_code}
+    )
+    assert covered.status_code == 409
+    assert covered.json()["code"] == "CODE_ALREADY_COVERED"
+
+    unit_redeemed = client.post(
+        "/api/v1/me/activation-codes/redeem", json={"code": unit_code}
+    )
+    assert unit_redeemed.status_code == 200, unit_redeemed.text
+    unit_scopes = unit_redeemed.json()["scopes"]
+    assert {item["scope_id"] for item in unit_scopes} == {"2", "4"}
+    assert all(item["scope_type"] == "unit" for item in unit_scopes)
+    assert all(
+        item["label"].startswith(f"Unit {item['scope_id']}")
+        for item in unit_scopes
+    )
+
+    current_groups = groups_map()
+    assert current_groups["1"]["locked"] is False
+    assert current_groups["2"]["locked"] is False
+    assert current_groups["3"]["locked"] is True
+    assert current_groups["4"]["locked"] is False
+    assert current_groups["5"]["locked"] is True
+
+    group_detail = client.get("/api/v1/practice-groups/psychology-unit2-practice")
+    assert group_detail.status_code == 200
+    assert group_detail.json()["locked"] is False
+    topics = client.get("/api/v1/practice-groups/psychology-unit2-practice/topics")
+    assert topics.status_code == 200
+    assert topics.json() and all(item["locked"] is False for item in topics.json())
+    blocked_group = client.get("/api/v1/practice-groups/psychology-unit3-practice")
+    assert blocked_group.status_code == 200
+    assert blocked_group.json()["locked"] is True
+
+    practice = client.post(
+        "/api/v1/practice-sessions",
+        json={"source": "unit", "group_id": "psychology-unit2-practice", "count": 5},
+    )
+    assert practice.status_code == 200, practice.text
+    blocked_practice = client.post(
+        "/api/v1/practice-sessions",
+        json={"source": "unit", "group_id": "psychology-unit3-practice", "count": 5},
+    )
+    assert blocked_practice.status_code == 403
+    assert blocked_practice.json()["code"] == "SUBJECT_LOCKED"
+
+    graph_units = {
+        item["unit_id"]: item
+        for item in client.get("/api/v1/knowledge-graph").json()["units"]
+    }
+    assert graph_units["2"]["locked"] is False
+    assert "topics" in graph_units["2"]
+    assert graph_units["4"]["locked"] is False
+    assert graph_units["3"]["locked"] is True
+    assert "topics" not in graph_units["3"]
+
+    entitlements = client.get("/api/v1/me/entitlements")
+    assert entitlements.status_code == 200, entitlements.text
+    payload = entitlements.json()
+    psychology = next(
+        item for item in payload["entitlements"] if item["subject_id"] == "psychology"
+    )
+    assert psychology["active"] is False
+    assert {
+        (grant["scope_type"], grant["scope_id"])
+        for grant in psychology["scoped_grants"]
+    } == {
+        ("paper", "psychology-ap-2023"),
+        ("paper", "psychology-ap-2024"),
+        ("paper", "psychology-ap-2025"),
+        ("unit", "2"),
+        ("unit", "4"),
+    }
+    assert all(grant["label"] for grant in psychology["scoped_grants"])
+    assert payload["active_count"] == 1
+
+
 def test_knowledge_graph_visibility_follows_unit_access(client):
     assert client.get("/api/v1/knowledge-graph").status_code == 401
 

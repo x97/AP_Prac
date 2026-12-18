@@ -22,6 +22,7 @@ from app.users.models import (
     UserDailyStat,
     UserEntitlement,
     UserFlashcard,
+    UserScopeEntitlement,
     UserIdentity,
     UserQuestionStat,
     UserSession,
@@ -228,6 +229,36 @@ def _merge_entitlements(db: Session, source_id: str, target_id: str) -> int:
     return len(rows)
 
 
+def _merge_scope_entitlements(db: Session, source_id: str, target_id: str) -> int:
+    rows = list(
+        db.scalars(
+            select(UserScopeEntitlement).where(
+                UserScopeEntitlement.user_id == source_id
+            )
+        )
+    )
+    for row in rows:
+        existing = db.scalar(
+            select(UserScopeEntitlement).where(
+                UserScopeEntitlement.user_id == target_id,
+                UserScopeEntitlement.subject_id == row.subject_id,
+                UserScopeEntitlement.scope_type == row.scope_type,
+                UserScopeEntitlement.scope_id == row.scope_id,
+            )
+        )
+        if not existing:
+            row.user_id = target_id
+            continue
+        if row.expires_at and (
+            not existing.expires_at or row.expires_at > existing.expires_at
+        ):
+            existing.expires_at = row.expires_at
+            existing.source = row.source
+            existing.last_code_id = row.last_code_id
+        db.delete(row)
+    return len(rows)
+
+
 def _merge_bookmarks(db: Session, source_id: str, target_id: str) -> int:
     rows = list(db.scalars(select(Bookmark).where(Bookmark.user_id == source_id)))
     for row in rows:
@@ -391,6 +422,9 @@ def merge_users(db: Session, source: User, target: User) -> dict[str, int]:
     )
     counts["user_flashcards"] = _merge_user_flashcards(db, source.id, target.id)
     counts["entitlements"] = _merge_entitlements(db, source.id, target.id)
+    counts["scope_entitlements"] = _merge_scope_entitlements(
+        db, source.id, target.id
+    )
     counts["bookmarks"] = _merge_bookmarks(db, source.id, target.id)
     counts["notes"] = _merge_notes(db, source.id, target.id)
     counts["wordbook"] = _merge_wordbook(db, source.id, target.id)

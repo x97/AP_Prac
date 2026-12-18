@@ -807,7 +807,7 @@ class ActivationCodeBatch(Base):
     __table_args__ = (Index("idx_activation_batch_created", "created_at"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
-    scope_type: Mapped[str] = mapped_column(String(16), nullable=False)  # all / subject
+    scope_type: Mapped[str] = mapped_column(String(16), nullable=False)  # all / subject / paper / unit
     subject_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False)
     duration_days: Mapped[Optional[int]] = mapped_column(Integer)
     expires_on: Mapped[Optional[date]] = mapped_column(Date)
@@ -868,6 +868,20 @@ class ActivationCodeRedemption(Base):
     )
 
 
+class ActivationCodeBatchTarget(Base):
+    __tablename__ = "activation_code_batch_targets"
+    __table_args__ = (
+        Index("idx_activation_batch_target_batch", "batch_id"),
+    )
+
+    batch_id: Mapped[str] = mapped_column(
+        ForeignKey("activation_code_batches.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    target_type: Mapped[str] = mapped_column(String(16), primary_key=True)  # paper / unit
+    target_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+
+
 class UserEntitlement(Base):
     __tablename__ = "user_entitlements"
     __table_args__ = (
@@ -878,6 +892,35 @@ class UserEntitlement(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     subject_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    source: Mapped[str] = mapped_column(String(16), default="code", nullable=False)
+    last_code_id: Mapped[Optional[str]] = mapped_column(String(36))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+
+class UserScopeEntitlement(Base):
+    __tablename__ = "user_scope_entitlements"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "subject_id",
+            "scope_type",
+            "scope_id",
+            name="uq_scope_entitlement_user_target",
+        ),
+        Index("idx_scope_entitlement_expires", "expires_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    subject_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    scope_type: Mapped[str] = mapped_column(String(16), nullable=False)  # paper / unit
+    scope_id: Mapped[str] = mapped_column(String(128), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     source: Mapped[str] = mapped_column(String(16), default="code", nullable=False)
     last_code_id: Mapped[Optional[str]] = mapped_column(String(36))

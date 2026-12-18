@@ -412,8 +412,9 @@ export type AuditLog = {
 
 export type ActivationCodeBatch = {
   id: string;
-  scope_type: "all" | "subject";
+  scope_type: "all" | "subject" | "paper" | "unit";
   subject_ids: string[];
+  target_ids: string[];
   duration_days: number | null;
   expires_on: string | null;
   count: number;

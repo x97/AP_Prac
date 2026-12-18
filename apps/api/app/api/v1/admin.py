@@ -2019,6 +2019,38 @@ def admin_subjects(
     }
 
 
+@router.get("/codes/targets")
+def admin_code_targets(
+    subject: Optional[str] = None,
+    store: ContentStore = Depends(get_store),
+    admin: AdminUser = Depends(get_current_admin),
+):
+    subject_id = _admin_subject(subject)
+    if str(getattr(store, "subject_id", "")) != subject_id:
+        raise AppError(400, "SUBJECT_INVALID", "科目不存在或未启用")
+    papers = [
+        {
+            "paper_id": str(item.get("paper_id")),
+            "title": str(item.get("title") or item.get("chinese_title") or item.get("paper_id")),
+            "year": item.get("year"),
+            "paper_type": item.get("paper_type"),
+        }
+        for item in store.list_papers()
+    ]
+    units = [
+        {
+            "unit_id": str(item.get("unit_id")),
+            "group_id": item.get("group_id"),
+            "title": str(item.get("title_en") or item.get("title") or f"Unit {item.get('unit_id')}"),
+            "title_en": item.get("title_en") or "",
+            "topic_count": item.get("topic_count", 0),
+            "question_count": item.get("question_count", 0),
+        }
+        for item in store.list_groups()
+    ]
+    return {"subject_id": subject_id, "papers": papers, "units": units}
+
+
 @router.get("/codes/batches")
 def admin_code_batches(
     limit: int = Query(default=30, ge=1, le=100),
@@ -2038,6 +2070,7 @@ def admin_create_code_batch(
     body: ActivationCodeBatchCreate,
     request: Request,
     db: Session = Depends(get_db),
+    store: ContentStore = Depends(get_store),
     admin: AdminUser = Depends(require_admin_roles("super_admin")),
 ):
     batch, codes = activation_codes.create_batch(
@@ -2049,7 +2082,10 @@ def admin_create_code_batch(
         expires_on=body.expires_on,
         count=body.count,
         note=body.note,
+        target_ids=body.target_ids,
+        store=store,
     )
+    target_ids = activation_codes.batch_target_ids(db, batch.id)
     record_audit(
         db,
         admin,
@@ -2060,6 +2096,7 @@ def admin_create_code_batch(
         detail={
             "scope_type": batch.scope_type,
             "subject_ids": batch.subject_ids,
+            "target_ids": target_ids,
             "duration_days": batch.duration_days,
             "expires_on": batch.expires_on.isoformat() if batch.expires_on else None,
             "count": batch.count,

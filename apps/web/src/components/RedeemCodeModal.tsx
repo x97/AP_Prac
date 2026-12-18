@@ -8,6 +8,15 @@ import { apiPost } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n";
 import type { SubjectEntitlement } from "@/lib/types";
 
+type RedeemScope = {
+  subject_id: string;
+  scope_type: "paper" | "unit";
+  scope_id: string;
+  expires_at: string;
+  previous_expires_at: string | null;
+  label?: string;
+};
+
 type RedeemResult = {
   ok: boolean;
   subjects: Array<{
@@ -15,6 +24,7 @@ type RedeemResult = {
     expires_at: string;
     previous_expires_at: string | null;
   }>;
+  scopes?: RedeemScope[];
   entitlements: SubjectEntitlement[];
 };
 
@@ -100,6 +110,22 @@ export function RedeemCodeModal({
                 <span className="text-[var(--muted)]">{t("至 {date}", { date: formatDate(item.expires_at) })}</span>
               </div>
             ))}
+            {(result.scopes || []).map((item) => (
+              <div
+                key={`${item.subject_id}:${item.scope_type}:${item.scope_id}`}
+                className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface-2)] px-3.5 py-2.5 text-left text-[12px]"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">
+                    {item.label || item.scope_id}
+                  </span>
+                  <span className="text-[10.5px] text-[var(--faint)]">
+                    {item.scope_type === "paper" ? t("试卷") : t("单元")}
+                  </span>
+                </span>
+                <span className="shrink-0 text-[var(--muted)]">{t("至 {date}", { date: formatDate(item.expires_at) })}</span>
+              </div>
+            ))}
           </div>
           <button type="button" className="btn btn-primary mt-5" onClick={onClose}>
             {t("开始使用")}
@@ -149,7 +175,7 @@ export function RedeemCodeModal({
               <KeyRound size={17} />
             </div>
             <p className="text-[12px] leading-5 muted">
-              {t("激活码会绑定当前账号。新时长会叠加到已有有效期上；指定日期码会延长到该日期。")}
+              {t("激活码会绑定当前账号。新时长会叠加到已有有效期上；指定日期码会延长到该日期。整科码解锁整个科目；试卷/单元码只解锁对应内容。")}
             </p>
           </div>
 
