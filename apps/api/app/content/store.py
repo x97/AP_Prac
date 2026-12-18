@@ -82,6 +82,24 @@ class ContentStore:
         self.exclusions = self._load_exclusions()
         self.has_hidden = self._has_question_hidden()
         self.has_pronunciations = self._has_pronunciations()
+        self.has_flashcard_exclusions = self._has_flashcard_exclusions()
+
+    def _has_flashcard_exclusions(self) -> bool:
+        """Older Releases predate the reviewed flashcard exclusion table."""
+        with self._know() as conn:
+            row = conn.execute(
+                "SELECT 1 FROM sqlite_master "
+                "WHERE type='table' AND name='flashcard_exclusions'"
+            ).fetchone()
+        return row is not None
+
+    def _flashcard_excluded_sql(self, alias: str = "c") -> str:
+        if not self.has_flashcard_exclusions:
+            return ""
+        return (
+            " AND NOT EXISTS (SELECT 1 FROM flashcard_exclusions e "
+            f"WHERE e.cluster_id={alias}.cluster_id)"
+        )
 
     def _has_pronunciations(self) -> bool:
         """Older Releases predate the pronunciation table; stay compatible."""
@@ -1418,6 +1436,11 @@ class ContentStore:
             " OR TRIM(COALESCE(k.definition_quote, '')) != ''"
             ")",
         ]
+        if self.has_flashcard_exclusions:
+            where.append(
+                "NOT EXISTS (SELECT 1 FROM flashcard_exclusions e "
+                "WHERE e.cluster_id=c.cluster_id)"
+            )
         params: list[Any] = [self.subject_id]
         if unit_id == "methods":
             where.append("c.ap_unit IN ('0','EM')")
@@ -1468,8 +1491,9 @@ class ContentStore:
             return []
         escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         with self._know() as conn:
+            excluded_sql = self._flashcard_excluded_sql("c")
             rows = conn.execute(
-                """
+                f"""
                 SELECT c.cluster_id
                 FROM concept_clusters c
                 JOIN knowledge_points k ON k.kp_id=c.canonical_kp_id
@@ -1481,6 +1505,7 @@ class ContentStore:
                     OR TRIM(COALESCE(k.definition_quote, '')) != ''
                     OR TRIM(COALESCE(c.description, '')) != ''
                   )
+                  {excluded_sql}
                   AND (
                     c.canonical_name LIKE :like ESCAPE '\\'
                     OR k.plain_en LIKE :like ESCAPE '\\'

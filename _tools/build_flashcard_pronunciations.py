@@ -170,12 +170,24 @@ def text_hash(data: bytes) -> str:
 
 
 def load_terms(db: sqlite3.Connection, limit: int | None) -> list[sqlite3.Row]:
-    sql = """
+    has_exclusions = bool(
+        db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' "
+            "AND name='flashcard_exclusions'"
+        ).fetchone()
+    )
+    exclusion_sql = (
+        "AND cluster_id NOT IN (SELECT cluster_id FROM flashcard_exclusions)"
+        if has_exclusions
+        else ""
+    )
+    sql = f"""
         SELECT cluster_id, canonical_name, weight
         FROM concept_clusters
         WHERE subject_id='psychology'
           AND canonical_kp_id IS NOT NULL
           AND TRIM(COALESCE(canonical_name, '')) != ''
+          {exclusion_sql}
         ORDER BY weight DESC, canonical_name
     """
     rows = db.execute(sql).fetchall()

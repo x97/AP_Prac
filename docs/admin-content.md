@@ -99,6 +99,13 @@ Admin API 在题目、知识点、试卷、关联记录中返回 `admin_origin` 
 - 取消隐藏会恢复学生端展示和题目计数。
 - 写入要求 `super_admin` / `content_editor`，并记录 `content.question.hidden.update` 审计日志。
 
+## 记忆卡片复核排除
+
+- 知识库表 `flashcard_exclusions(cluster_id, category, reason, review_batch, created_at)` 记录从记忆卡池移出的概念（2026-11-28 复核共 33 条超纲卡）。
+- 排除只影响发卡/搜索/导出：`ContentStore.flashcard_pool`、`search_flashcard_concepts`、`export_flashcards_excel.py` 都会跳过排他记录。
+- 被排除的 `concept_clusters`、`knowledge_points`、题目关联和知识图谱关系全部保留，原始复习记录不受影响。
+- 新增的 CED 词卡使用 `psy-add-*` 概念 ID 与 `psychology-ced-2027` 来源书，仍按正常概念/KP 结构进入发卡池。
+
 ## 题目总览
 
 - 后台「题目」入口跨试卷列出当前科目的全部题目，并可直接在列表中修改星级、隐藏题目。

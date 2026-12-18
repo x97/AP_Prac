@@ -3687,3 +3687,28 @@ def test_flashcard_library_is_browse_only(client):
 
     # Browsing must not create review state.
     assert client.get("/api/v1/flashcards/unfamiliar").json()["total"] == 0
+
+
+def test_flashcard_review_exclusions_and_additions():
+    from app.content.store import ContentStore
+    from app.core.config import get_settings
+
+    store = ContentStore(RELEASE, get_settings())
+    pool_ids = {item["cluster_id"] for item in store.flashcard_pool()}
+    assert len(pool_ids) == 1093
+
+    excluded_id = "psy-support-14913024abd05329"  # Ovaries and testes
+    assert excluded_id not in pool_ids
+    assert not store.search_flashcard_concepts("Ovaries and testes", 5)
+    # The concept itself is retained for question links and graph relations.
+    retained = store.get_flashcard_concepts([excluded_id])
+    assert retained and retained[0]["canonical_name"] == "Ovaries and testes"
+
+    added_id = "psy-add-d7e7bc213b846a95"  # Dopamine
+    assert added_id in pool_ids
+    added = store.get_flashcard_concepts([added_id])[0]
+    assert added["plain_en"] == "neurotransmitter linked to reward, motivation, and movement"
+    assert added["book_title"] == "AP Psychology CED 2027"
+
+    genes = store.get_flashcard_concepts(["psy-concept-d50722c8718248ec"])[0]
+    assert genes["plain_en"] == "units of heredity passed from parents to offspring"

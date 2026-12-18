@@ -78,8 +78,18 @@ def validate(release: Path) -> Report:
     r.check(scalar(exam, "SELECT COUNT(*) FROM questions WHERE subject_id='psychology'") == 3155, "psychology question count != 3155")
     r.check(scalar(exam, "SELECT COUNT(*) FROM questions WHERE subject_id='psychology' AND section='MCQ'") == 3127, "psychology MCQ count != 3127")
     r.check(scalar(exam, "SELECT COUNT(*) FROM questions WHERE subject_id='psychology' AND section='FRQ'") == 28, "psychology FRQ count != 28")
-    r.check(scalar(know, "SELECT COUNT(*) FROM concept_clusters WHERE subject_id='psychology'") == 1105, "psychology concept count != 1105")
-    r.check(scalar(know, "SELECT COUNT(*) FROM knowledge_points WHERE book_id LIKE 'psychology-%'") == 1538, "psychology KP count != 1538")
+    r.check(scalar(know, "SELECT COUNT(*) FROM concept_clusters WHERE subject_id='psychology'") == 1126, "psychology concept count != 1126")
+    r.check(scalar(know, "SELECT COUNT(*) FROM knowledge_points WHERE book_id LIKE 'psychology-%'") == 1559, "psychology KP count != 1559")
+    if know.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='flashcard_exclusions'"
+    ).fetchone():
+        orphan_exclusions = scalar(
+            know,
+            "SELECT COUNT(*) FROM flashcard_exclusions e "
+            "LEFT JOIN concept_clusters c ON c.cluster_id=e.cluster_id "
+            "WHERE c.cluster_id IS NULL",
+        )
+        r.check(orphan_exclusions == 0, f"{orphan_exclusions} flashcard exclusions reference missing concepts")
 
     # Exclusions.
     excluded = {
